@@ -39,7 +39,7 @@ export interface ProblemSummary {
 }
 
 /** Phases 9-11: what kind of practice a problem is. */
-export type PracticeMode = 'solve' | 'debug' | 'refactor' | 'pattern'
+export type PracticeMode = 'solve' | 'debug' | 'refactor' | 'pattern' | 'sql'
 
 export interface CodeMetrics {
   lines: number
@@ -75,7 +75,9 @@ export interface ProblemDetail {
   slug: string
   title: string
   difficulty: Difficulty
-  kind: 'function' | 'class'
+  kind: 'function' | 'class' | 'sql'
+  /** The editor language: 'sql' for Databases problems, otherwise 'python'. */
+  language?: string
   source: 'original' | 'classic'
   mode: PracticeMode
   refactor_goals: string[]
@@ -456,13 +458,16 @@ export interface RoadmapConcept {
   weak: boolean
   clean_day_streak: number
   status: ConceptStatus
+  /** Roadmap: problems whose MAIN concept this is (each problem counted once, so concepts add up to their tier). */
   problem_count: number
+  /** Roadmap: every problem tagged with this concept, including ones where it's a secondary idea. */
+  tagged_count?: number
   has_lesson?: boolean
   solved_count: number
   prereqs: string[]
 }
 
-export type Track = 'algorithms' | 'debugging' | 'refactoring' | 'patterns'
+export type Track = 'algorithms' | 'debugging' | 'refactoring' | 'patterns' | 'databases'
 
 export interface RoadmapData {
   track: Track

@@ -3,7 +3,7 @@
 Protocol
 --------
 stdin  : one JSON payload
-         {nonce, kind: "function"|"class", entry, code, signature, inputs: [...],
+         {nonce, kind: "function"|"class"|"sql", entry, code, signature, inputs: [...],
           print_limit}
 stdout : JSON lines, each prefixed with "@@<nonce> ":
          {"type": "ready"}
@@ -205,6 +205,110 @@ def user_traceback(exc, filename):
     return text[-4000:]
 
 
+# ------------------------------------------------------------------ SQL (kind "sql")
+
+MAX_SQL_ROWS = 5000
+# SQLite authorizer action codes (numeric fallbacks for Pythons that don't export them all).
+_SQL_ALLOWED = None
+
+
+def _sql_allowed(sqlite3):
+    global _SQL_ALLOWED
+    if _SQL_ALLOWED is None:
+        _SQL_ALLOWED = {
+            getattr(sqlite3, "SQLITE_SELECT", 21),
+            getattr(sqlite3, "SQLITE_READ", 20),
+            getattr(sqlite3, "SQLITE_FUNCTION", 31),
+            getattr(sqlite3, "SQLITE_RECURSIVE", 33),
+        }
+    return _SQL_ALLOWED
+
+
+def _sql_value(v):
+    if isinstance(v, float):
+        # Hide floating-point noise (2.6666666666666665 -> 2.666667) and print whole numbers as
+        # ints (AVG gives 3.0, SUM gives 3), so the reference and the student compare equal.
+        r = round(v, 6)
+        return int(r) if r.is_integer() else r
+    if isinstance(v, bytes):
+        return v.hex()
+    return v
+
+
+def run_sql(payload, emit):
+    """Database problems: the student's code is ONE SQL query (SELECT or WITH ... SELECT).
+
+    Each test input maps table name -> rows. For every test a fresh in-memory database is
+    built from signature.tables, filled, then locked with an authorizer that allows only
+    reading (no INSERT/UPDATE/DELETE, no ATTACH, no PRAGMA, no new tables), and the query runs.
+    The result is the list of rows (each a list), which the host compares like any other value.
+    """
+    import sqlite3
+
+    tables = (payload.get("signature") or {}).get("tables") or {}
+    query = payload["code"].strip()
+    while query.endswith(";"):
+        query = query[:-1].rstrip()
+    allowed = _sql_allowed(sqlite3)
+
+    def fresh():
+        conn = sqlite3.connect(":memory:")
+        for name, cols in tables.items():
+            conn.execute('CREATE TABLE "%s" (%s)' % (name, ", ".join(cols)))
+        return conn
+
+    def lock(conn):
+        conn.set_authorizer(lambda action, *rest: sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY)
+
+    def message(exc):
+        text = str(exc)
+        if "not authorized" in text:
+            text += " (only reading queries are allowed: SELECT / WITH ... SELECT)"
+        return "%s: %s" % (type(exc).__name__, text)
+
+    # "Load" = the query compiles against the empty schema (syntax, unknown columns, one statement).
+    if not query:
+        emit({"type": "load_error", "error": "Write a SQL query (SELECT ...)."})
+        return
+    try:
+        conn = fresh()
+        lock(conn)
+        cur = conn.execute(query)
+        if cur.description is None:
+            emit({"type": "load_error", "error": "The query must return rows: write a SELECT (or WITH ... SELECT)."})
+            return
+        conn.close()
+    except (sqlite3.Error, sqlite3.Warning, ValueError) as exc:
+        emit({"type": "load_error", "error": message(exc)})
+        return
+    emit({"type": "ready"})
+
+    for i, test_input in enumerate(payload["inputs"]):
+        start = time.perf_counter()
+        status, value, error = "ok", None, None
+        try:
+            conn = fresh()
+            for name, cols in tables.items():
+                rows = test_input.get(name) or []
+                if rows:
+                    marks = ", ".join("?" * len(cols))
+                    conn.executemany('INSERT INTO "%s" VALUES (%s)' % (name, marks), rows)
+            lock(conn)
+            cur = conn.execute(query)
+            rows = cur.fetchmany(MAX_SQL_ROWS + 1)
+            if len(rows) > MAX_SQL_ROWS:
+                raise ValueError("the query returned more than %d rows" % MAX_SQL_ROWS)
+            value = [[_sql_value(x) for x in row] for row in rows]
+            conn.close()
+        except MemoryError:
+            status, error = "memory", "MemoryError"
+        except (sqlite3.Error, sqlite3.Warning, ValueError) as exc:
+            status, error = "error", message(exc)
+        emit({"type": "result", "i": i, "status": status, "value": value, "stdout": "",
+              "error": error, "ms": round((time.perf_counter() - start) * 1000.0, 3)})
+    emit({"type": "done"})
+
+
 # ------------------------------------------------------------------ main
 
 
@@ -224,6 +328,10 @@ def main():
     capture = CappedBuffer(int(payload.get("print_limit", 16384)))
     sys.stdout = capture
     sys.stderr = capture
+
+    if payload.get("kind") == "sql":  # database problems: the code is SQL, not Python
+        run_sql(payload, emit)
+        return
 
     filename = "<solution>"
     namespace = {

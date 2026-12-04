@@ -1,0 +1,888 @@
+slug: category-revenue
+title: Revenue by Category
+difficulty: medium
+mode: sql
+kind: sql
+concepts:
+- sql-joins
+- sql-aggregation
+description: |
+  Return each product `category` and its revenue (the sum of `quantity * price` over all order items),
+  highest revenue first; ties in category name order. Categories with no sales are left out.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Products`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | category | TEXT |  |
+  | price | INTEGER |  |
+
+  `OrderItems`
+
+  | column | type | notes |
+  |---|---|---|
+  | order_id | INTEGER |  |
+  | product_id | INTEGER |  |
+  | quantity | INTEGER |  |
+examples:
+- input: &id001
+    Products:
+    - - 1
+      - Maple
+      - kitchen
+      - 20
+    - - 2
+      - Kite
+      - games
+      - 5
+    - - 3
+      - Harbor
+      - books
+      - 15
+    - - 4
+      - Cedar
+      - garden
+      - 5
+    - - 5
+      - Nova
+      - books
+      - 5
+    - - 6
+      - Iris
+      - games
+      - 9
+    OrderItems:
+    - - 1
+      - 1
+      - 1
+    - - 2
+      - 3
+      - 2
+  output:
+  - - books
+    - 30
+  - - kitchen
+    - 20
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Products:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - category TEXT
+    - price INTEGER
+    OrderItems:
+    - order_id INTEGER
+    - product_id INTEGER
+    - quantity INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Products, OrderItems
+    SELECT *
+    FROM Products;
+reference_solution:
+  sql: |
+    SELECT p.category, SUM(i.quantity * p.price) AS revenue
+    FROM OrderItems i
+    JOIN Products p ON p.id = i.product_id
+    GROUP BY p.category
+    ORDER BY revenue DESC, p.category;
+complexity:
+  time: O(n log n)
+  space: O(c)
+hints:
+  1: Price is in Products, quantity in OrderItems.
+  2: Join the two tables, then group by category.
+  3: 'You can aggregate an expression: SUM(quantity * price).'
+  4: SELECT p.category, SUM(i.quantity * p.price) AS revenue FROM OrderItems i JOIN Products p ON p.id = i.product_id
+    GROUP BY p.category ORDER BY revenue DESC, p.category;
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - books
+      - 30
+    - - kitchen
+      - 20
+  - input:
+      Products:
+      - - 1
+        - Nova
+        - games
+        - 5
+      - - 2
+        - Dune
+        - kitchen
+        - 100
+      - - 3
+        - Cedar
+        - garden
+        - 19
+      - - 4
+        - Harbor
+        - books
+        - 99
+      - - 5
+        - Atlas
+        - books
+        - 99
+      OrderItems:
+      - - 1
+        - 3
+        - 3
+      - - 1
+        - 5
+        - 1
+      - - 2
+        - 2
+        - 3
+      - - 2
+        - 3
+        - 1
+      - - 2
+        - 5
+        - 1
+      - - 3
+        - 2
+        - 2
+      - - 3
+        - 5
+        - 4
+      - - 4
+        - 2
+        - 4
+      - - 4
+        - 1
+        - 1
+      - - 4
+        - 4
+        - 1
+      - - 5
+        - 5
+        - 2
+      - - 5
+        - 4
+        - 4
+      - - 5
+        - 1
+        - 3
+      - - 6
+        - 5
+        - 3
+      - - 6
+        - 4
+        - 3
+      - - 6
+        - 1
+        - 1
+      - - 7
+        - 5
+        - 2
+      - - 7
+        - 2
+        - 2
+    expected:
+    - - books
+      - 2079
+    - - kitchen
+      - 1100
+    - - garden
+      - 76
+    - - games
+      - 25
+  hidden:
+  - input:
+      Products: []
+      OrderItems: []
+    expected: []
+  - input:
+      Products:
+      - - 1
+        - Jade
+        - games
+        - 15
+      - - 2
+        - Ember
+        - books
+        - 100
+      - - 3
+        - Glow
+        - games
+        - 60
+      - - 4
+        - Cedar
+        - books
+        - 150
+      - - 5
+        - Lotus
+        - games
+        - 60
+      - - 6
+        - Fern
+        - games
+        - 199
+      - - 7
+        - Iris
+        - garden
+        - 199
+      - - 8
+        - Atlas
+        - books
+        - 99
+      - - 9
+        - Dune
+        - kitchen
+        - 60
+      - - 10
+        - Maple
+        - books
+        - 60
+      - - 11
+        - Bolt
+        - games
+        - 20
+      OrderItems:
+      - - 1
+        - 7
+        - 1
+      - - 2
+        - 9
+        - 4
+      - - 2
+        - 8
+        - 2
+      - - 3
+        - 10
+        - 3
+      - - 3
+        - 6
+        - 2
+      - - 3
+        - 8
+        - 1
+      - - 4
+        - 3
+        - 2
+      - - 5
+        - 3
+        - 1
+      - - 6
+        - 9
+        - 2
+      - - 6
+        - 3
+        - 3
+      - - 6
+        - 8
+        - 1
+      - - 7
+        - 7
+        - 4
+    expected:
+    - - garden
+      - 995
+    - - games
+      - 758
+    - - books
+      - 576
+    - - kitchen
+      - 360
+  - input:
+      Products:
+      - - 1
+        - Maple
+        - books
+        - 15
+      - - 2
+        - Atlas
+        - books
+        - 20
+      - - 3
+        - Dune
+        - books
+        - 9
+      - - 4
+        - Glow
+        - garden
+        - 150
+      - - 5
+        - Fern
+        - books
+        - 100
+      - - 6
+        - Iris
+        - garden
+        - 9
+      - - 7
+        - Cedar
+        - kitchen
+        - 150
+      - - 8
+        - Nova
+        - games
+        - 5
+      - - 9
+        - Ember
+        - games
+        - 60
+      - - 10
+        - Jade
+        - kitchen
+        - 150
+      - - 11
+        - Bolt
+        - books
+        - 5
+      - - 12
+        - Lotus
+        - games
+        - 20
+      - - 13
+        - Harbor
+        - books
+        - 5
+      OrderItems:
+      - - 1
+        - 2
+        - 1
+      - - 2
+        - 11
+        - 4
+      - - 2
+        - 7
+        - 3
+      - - 3
+        - 4
+        - 3
+      - - 4
+        - 1
+        - 2
+      - - 4
+        - 13
+        - 1
+      - - 4
+        - 3
+        - 4
+      - - 5
+        - 3
+        - 3
+      - - 5
+        - 1
+        - 4
+      - - 5
+        - 9
+        - 4
+      - - 6
+        - 6
+        - 1
+      - - 6
+        - 13
+        - 3
+      - - 6
+        - 5
+        - 3
+      - - 7
+        - 10
+        - 4
+      - - 7
+        - 9
+        - 1
+      - - 8
+        - 9
+        - 2
+      - - 9
+        - 8
+        - 1
+      - - 10
+        - 11
+        - 4
+      - - 10
+        - 5
+        - 3
+      - - 10
+        - 6
+        - 4
+      - - 11
+        - 12
+        - 3
+      - - 11
+        - 2
+        - 2
+      - - 11
+        - 4
+        - 3
+      - - 12
+        - 9
+        - 2
+      - - 12
+        - 1
+        - 4
+      - - 12
+        - 7
+        - 4
+      - - 13
+        - 13
+        - 4
+      - - 13
+        - 8
+        - 4
+      - - 13
+        - 11
+        - 4
+      - - 14
+        - 9
+        - 3
+      - - 14
+        - 7
+        - 1
+      - - 15
+        - 7
+        - 4
+      - - 15
+        - 4
+        - 3
+    expected:
+    - - kitchen
+      - 2400
+    - - garden
+      - 1395
+    - - books
+      - 973
+    - - games
+      - 805
+  - input:
+      Products:
+      - - 1
+        - Fern
+        - games
+        - 150
+      - - 2
+        - Kite
+        - games
+        - 9
+      - - 3
+        - Maple
+        - books
+        - 19
+      - - 4
+        - Ember
+        - kitchen
+        - 19
+      - - 5
+        - Cedar
+        - garden
+        - 99
+      - - 6
+        - Dune
+        - games
+        - 150
+      - - 7
+        - Glow
+        - kitchen
+        - 60
+      OrderItems:
+      - - 1
+        - 2
+        - 3
+      - - 1
+        - 4
+        - 4
+      - - 2
+        - 3
+        - 1
+      - - 2
+        - 7
+        - 1
+      - - 3
+        - 5
+        - 3
+      - - 3
+        - 6
+        - 2
+      - - 3
+        - 4
+        - 3
+      - - 4
+        - 6
+        - 3
+      - - 5
+        - 5
+        - 3
+      - - 5
+        - 1
+        - 3
+      - - 5
+        - 3
+        - 2
+      - - 6
+        - 1
+        - 4
+      - - 6
+        - 7
+        - 1
+      - - 6
+        - 5
+        - 1
+      - - 7
+        - 4
+        - 2
+      - - 7
+        - 1
+        - 4
+      - - 8
+        - 7
+        - 4
+      - - 8
+        - 5
+        - 2
+    expected:
+    - - games
+      - 2427
+    - - garden
+      - 891
+    - - kitchen
+      - 531
+    - - books
+      - 57
+  - input:
+      Products:
+      - - 1
+        - Dune
+        - kitchen
+        - 150
+      - - 2
+        - Fern
+        - garden
+        - 60
+      - - 3
+        - Glow
+        - kitchen
+        - 60
+      - - 4
+        - Iris
+        - kitchen
+        - 199
+      OrderItems:
+      - - 1
+        - 1
+        - 1
+      - - 1
+        - 3
+        - 3
+      - - 2
+        - 3
+        - 1
+      - - 2
+        - 1
+        - 1
+      - - 2
+        - 4
+        - 4
+      - - 3
+        - 1
+        - 2
+      - - 3
+        - 4
+        - 4
+      - - 3
+        - 2
+        - 2
+    expected:
+    - - kitchen
+      - 2432
+    - - garden
+      - 120
+  - input:
+      Products:
+      - - 1
+        - Ember
+        - games
+        - 199
+      - - 2
+        - Glow
+        - kitchen
+        - 9
+      - - 3
+        - Iris
+        - books
+        - 199
+      - - 4
+        - Lotus
+        - kitchen
+        - 9
+      - - 5
+        - Dune
+        - garden
+        - 60
+      OrderItems:
+      - - 1
+        - 4
+        - 1
+      - - 1
+        - 2
+        - 2
+      - - 1
+        - 3
+        - 1
+      - - 2
+        - 5
+        - 3
+      - - 3
+        - 3
+        - 2
+      - - 3
+        - 4
+        - 1
+      - - 3
+        - 1
+        - 2
+      - - 4
+        - 3
+        - 1
+      - - 4
+        - 1
+        - 3
+      - - 5
+        - 5
+        - 4
+    expected:
+    - - games
+      - 995
+    - - books
+      - 796
+    - - garden
+      - 420
+    - - kitchen
+      - 36
+  - input:
+      Products:
+      - - 1
+        - Maple
+        - games
+        - 99
+      - - 2
+        - Jade
+        - games
+        - 100
+      - - 3
+        - Fern
+        - garden
+        - 60
+      - - 4
+        - Dune
+        - books
+        - 20
+      OrderItems:
+      - - 1
+        - 4
+        - 3
+      - - 1
+        - 2
+        - 4
+      - - 2
+        - 4
+        - 1
+    expected:
+    - - games
+      - 400
+    - - books
+      - 80
+  - input:
+      Products:
+      - - 1
+        - Fern
+        - garden
+        - 100
+      - - 2
+        - Dune
+        - books
+        - 20
+      - - 3
+        - Kite
+        - kitchen
+        - 15
+      - - 4
+        - Harbor
+        - games
+        - 99
+      - - 5
+        - Maple
+        - games
+        - 199
+      OrderItems:
+      - - 1
+        - 3
+        - 1
+      - - 1
+        - 2
+        - 2
+      - - 2
+        - 5
+        - 4
+      - - 2
+        - 4
+        - 2
+      - - 3
+        - 1
+        - 2
+      - - 3
+        - 2
+        - 2
+      - - 4
+        - 5
+        - 3
+      - - 4
+        - 4
+        - 4
+    expected:
+    - - games
+      - 1987
+    - - garden
+      - 200
+    - - books
+      - 80
+    - - kitchen
+      - 15
+  - input:
+      Products:
+      - - 1
+        - Maple
+        - books
+        - 15
+      - - 2
+        - Iris
+        - books
+        - 60
+      - - 3
+        - Ember
+        - games
+        - 100
+      - - 4
+        - Kite
+        - kitchen
+        - 5
+      - - 5
+        - Bolt
+        - garden
+        - 99
+      - - 6
+        - Glow
+        - kitchen
+        - 5
+      - - 7
+        - Dune
+        - games
+        - 20
+      - - 8
+        - Harbor
+        - garden
+        - 5
+      - - 9
+        - Atlas
+        - games
+        - 15
+      - - 10
+        - Jade
+        - kitchen
+        - 100
+      OrderItems:
+      - - 1
+        - 7
+        - 4
+      - - 1
+        - 6
+        - 4
+      - - 1
+        - 9
+        - 3
+      - - 2
+        - 2
+        - 1
+      - - 3
+        - 7
+        - 4
+      - - 3
+        - 5
+        - 3
+      - - 3
+        - 4
+        - 2
+      - - 4
+        - 4
+        - 3
+      - - 5
+        - 9
+        - 3
+      - - 6
+        - 1
+        - 4
+      - - 6
+        - 8
+        - 3
+      - - 6
+        - 2
+        - 2
+      - - 7
+        - 5
+        - 3
+      - - 7
+        - 4
+        - 2
+      - - 8
+        - 10
+        - 1
+      - - 8
+        - 6
+        - 4
+      - - 8
+        - 9
+        - 2
+    expected:
+    - - garden
+      - 609
+    - - games
+      - 280
+    - - books
+      - 240
+    - - kitchen
+      - 175
+  - input:
+      Products:
+      - - 1
+        - Ember
+        - books
+        - 19
+      - - 2
+        - Iris
+        - garden
+        - 35
+      - - 3
+        - Glow
+        - garden
+        - 15
+      - - 4
+        - Harbor
+        - garden
+        - 60
+      OrderItems:
+      - - 1
+        - 3
+        - 1
+      - - 1
+        - 2
+        - 2
+      - - 2
+        - 3
+        - 2
+    expected:
+    - - garden
+      - 115

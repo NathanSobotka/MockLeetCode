@@ -85,9 +85,13 @@ def _mode_text(p: m.Problem) -> str:
     return ""
 
 
-def _reference(db: Session, problem_id: int, language: str = "python") -> str:
-    return db.scalar(select(m.ReferenceSolution.code).where(
-        m.ReferenceSolution.problem_id == problem_id, m.ReferenceSolution.language == language)) or ""
+def _reference(db: Session, problem_id: int, language: str | None = None) -> str:
+    """The reference solution. Each problem has one, in its own language (Python, or SQL for
+    the Databases track), so with no language given any stored reference is returned."""
+    stmt = select(m.ReferenceSolution.code).where(m.ReferenceSolution.problem_id == problem_id)
+    if language:
+        stmt = stmt.where(m.ReferenceSolution.language == language)
+    return db.scalar(stmt.limit(1)) or ""
 
 
 def _failing_text(fc: dict | None) -> str:
@@ -237,10 +241,14 @@ def review_submission(db: Session, submission_id: int, force: bool = False) -> m
         f"{_problem_text(p)}\n\n"
         f"Expected (best) complexity: time {p.expected_time}, space {p.expected_space}\n\n"
         f"Reference solution (for your comparison only; do not reveal it verbatim):\n"
-        f"```python\n{_reference(db, p.id, sub.language)}\n```\n\n"
+        f"```\n{_reference(db, p.id, sub.language)}\n```\n\n"
         f"Test verdict (final): PASSED {sub.passed}/{sub.total} tests"
         + (f", slowest test {sub.runtime_ms:.0f} ms" if sub.runtime_ms is not None else "")
         + f"\n\nStudent's {sub.language} code:\n```{sub.language}\n{sub.code}\n```"
+        + ("\n\nThis is a SQL (SQLite) problem. For complexity, describe the query's cost over the "
+           "table sizes (full scans, joins, sorts, correlated subqueries that run once per row) in "
+           "big-O. In improvements prefer readable set-based SQL (joins, GROUP BY, window functions, "
+           "CTEs) over row-by-row correlated subqueries." if p.kind == "sql" else "")
     )
     provider = get_provider()
     if p.mode in RUBRICS:
@@ -304,7 +312,7 @@ def help_system_prompt(db: Session, problem: m.Problem, level: int) -> str:
         ref += ("\n\nThe planted bug (for your guidance; at levels 3-4 point toward it rather than "
                 f"stating the fix): {bug['summary']}")
     if level >= 5:
-        ref += f"\n\nReference solution (the student confirmed they want the full solution):\n```python\n{_reference(db, problem.id)}\n```"
+        ref += f"\n\nReference solution (the student confirmed they want the full solution):\n```\n{_reference(db, problem.id)}\n```"
     return f"""You are a patient interview coach helping a student who pressed "Need Help" on a practice problem.
 The student is learning; the goal is that THEY solve it. Tests decide correctness, not you.
 
@@ -341,7 +349,7 @@ def _context_block(db: Session, ws: m.WorkSession, code: str) -> str:
     fail_text = "none yet" if fail is None else f"({fail.mode}, verdict {fail.verdict})\n{_failing_text(fail.failing_case)}"
     return (
         f"\n\n---\n(Context sent automatically; the student did not type this.)\n"
-        f"Student's current code:\n```python\n{code[:MAX_CODE_CHARS]}\n```\n"
+        f"Student's current code:\n```\n{code[:MAX_CODE_CHARS]}\n```\n"
         f"Latest failing test: {fail_text}"
     )
 
@@ -438,7 +446,7 @@ def tutor_system_prompt(db: Session, problem: m.Problem, ws: m.WorkSession) -> s
         return "\n\n".join([
             TUTOR_OPEN.format(how=how),
             "Problem:\n" + _problem_text(problem),
-            "Reference solution:\n```python\n" + ref + "\n```",
+            "Reference solution:\n```\n" + ref + "\n```",
         ])
     # In progress: the problem statement only. No hints, no reference.
     return TUTOR_RULES + "\n\nProblem:\n" + _problem_text(problem)

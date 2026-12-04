@@ -207,7 +207,7 @@ def finish_session(
     item, sched = _apply_schedule(db, "problem", problem.id, bd.total, gave_up, now, tz, cfg,
                                   f"work:{ws.id}", concept_id=_primary_concept_id(db, problem.id))
 
-    # Any open variant for this problem has now been practised: retire it.
+    # Any open variant for this problem has now been practiced: retire it.
     for v in db.scalars(select(m.ReviewItem).where(
         m.ReviewItem.item_type == "problem", m.ReviewItem.item_id == problem.id,
         m.ReviewItem.reason == "variant", m.ReviewItem.status == "active",
@@ -464,14 +464,14 @@ def concept_overview(db: Session, cfg: LearningConfig | None = None) -> list[dic
     ).all())
     out = []
     concepts = list(db.scalars(select(m.Concept).order_by(m.Concept.roadmap_order)))
-    practised = {c.id for c in concepts if (stats.get(c.id) and (stats[c.id].attempts or stats[c.id].mastered_at))}
+    practiced = {c.id for c in concepts if (stats.get(c.id) and (stats[c.id].attempts or stats[c.id].mastered_at))}
     for c in concepts:
         s = stats.get(c.id)
         score = s.score if s else None
         attempts = s.attempts if s else 0
         mastered = bool(s and s.mastered_at)
         weak = is_weak(score, attempts, cfg)
-        unlocked = all(p in practised for p in prereqs.get(c.id, []))
+        unlocked = all(p in practiced for p in prereqs.get(c.id, []))
         status = (
             "mastered" if mastered else
             "weak" if weak else

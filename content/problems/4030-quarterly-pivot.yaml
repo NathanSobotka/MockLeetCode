@@ -1,0 +1,1752 @@
+slug: quarterly-pivot
+title: Quarterly Pivot
+difficulty: hard
+mode: sql
+kind: sql
+concepts:
+- sql-advanced
+- sql-aggregation
+description: |
+  For each customer with at least one order **in 2024**, return their `name` and four columns: the total
+  amount they ordered in Q1, Q2, Q3 and Q4 of 2024 (0 for a quarter with no orders). Orders from other years
+  don't count. Order by customer `id`.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Customers`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | city | TEXT |  |
+  | email | TEXT | may be NULL |
+
+  `Orders`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | customer_id | INTEGER |  |
+  | order_date | TEXT | 'YYYY-MM-DD' |
+  | amount | INTEGER |  |
+examples:
+- input: &id001
+    Customers:
+    - - 1
+      - Gus
+      - Dublin
+      - gus@mail.test
+    - - 2
+      - Omar
+      - Austin
+      - omar@mail.test
+    - - 3
+      - Dev
+      - Berlin
+      - dev@mail.test
+    - - 4
+      - Cleo
+      - Cairo
+      - cleo@mail.test
+    - - 5
+      - Wren
+      - Dublin
+      - null
+    - - 6
+      - Ben
+      - Cairo
+      - null
+    Orders:
+    - - 1
+      - 4
+      - '2023-10-21'
+      - 400
+    - - 2
+      - 6
+      - '2023-10-30'
+      - 170
+    - - 3
+      - 2
+      - '2024-05-14'
+      - 280
+    - - 4
+      - 2
+      - '2024-08-07'
+      - 430
+    - - 5
+      - 6
+      - '2025-01-13'
+      - 160
+    - - 6
+      - 5
+      - '2023-09-29'
+      - 170
+    - - 7
+      - 5
+      - '2024-11-14'
+      - 400
+    - - 8
+      - 4
+      - '2024-01-01'
+      - 340
+    - - 9
+      - 4
+      - '2024-12-31'
+      - 140
+    - - 10
+      - 2
+      - '2024-08-22'
+      - 500
+    - - 11
+      - 2
+      - '2024-10-09'
+      - 370
+    - - 12
+      - 2
+      - '2024-04-06'
+      - 220
+  output:
+  - - Omar
+    - 0
+    - 500
+    - 930
+    - 370
+  - - Cleo
+    - 340
+    - 0
+    - 0
+    - 140
+  - - Wren
+    - 0
+    - 0
+    - 0
+    - 400
+constraints:
+- Each table has at most 40 rows in the tests.
+- Dates are text in 'YYYY-MM-DD' form, so they sort correctly as text.
+signature:
+  tables:
+    Customers:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - city TEXT
+    - email TEXT
+    Orders:
+    - id INTEGER PRIMARY KEY
+    - customer_id INTEGER
+    - order_date TEXT
+    - amount INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Customers, Orders
+    SELECT *
+    FROM Customers;
+reference_solution:
+  sql: |
+    SELECT c.name,
+           SUM(CASE WHEN strftime('%m', o.order_date) BETWEEN '01' AND '03' THEN o.amount ELSE 0 END) AS q1,
+           SUM(CASE WHEN strftime('%m', o.order_date) BETWEEN '04' AND '06' THEN o.amount ELSE 0 END) AS q2,
+           SUM(CASE WHEN strftime('%m', o.order_date) BETWEEN '07' AND '09' THEN o.amount ELSE 0 END) AS q3,
+           SUM(CASE WHEN strftime('%m', o.order_date) BETWEEN '10' AND '12' THEN o.amount ELSE 0 END) AS q4
+    FROM Customers c
+    JOIN Orders o ON o.customer_id = c.id
+    WHERE o.order_date BETWEEN '2024-01-01' AND '2024-12-31'
+    GROUP BY c.id
+    ORDER BY c.id;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: Turning rows (one per order) into columns (one per quarter) is called pivoting.
+  2: Filter to 2024 first, then group by customer.
+  3: 'Conditional aggregation: SUM(CASE WHEN <order is in Q1> THEN amount ELSE 0 END) gives the Q1 column; repeat
+    for each quarter.'
+  4: SUM(CASE WHEN strftime('%m', order_date) BETWEEN '01' AND '03' THEN amount ELSE 0 END) AS q1, ... GROUP BY
+    c.id ORDER BY c.id
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Omar
+      - 0
+      - 500
+      - 930
+      - 370
+    - - Cleo
+      - 340
+      - 0
+      - 0
+      - 140
+    - - Wren
+      - 0
+      - 0
+      - 0
+      - 400
+  - input:
+      Customers:
+      - - 1
+        - Omar
+        - Lima
+        - omar@mail.test
+      - - 2
+        - Quin
+        - Cairo
+        - null
+      - - 3
+        - Dev
+        - Austin
+        - dev@mail.test
+      - - 4
+        - Lena
+        - Berlin
+        - lena@mail.test
+      Orders:
+      - - 1
+        - 4
+        - '2023-10-08'
+        - 170
+      - - 2
+        - 4
+        - '2024-03-01'
+        - 30
+      - - 3
+        - 2
+        - '2023-09-19'
+        - 260
+      - - 4
+        - 4
+        - '2024-08-09'
+        - 410
+      - - 5
+        - 2
+        - '2024-11-02'
+        - 250
+      - - 6
+        - 4
+        - '2024-10-16'
+        - 80
+      - - 7
+        - 2
+        - '2024-02-20'
+        - 490
+      - - 8
+        - 2
+        - '2024-05-30'
+        - 210
+    expected:
+    - - Quin
+      - 490
+      - 210
+      - 0
+      - 250
+    - - Lena
+      - 30
+      - 0
+      - 410
+      - 80
+  hidden:
+  - input:
+      Customers: []
+      Orders: []
+    expected: []
+  - input:
+      Customers:
+      - - 1
+        - Ivo
+        - Dublin
+        - ivo@mail.test
+      - - 2
+        - Rosa
+        - Austin
+        - rosa@mail.test
+      - - 3
+        - Tess
+        - Austin
+        - null
+      - - 4
+        - Hana
+        - Cairo
+        - hana@mail.test
+      - - 5
+        - Ava
+        - Cairo
+        - ava@mail.test
+      - - 6
+        - Pia
+        - Cairo
+        - pia@mail.test
+      - - 7
+        - Nia
+        - Dublin
+        - nia@mail.test
+      - - 8
+        - Yara
+        - Austin
+        - null
+      - - 9
+        - Sami
+        - Dublin
+        - null
+      - - 10
+        - Lena
+        - Austin
+        - lena@mail.test
+      - - 11
+        - Cleo
+        - Austin
+        - cleo@mail.test
+      - - 12
+        - Quin
+        - Cairo
+        - quin@mail.test
+      - - 13
+        - Fay
+        - Cairo
+        - fay@mail.test
+      - - 14
+        - Gus
+        - Lima
+        - gus@mail.test
+      - - 15
+        - Ben
+        - Dublin
+        - ben@mail.test
+      - - 16
+        - Jun
+        - Austin
+        - null
+      - - 17
+        - Dev
+        - Dublin
+        - dev@mail.test
+      Orders:
+      - - 1
+        - 9
+        - '2024-11-14'
+        - 70
+      - - 2
+        - 15
+        - '2024-11-10'
+        - 70
+      - - 3
+        - 2
+        - '2023-09-21'
+        - 130
+      - - 4
+        - 7
+        - '2024-01-08'
+        - 350
+      - - 5
+        - 14
+        - '2023-12-21'
+        - 480
+      - - 6
+        - 2
+        - '2024-01-01'
+        - 20
+      - - 7
+        - 1
+        - '2023-12-22'
+        - 210
+      - - 8
+        - 9
+        - '2024-11-09'
+        - 490
+      - - 9
+        - 9
+        - '2023-11-09'
+        - 350
+      - - 10
+        - 4
+        - '2024-03-05'
+        - 60
+      - - 11
+        - 8
+        - '2023-09-08'
+        - 60
+      - - 12
+        - 17
+        - '2024-07-08'
+        - 500
+      - - 13
+        - 6
+        - '2024-02-24'
+        - 190
+      - - 14
+        - 7
+        - '2023-10-16'
+        - 20
+      - - 15
+        - 4
+        - '2024-03-18'
+        - 120
+      - - 16
+        - 8
+        - '2024-06-27'
+        - 480
+      - - 17
+        - 12
+        - '2023-10-31'
+        - 400
+      - - 18
+        - 3
+        - '2024-05-04'
+        - 460
+      - - 19
+        - 8
+        - '2023-09-14'
+        - 390
+      - - 20
+        - 14
+        - '2024-01-05'
+        - 60
+      - - 21
+        - 6
+        - '2024-07-12'
+        - 440
+      - - 22
+        - 15
+        - '2024-07-08'
+        - 120
+      - - 23
+        - 2
+        - '2024-08-21'
+        - 130
+      - - 24
+        - 8
+        - '2024-05-14'
+        - 220
+      - - 25
+        - 2
+        - '2023-09-11'
+        - 170
+      - - 26
+        - 4
+        - '2024-04-30'
+        - 40
+      - - 27
+        - 9
+        - '2024-03-25'
+        - 130
+      - - 28
+        - 4
+        - '2024-01-18'
+        - 480
+      - - 29
+        - 9
+        - '2023-09-20'
+        - 120
+      - - 30
+        - 14
+        - '2024-05-25'
+        - 280
+      - - 31
+        - 17
+        - '2024-08-04'
+        - 420
+      - - 32
+        - 16
+        - '2024-06-03'
+        - 10
+      - - 33
+        - 9
+        - '2023-10-21'
+        - 300
+      - - 34
+        - 5
+        - '2024-03-30'
+        - 180
+    expected:
+    - - Rosa
+      - 20
+      - 0
+      - 130
+      - 0
+    - - Tess
+      - 0
+      - 460
+      - 0
+      - 0
+    - - Hana
+      - 660
+      - 40
+      - 0
+      - 0
+    - - Ava
+      - 180
+      - 0
+      - 0
+      - 0
+    - - Pia
+      - 190
+      - 0
+      - 440
+      - 0
+    - - Nia
+      - 350
+      - 0
+      - 0
+      - 0
+    - - Yara
+      - 0
+      - 700
+      - 0
+      - 0
+    - - Sami
+      - 130
+      - 0
+      - 0
+      - 560
+    - - Gus
+      - 60
+      - 280
+      - 0
+      - 0
+    - - Ben
+      - 0
+      - 0
+      - 120
+      - 70
+    - - Jun
+      - 0
+      - 10
+      - 0
+      - 0
+    - - Dev
+      - 0
+      - 0
+      - 920
+      - 0
+  - input:
+      Customers:
+      - - 1
+        - Milo
+        - Cairo
+        - milo@mail.test
+      - - 2
+        - Tess
+        - Berlin
+        - tess@mail.test
+      - - 3
+        - Pia
+        - Cairo
+        - null
+      - - 4
+        - Nia
+        - Dublin
+        - nia@mail.test
+      - - 5
+        - Rosa
+        - Berlin
+        - rosa@mail.test
+      - - 6
+        - Gus
+        - Berlin
+        - null
+      - - 7
+        - Sami
+        - Cairo
+        - sami@mail.test
+      Orders:
+      - - 1
+        - 7
+        - '2025-01-03'
+        - 160
+      - - 2
+        - 4
+        - '2024-11-26'
+        - 30
+      - - 3
+        - 6
+        - '2023-11-28'
+        - 300
+      - - 4
+        - 7
+        - '2023-12-04'
+        - 500
+      - - 5
+        - 5
+        - '2024-12-17'
+        - 130
+      - - 6
+        - 4
+        - '2024-01-15'
+        - 390
+      - - 7
+        - 2
+        - '2024-02-11'
+        - 410
+      - - 8
+        - 7
+        - '2024-03-16'
+        - 220
+      - - 9
+        - 5
+        - '2024-06-22'
+        - 370
+      - - 10
+        - 7
+        - '2024-11-16'
+        - 330
+      - - 11
+        - 7
+        - '2025-02-18'
+        - 80
+      - - 12
+        - 2
+        - '2025-01-09'
+        - 330
+      - - 13
+        - 5
+        - '2024-04-18'
+        - 380
+      - - 14
+        - 4
+        - '2024-12-23'
+        - 170
+    expected:
+    - - Tess
+      - 410
+      - 0
+      - 0
+      - 0
+    - - Nia
+      - 390
+      - 0
+      - 0
+      - 200
+    - - Rosa
+      - 0
+      - 750
+      - 0
+      - 130
+    - - Sami
+      - 220
+      - 0
+      - 0
+      - 330
+  - input:
+      Customers:
+      - - 1
+        - Ava
+        - Austin
+        - ava@mail.test
+      - - 2
+        - Dev
+        - Berlin
+        - null
+      - - 3
+        - Hana
+        - Lima
+        - hana@mail.test
+      - - 4
+        - Milo
+        - Cairo
+        - milo@mail.test
+      - - 5
+        - Uma
+        - Dublin
+        - null
+      - - 6
+        - Jun
+        - Berlin
+        - jun@mail.test
+      - - 7
+        - Cleo
+        - Cairo
+        - null
+      - - 8
+        - Vik
+        - Austin
+        - vik@mail.test
+      - - 9
+        - Tess
+        - Cairo
+        - tess@mail.test
+      - - 10
+        - Wren
+        - Berlin
+        - wren@mail.test
+      Orders:
+      - - 1
+        - 8
+        - '2025-02-05'
+        - 10
+      - - 2
+        - 10
+        - '2024-04-10'
+        - 290
+      - - 3
+        - 7
+        - '2024-07-13'
+        - 20
+      - - 4
+        - 10
+        - '2025-01-06'
+        - 50
+      - - 5
+        - 8
+        - '2024-02-19'
+        - 420
+      - - 6
+        - 2
+        - '2024-02-25'
+        - 290
+      - - 7
+        - 10
+        - '2024-05-27'
+        - 470
+      - - 8
+        - 5
+        - '2023-12-22'
+        - 70
+      - - 9
+        - 3
+        - '2024-10-27'
+        - 100
+      - - 10
+        - 2
+        - '2023-10-08'
+        - 330
+      - - 11
+        - 9
+        - '2023-10-30'
+        - 90
+      - - 12
+        - 2
+        - '2023-09-19'
+        - 190
+      - - 13
+        - 3
+        - '2024-02-07'
+        - 140
+      - - 14
+        - 3
+        - '2024-01-21'
+        - 180
+      - - 15
+        - 6
+        - '2024-07-04'
+        - 400
+      - - 16
+        - 6
+        - '2024-02-14'
+        - 390
+      - - 17
+        - 6
+        - '2023-10-21'
+        - 410
+      - - 18
+        - 10
+        - '2024-03-15'
+        - 290
+      - - 19
+        - 7
+        - '2024-03-19'
+        - 180
+      - - 20
+        - 2
+        - '2024-03-30'
+        - 170
+    expected:
+    - - Dev
+      - 460
+      - 0
+      - 0
+      - 0
+    - - Hana
+      - 320
+      - 0
+      - 0
+      - 100
+    - - Jun
+      - 390
+      - 0
+      - 400
+      - 0
+    - - Cleo
+      - 180
+      - 0
+      - 20
+      - 0
+    - - Vik
+      - 420
+      - 0
+      - 0
+      - 0
+    - - Wren
+      - 290
+      - 760
+      - 0
+      - 0
+  - input:
+      Customers:
+      - - 1
+        - Omar
+        - Cairo
+        - null
+      - - 2
+        - Quin
+        - Dublin
+        - quin@mail.test
+      - - 3
+        - Pia
+        - Cairo
+        - pia@mail.test
+      - - 4
+        - Jun
+        - Cairo
+        - null
+      - - 5
+        - Hana
+        - Austin
+        - null
+      - - 6
+        - Wren
+        - Austin
+        - wren@mail.test
+      - - 7
+        - Rosa
+        - Berlin
+        - rosa@mail.test
+      - - 8
+        - Zed
+        - Austin
+        - null
+      - - 9
+        - Sami
+        - Dublin
+        - sami@mail.test
+      - - 10
+        - Uma
+        - Austin
+        - null
+      - - 11
+        - Ava
+        - Dublin
+        - null
+      - - 12
+        - Kai
+        - Cairo
+        - kai@mail.test
+      - - 13
+        - Nia
+        - Cairo
+        - nia@mail.test
+      - - 14
+        - Lena
+        - Dublin
+        - lena@mail.test
+      - - 15
+        - Milo
+        - Berlin
+        - null
+      - - 16
+        - Yara
+        - Berlin
+        - null
+      - - 17
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 18
+        - Tess
+        - Austin
+        - tess@mail.test
+      - - 19
+        - Eli
+        - Lima
+        - eli@mail.test
+      - - 20
+        - Dev
+        - Cairo
+        - dev@mail.test
+      Orders:
+      - - 1
+        - 16
+        - '2024-06-10'
+        - 30
+      - - 2
+        - 10
+        - '2024-12-30'
+        - 360
+      - - 3
+        - 5
+        - '2023-10-18'
+        - 490
+      - - 4
+        - 19
+        - '2024-06-10'
+        - 180
+      - - 5
+        - 12
+        - '2023-11-29'
+        - 500
+      - - 6
+        - 10
+        - '2024-06-03'
+        - 260
+      - - 7
+        - 15
+        - '2024-05-04'
+        - 390
+      - - 8
+        - 7
+        - '2023-10-06'
+        - 80
+      - - 9
+        - 6
+        - '2024-12-14'
+        - 420
+      - - 10
+        - 11
+        - '2025-02-09'
+        - 420
+      - - 11
+        - 3
+        - '2023-10-17'
+        - 460
+      - - 12
+        - 17
+        - '2024-12-13'
+        - 450
+      - - 13
+        - 12
+        - '2024-03-30'
+        - 240
+      - - 14
+        - 2
+        - '2025-01-06'
+        - 310
+      - - 15
+        - 16
+        - '2024-09-21'
+        - 390
+      - - 16
+        - 6
+        - '2024-04-24'
+        - 390
+      - - 17
+        - 16
+        - '2023-09-24'
+        - 10
+      - - 18
+        - 19
+        - '2024-01-28'
+        - 230
+      - - 19
+        - 17
+        - '2024-02-17'
+        - 190
+      - - 20
+        - 16
+        - '2024-09-12'
+        - 30
+      - - 21
+        - 15
+        - '2023-09-23'
+        - 280
+      - - 22
+        - 6
+        - '2024-08-03'
+        - 440
+      - - 23
+        - 20
+        - '2024-07-04'
+        - 260
+      - - 24
+        - 17
+        - '2025-01-23'
+        - 370
+      - - 25
+        - 7
+        - '2024-06-12'
+        - 390
+      - - 26
+        - 13
+        - '2024-08-27'
+        - 110
+      - - 27
+        - 3
+        - '2024-02-01'
+        - 380
+      - - 28
+        - 6
+        - '2023-10-27'
+        - 190
+      - - 29
+        - 3
+        - '2024-05-03'
+        - 100
+      - - 30
+        - 14
+        - '2024-12-31'
+        - 290
+      - - 31
+        - 8
+        - '2024-08-16'
+        - 140
+      - - 32
+        - 10
+        - '2024-06-10'
+        - 200
+      - - 33
+        - 15
+        - '2024-09-13'
+        - 350
+      - - 34
+        - 4
+        - '2024-10-30'
+        - 110
+      - - 35
+        - 9
+        - '2024-12-28'
+        - 20
+      - - 36
+        - 2
+        - '2024-01-26'
+        - 450
+      - - 37
+        - 13
+        - '2024-12-21'
+        - 40
+      - - 38
+        - 20
+        - '2024-05-28'
+        - 260
+      - - 39
+        - 12
+        - '2024-11-23'
+        - 400
+      - - 40
+        - 10
+        - '2024-04-03'
+        - 390
+    expected:
+    - - Quin
+      - 450
+      - 0
+      - 0
+      - 0
+    - - Pia
+      - 380
+      - 100
+      - 0
+      - 0
+    - - Jun
+      - 0
+      - 0
+      - 0
+      - 110
+    - - Wren
+      - 0
+      - 390
+      - 440
+      - 420
+    - - Rosa
+      - 0
+      - 390
+      - 0
+      - 0
+    - - Zed
+      - 0
+      - 0
+      - 140
+      - 0
+    - - Sami
+      - 0
+      - 0
+      - 0
+      - 20
+    - - Uma
+      - 0
+      - 850
+      - 0
+      - 360
+    - - Kai
+      - 240
+      - 0
+      - 0
+      - 400
+    - - Nia
+      - 0
+      - 0
+      - 110
+      - 40
+    - - Lena
+      - 0
+      - 0
+      - 0
+      - 290
+    - - Milo
+      - 0
+      - 390
+      - 350
+      - 0
+    - - Yara
+      - 0
+      - 30
+      - 420
+      - 0
+    - - Vik
+      - 190
+      - 0
+      - 0
+      - 450
+    - - Eli
+      - 230
+      - 180
+      - 0
+      - 0
+    - - Dev
+      - 0
+      - 260
+      - 260
+      - 0
+  - input:
+      Customers:
+      - - 1
+        - Pia
+        - Cairo
+        - pia@mail.test
+      - - 2
+        - Kai
+        - Austin
+        - null
+      - - 3
+        - Quin
+        - Berlin
+        - quin@mail.test
+      - - 4
+        - Lena
+        - Cairo
+        - lena@mail.test
+      - - 5
+        - Gus
+        - Berlin
+        - gus@mail.test
+      - - 6
+        - Omar
+        - Austin
+        - null
+      - - 7
+        - Tess
+        - Berlin
+        - tess@mail.test
+      - - 8
+        - Hana
+        - Cairo
+        - hana@mail.test
+      - - 9
+        - Ava
+        - Berlin
+        - ava@mail.test
+      - - 10
+        - Ivo
+        - Berlin
+        - null
+      - - 11
+        - Milo
+        - Cairo
+        - milo@mail.test
+      - - 12
+        - Fay
+        - Berlin
+        - null
+      - - 13
+        - Uma
+        - Austin
+        - uma@mail.test
+      - - 14
+        - Jun
+        - Cairo
+        - jun@mail.test
+      - - 15
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 16
+        - Dev
+        - Dublin
+        - null
+      - - 17
+        - Wren
+        - Berlin
+        - wren@mail.test
+      Orders:
+      - - 1
+        - 1
+        - '2023-10-09'
+        - 70
+      - - 2
+        - 7
+        - '2024-02-06'
+        - 330
+      - - 3
+        - 17
+        - '2024-06-01'
+        - 240
+      - - 4
+        - 5
+        - '2024-04-18'
+        - 10
+      - - 5
+        - 8
+        - '2024-03-30'
+        - 330
+      - - 6
+        - 14
+        - '2024-10-12'
+        - 110
+      - - 7
+        - 6
+        - '2024-06-03'
+        - 360
+      - - 8
+        - 9
+        - '2024-12-17'
+        - 150
+      - - 9
+        - 16
+        - '2024-05-08'
+        - 200
+      - - 10
+        - 17
+        - '2023-11-05'
+        - 120
+      - - 11
+        - 7
+        - '2025-01-07'
+        - 10
+      - - 12
+        - 1
+        - '2023-10-02'
+        - 250
+      - - 13
+        - 13
+        - '2024-10-04'
+        - 50
+      - - 14
+        - 14
+        - '2024-08-14'
+        - 280
+      - - 15
+        - 8
+        - '2023-09-06'
+        - 310
+      - - 16
+        - 1
+        - '2024-04-24'
+        - 230
+      - - 17
+        - 13
+        - '2024-06-10'
+        - 220
+      - - 18
+        - 13
+        - '2024-07-02'
+        - 340
+      - - 19
+        - 7
+        - '2024-08-18'
+        - 250
+      - - 20
+        - 1
+        - '2025-02-08'
+        - 160
+      - - 21
+        - 4
+        - '2023-09-10'
+        - 360
+      - - 22
+        - 10
+        - '2023-12-16'
+        - 480
+      - - 23
+        - 17
+        - '2024-08-20'
+        - 360
+      - - 24
+        - 3
+        - '2024-08-07'
+        - 150
+      - - 25
+        - 10
+        - '2024-02-27'
+        - 70
+      - - 26
+        - 13
+        - '2024-10-07'
+        - 110
+      - - 27
+        - 10
+        - '2024-03-26'
+        - 70
+      - - 28
+        - 17
+        - '2023-11-23'
+        - 340
+      - - 29
+        - 8
+        - '2024-07-01'
+        - 250
+      - - 30
+        - 17
+        - '2025-02-19'
+        - 110
+      - - 31
+        - 9
+        - '2025-01-12'
+        - 40
+      - - 32
+        - 10
+        - '2024-01-19'
+        - 260
+      - - 33
+        - 15
+        - '2023-09-15'
+        - 120
+      - - 34
+        - 17
+        - '2024-07-12'
+        - 240
+    expected:
+    - - Pia
+      - 0
+      - 230
+      - 0
+      - 0
+    - - Quin
+      - 0
+      - 0
+      - 150
+      - 0
+    - - Gus
+      - 0
+      - 10
+      - 0
+      - 0
+    - - Omar
+      - 0
+      - 360
+      - 0
+      - 0
+    - - Tess
+      - 330
+      - 0
+      - 250
+      - 0
+    - - Hana
+      - 330
+      - 0
+      - 250
+      - 0
+    - - Ava
+      - 0
+      - 0
+      - 0
+      - 150
+    - - Ivo
+      - 400
+      - 0
+      - 0
+      - 0
+    - - Uma
+      - 0
+      - 220
+      - 340
+      - 160
+    - - Jun
+      - 0
+      - 0
+      - 280
+      - 110
+    - - Dev
+      - 0
+      - 200
+      - 0
+      - 0
+    - - Wren
+      - 0
+      - 240
+      - 600
+      - 0
+  - input:
+      Customers:
+      - - 1
+        - Pia
+        - Berlin
+        - pia@mail.test
+      - - 2
+        - Eli
+        - Austin
+        - eli@mail.test
+      - - 3
+        - Milo
+        - Austin
+        - null
+      - - 4
+        - Gus
+        - Austin
+        - null
+      Orders:
+      - - 1
+        - 3
+        - '2024-08-29'
+        - 180
+      - - 2
+        - 3
+        - '2024-03-26'
+        - 180
+      - - 3
+        - 2
+        - '2023-12-09'
+        - 400
+      - - 4
+        - 3
+        - '2024-10-06'
+        - 500
+      - - 5
+        - 3
+        - '2024-04-15'
+        - 320
+      - - 6
+        - 4
+        - '2025-02-16'
+        - 440
+      - - 7
+        - 3
+        - '2024-05-04'
+        - 30
+      - - 8
+        - 2
+        - '2024-08-26'
+        - 330
+    expected:
+    - - Eli
+      - 0
+      - 0
+      - 330
+      - 0
+    - - Milo
+      - 180
+      - 350
+      - 180
+      - 500
+  - input:
+      Customers:
+      - - 1
+        - Lena
+        - Cairo
+        - lena@mail.test
+      - - 2
+        - Ava
+        - Austin
+        - null
+      - - 3
+        - Fay
+        - Berlin
+        - null
+      - - 4
+        - Yara
+        - Berlin
+        - yara@mail.test
+      - - 5
+        - Pia
+        - Austin
+        - pia@mail.test
+      Orders:
+      - - 1
+        - 5
+        - '2025-01-07'
+        - 50
+      - - 2
+        - 4
+        - '2024-02-10'
+        - 120
+      - - 3
+        - 4
+        - '2023-11-26'
+        - 10
+      - - 4
+        - 3
+        - '2023-09-26'
+        - 370
+      - - 5
+        - 4
+        - '2023-09-24'
+        - 420
+      - - 6
+        - 5
+        - '2024-09-04'
+        - 380
+      - - 7
+        - 4
+        - '2024-12-11'
+        - 60
+      - - 8
+        - 5
+        - '2025-02-13'
+        - 370
+      - - 9
+        - 5
+        - '2025-01-26'
+        - 20
+      - - 10
+        - 5
+        - '2024-10-21'
+        - 200
+    expected:
+    - - Yara
+      - 120
+      - 0
+      - 0
+      - 60
+    - - Pia
+      - 0
+      - 0
+      - 380
+      - 200
+  - input:
+      Customers:
+      - - 1
+        - Sami
+        - Berlin
+        - sami@mail.test
+      - - 2
+        - Kai
+        - Austin
+        - kai@mail.test
+      - - 3
+        - Jun
+        - Cairo
+        - jun@mail.test
+      - - 4
+        - Rosa
+        - Austin
+        - rosa@mail.test
+      - - 5
+        - Fay
+        - Cairo
+        - fay@mail.test
+      Orders:
+      - - 1
+        - 2
+        - '2024-07-20'
+        - 150
+      - - 2
+        - 1
+        - '2024-11-13'
+        - 340
+      - - 3
+        - 5
+        - '2024-07-26'
+        - 80
+      - - 4
+        - 2
+        - '2024-02-06'
+        - 180
+      - - 5
+        - 3
+        - '2024-11-22'
+        - 430
+      - - 6
+        - 5
+        - '2025-02-22'
+        - 190
+      - - 7
+        - 1
+        - '2024-09-26'
+        - 200
+      - - 8
+        - 1
+        - '2024-02-26'
+        - 350
+      - - 9
+        - 1
+        - '2025-01-11'
+        - 340
+      - - 10
+        - 2
+        - '2024-06-25'
+        - 410
+    expected:
+    - - Sami
+      - 350
+      - 0
+      - 200
+      - 340
+    - - Kai
+      - 180
+      - 410
+      - 150
+      - 0
+    - - Jun
+      - 0
+      - 0
+      - 0
+      - 430
+    - - Fay
+      - 0
+      - 0
+      - 80
+      - 0
+  - input:
+      Customers:
+      - - 1
+        - Uma
+        - Cairo
+        - uma@mail.test
+      - - 2
+        - Eli
+        - Austin
+        - null
+      - - 3
+        - Sami
+        - Cairo
+        - sami@mail.test
+      - - 4
+        - Wren
+        - Cairo
+        - wren@mail.test
+      - - 5
+        - Zed
+        - Cairo
+        - zed@mail.test
+      - - 6
+        - Ivo
+        - Berlin
+        - null
+      - - 7
+        - Kai
+        - Berlin
+        - kai@mail.test
+      - - 8
+        - Milo
+        - Berlin
+        - milo@mail.test
+      - - 9
+        - Rosa
+        - Berlin
+        - rosa@mail.test
+      - - 10
+        - Ava
+        - Dublin
+        - ava@mail.test
+      Orders:
+      - - 1
+        - 3
+        - '2023-11-28'
+        - 340
+      - - 2
+        - 6
+        - '2023-12-22'
+        - 120
+      - - 3
+        - 7
+        - '2024-04-22'
+        - 290
+      - - 4
+        - 6
+        - '2024-09-30'
+        - 50
+      - - 5
+        - 6
+        - '2024-03-09'
+        - 220
+      - - 6
+        - 8
+        - '2024-05-06'
+        - 280
+      - - 7
+        - 1
+        - '2024-10-29'
+        - 410
+      - - 8
+        - 6
+        - '2023-11-14'
+        - 70
+      - - 9
+        - 1
+        - '2024-02-23'
+        - 370
+      - - 10
+        - 3
+        - '2024-02-05'
+        - 430
+      - - 11
+        - 4
+        - '2023-09-24'
+        - 230
+      - - 12
+        - 2
+        - '2023-11-16'
+        - 70
+      - - 13
+        - 3
+        - '2024-11-17'
+        - 70
+      - - 14
+        - 1
+        - '2025-01-28'
+        - 460
+      - - 15
+        - 9
+        - '2025-02-08'
+        - 210
+      - - 16
+        - 4
+        - '2025-02-15'
+        - 310
+      - - 17
+        - 5
+        - '2023-11-15'
+        - 20
+      - - 18
+        - 4
+        - '2024-06-03'
+        - 110
+      - - 19
+        - 3
+        - '2023-12-20'
+        - 120
+      - - 20
+        - 2
+        - '2023-11-28'
+        - 200
+    expected:
+    - - Uma
+      - 370
+      - 0
+      - 0
+      - 410
+    - - Sami
+      - 430
+      - 0
+      - 0
+      - 70
+    - - Wren
+      - 0
+      - 110
+      - 0
+      - 0
+    - - Ivo
+      - 220
+      - 0
+      - 50
+      - 0
+    - - Kai
+      - 0
+      - 290
+      - 0
+      - 0
+    - - Milo
+      - 0
+      - 280
+      - 0
+      - 0

@@ -1,0 +1,895 @@
+slug: staff-directory
+title: Staff Directory
+difficulty: medium
+mode: sql
+kind: sql
+concepts:
+- sql-joins
+description: |
+  Return every employee's `name` and the `name` of their department, ordered by employee `id`.
+  Employees without a department must still appear, with NULL as the department name.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Employees`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | dept_id | INTEGER | NULL if not in a department |
+  | salary | INTEGER |  |
+  | manager_id | INTEGER | id of their manager; NULL for the top boss |
+
+  `Departments`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+examples:
+- input: &id001
+    Employees:
+    - - 1
+      - Cleo
+      - 2
+      - 50000
+      - null
+    - - 2
+      - Zed
+      - 1
+      - 90000
+      - 1
+    - - 3
+      - Dev
+      - 2
+      - 60000
+      - 2
+    - - 4
+      - Vik
+      - 2
+      - 40000
+      - 2
+    Departments:
+    - - 1
+      - Marketing
+    - - 2
+      - Operations
+  output:
+  - - Cleo
+    - Operations
+  - - Zed
+    - Marketing
+  - - Dev
+    - Operations
+  - - Vik
+    - Operations
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Employees:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - dept_id INTEGER
+    - salary INTEGER
+    - manager_id INTEGER
+    Departments:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Employees, Departments
+    SELECT *
+    FROM Employees;
+reference_solution:
+  sql: |
+    SELECT e.name, d.name
+    FROM Employees e
+    LEFT JOIN Departments d ON d.id = e.dept_id
+    ORDER BY e.id;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: An inner JOIN drops employees whose dept_id matches nothing (including NULL).
+  2: Which join keeps every row of the left table?
+  3: LEFT JOIN keeps all employees and fills the department columns with NULL when there's no match.
+  4: SELECT e.name, d.name FROM Employees e LEFT JOIN Departments d ON d.id = e.dept_id ORDER BY e.id;
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Cleo
+      - Operations
+    - - Zed
+      - Marketing
+    - - Dev
+      - Operations
+    - - Vik
+      - Operations
+  - input:
+      Employees:
+      - - 1
+        - Tess
+        - 1
+        - 40000
+        - null
+      - - 2
+        - Jun
+        - null
+        - 80000
+        - 1
+      - - 3
+        - Vik
+        - 2
+        - 120000
+        - 1
+      - - 4
+        - Kai
+        - 1
+        - 110000
+        - 3
+      - - 5
+        - Gus
+        - null
+        - 80000
+        - 3
+      Departments:
+      - - 1
+        - Engineering
+      - - 2
+        - Finance
+      - - 3
+        - Sales
+    expected:
+    - - Tess
+      - Engineering
+    - - Jun
+      - null
+    - - Vik
+      - Finance
+    - - Kai
+      - Engineering
+    - - Gus
+      - null
+  hidden:
+  - input:
+      Employees: []
+      Departments: []
+    expected: []
+  - input:
+      Employees:
+      - - 1
+        - Pia
+        - 2
+        - 130000
+        - null
+      - - 2
+        - Zed
+        - 3
+        - 60000
+        - 1
+      - - 3
+        - Nia
+        - 1
+        - 120000
+        - 1
+      - - 4
+        - Sami
+        - 3
+        - 40000
+        - 1
+      - - 5
+        - Fay
+        - 3
+        - 50000
+        - 3
+      - - 6
+        - Omar
+        - null
+        - 110000
+        - 3
+      - - 7
+        - Hana
+        - 1
+        - 100000
+        - 3
+      - - 8
+        - Milo
+        - 3
+        - 110000
+        - 2
+      - - 9
+        - Dev
+        - 1
+        - 60000
+        - 3
+      Departments:
+      - - 1
+        - Finance
+      - - 2
+        - Marketing
+      - - 3
+        - Sales
+    expected:
+    - - Pia
+      - Marketing
+    - - Zed
+      - Sales
+    - - Nia
+      - Finance
+    - - Sami
+      - Sales
+    - - Fay
+      - Sales
+    - - Omar
+      - null
+    - - Hana
+      - Finance
+    - - Milo
+      - Sales
+    - - Dev
+      - Finance
+  - input:
+      Employees:
+      - - 1
+        - Omar
+        - 2
+        - 50000
+        - null
+      - - 2
+        - Quin
+        - 1
+        - 40000
+        - 1
+      - - 3
+        - Wren
+        - 2
+        - 110000
+        - 1
+      - - 4
+        - Kai
+        - 2
+        - 100000
+        - 2
+      - - 5
+        - Ivo
+        - 2
+        - 90000
+        - 1
+      - - 6
+        - Zed
+        - 2
+        - 90000
+        - 1
+      - - 7
+        - Ava
+        - 2
+        - 90000
+        - 4
+      - - 8
+        - Vik
+        - 3
+        - 50000
+        - 4
+      - - 9
+        - Pia
+        - 3
+        - 120000
+        - 4
+      - - 10
+        - Tess
+        - 2
+        - 100000
+        - 6
+      - - 11
+        - Yara
+        - 2
+        - 130000
+        - 7
+      - - 12
+        - Uma
+        - null
+        - 110000
+        - 8
+      - - 13
+        - Sami
+        - 2
+        - 90000
+        - 7
+      - - 14
+        - Nia
+        - 1
+        - 130000
+        - 12
+      Departments:
+      - - 1
+        - Operations
+      - - 2
+        - Engineering
+      - - 3
+        - Sales
+    expected:
+    - - Omar
+      - Engineering
+    - - Quin
+      - Operations
+    - - Wren
+      - Engineering
+    - - Kai
+      - Engineering
+    - - Ivo
+      - Engineering
+    - - Zed
+      - Engineering
+    - - Ava
+      - Engineering
+    - - Vik
+      - Sales
+    - - Pia
+      - Sales
+    - - Tess
+      - Engineering
+    - - Yara
+      - Engineering
+    - - Uma
+      - null
+    - - Sami
+      - Engineering
+    - - Nia
+      - Operations
+  - input:
+      Employees:
+      - - 1
+        - Jun
+        - null
+        - 70000
+        - null
+      - - 2
+        - Vik
+        - 1
+        - 60000
+        - 1
+      - - 3
+        - Yara
+        - 2
+        - 130000
+        - 1
+      - - 4
+        - Hana
+        - 2
+        - 50000
+        - 1
+      - - 5
+        - Dev
+        - 1
+        - 120000
+        - 1
+      - - 6
+        - Tess
+        - 1
+        - 60000
+        - 4
+      - - 7
+        - Kai
+        - 1
+        - 70000
+        - 4
+      - - 8
+        - Milo
+        - 2
+        - 60000
+        - 4
+      - - 9
+        - Omar
+        - 2
+        - 40000
+        - 3
+      - - 10
+        - Wren
+        - 2
+        - 70000
+        - 2
+      - - 11
+        - Sami
+        - 1
+        - 120000
+        - 7
+      - - 12
+        - Fay
+        - 2
+        - 70000
+        - 4
+      - - 13
+        - Lena
+        - 1
+        - 130000
+        - 4
+      - - 14
+        - Rosa
+        - 2
+        - 130000
+        - 11
+      - - 15
+        - Ava
+        - 2
+        - 50000
+        - 13
+      - - 16
+        - Ivo
+        - 2
+        - 80000
+        - 2
+      - - 17
+        - Nia
+        - 2
+        - 70000
+        - 3
+      Departments:
+      - - 1
+        - Engineering
+      - - 2
+        - Operations
+    expected:
+    - - Jun
+      - null
+    - - Vik
+      - Engineering
+    - - Yara
+      - Operations
+    - - Hana
+      - Operations
+    - - Dev
+      - Engineering
+    - - Tess
+      - Engineering
+    - - Kai
+      - Engineering
+    - - Milo
+      - Operations
+    - - Omar
+      - Operations
+    - - Wren
+      - Operations
+    - - Sami
+      - Engineering
+    - - Fay
+      - Operations
+    - - Lena
+      - Engineering
+    - - Rosa
+      - Operations
+    - - Ava
+      - Operations
+    - - Ivo
+      - Operations
+    - - Nia
+      - Operations
+  - input:
+      Employees:
+      - - 1
+        - Wren
+        - 1
+        - 40000
+        - null
+      - - 2
+        - Omar
+        - null
+        - 120000
+        - 1
+      - - 3
+        - Dev
+        - null
+        - 60000
+        - 2
+      - - 4
+        - Nia
+        - 1
+        - 70000
+        - 3
+      - - 5
+        - Quin
+        - 1
+        - 60000
+        - 2
+      - - 6
+        - Lena
+        - 1
+        - 120000
+        - 4
+      Departments:
+      - - 1
+        - Engineering
+      - - 2
+        - Sales
+      - - 3
+        - Marketing
+      - - 4
+        - Finance
+    expected:
+    - - Wren
+      - Engineering
+    - - Omar
+      - null
+    - - Dev
+      - null
+    - - Nia
+      - Engineering
+    - - Quin
+      - Engineering
+    - - Lena
+      - Engineering
+  - input:
+      Employees:
+      - - 1
+        - Tess
+        - 1
+        - 90000
+        - null
+      - - 2
+        - Jun
+        - 2
+        - 40000
+        - 1
+      - - 3
+        - Vik
+        - 2
+        - 90000
+        - 1
+      - - 4
+        - Ava
+        - 1
+        - 100000
+        - 3
+      Departments:
+      - - 1
+        - Marketing
+      - - 2
+        - Finance
+    expected:
+    - - Tess
+      - Marketing
+    - - Jun
+      - Finance
+    - - Vik
+      - Finance
+    - - Ava
+      - Marketing
+  - input:
+      Employees:
+      - - 1
+        - Nia
+        - null
+        - 110000
+        - null
+      - - 2
+        - Ava
+        - 1
+        - 100000
+        - 1
+      - - 3
+        - Rosa
+        - 1
+        - 70000
+        - 1
+      - - 4
+        - Pia
+        - 1
+        - 110000
+        - 3
+      - - 5
+        - Cleo
+        - 3
+        - 80000
+        - 1
+      - - 6
+        - Yara
+        - 3
+        - 50000
+        - 4
+      - - 7
+        - Milo
+        - 4
+        - 130000
+        - 5
+      - - 8
+        - Eli
+        - 3
+        - 120000
+        - 3
+      - - 9
+        - Ivo
+        - 1
+        - 110000
+        - 6
+      - - 10
+        - Uma
+        - null
+        - 90000
+        - 7
+      Departments:
+      - - 1
+        - Finance
+      - - 2
+        - Sales
+      - - 3
+        - Marketing
+      - - 4
+        - Engineering
+    expected:
+    - - Nia
+      - null
+    - - Ava
+      - Finance
+    - - Rosa
+      - Finance
+    - - Pia
+      - Finance
+    - - Cleo
+      - Marketing
+    - - Yara
+      - Marketing
+    - - Milo
+      - Engineering
+    - - Eli
+      - Marketing
+    - - Ivo
+      - Finance
+    - - Uma
+      - null
+  - input:
+      Employees:
+      - - 1
+        - Rosa
+        - 4
+        - 90000
+        - null
+      - - 2
+        - Uma
+        - 1
+        - 100000
+        - 1
+      - - 3
+        - Vik
+        - 1
+        - 110000
+        - 2
+      - - 4
+        - Omar
+        - 2
+        - 70000
+        - 1
+      - - 5
+        - Ivo
+        - 2
+        - 70000
+        - 4
+      - - 6
+        - Fay
+        - 2
+        - 100000
+        - 5
+      - - 7
+        - Gus
+        - null
+        - 130000
+        - 1
+      Departments:
+      - - 1
+        - Engineering
+      - - 2
+        - Operations
+      - - 3
+        - Finance
+      - - 4
+        - Sales
+    expected:
+    - - Rosa
+      - Sales
+    - - Uma
+      - Engineering
+    - - Vik
+      - Engineering
+    - - Omar
+      - Operations
+    - - Ivo
+      - Operations
+    - - Fay
+      - Operations
+    - - Gus
+      - null
+  - input:
+      Employees:
+      - - 1
+        - Yara
+        - 1
+        - 120000
+        - null
+      - - 2
+        - Omar
+        - null
+        - 40000
+        - 1
+      - - 3
+        - Vik
+        - 3
+        - 110000
+        - 2
+      - - 4
+        - Jun
+        - 1
+        - 70000
+        - 3
+      - - 5
+        - Dev
+        - 1
+        - 120000
+        - 2
+      - - 6
+        - Kai
+        - 3
+        - 70000
+        - 2
+      - - 7
+        - Gus
+        - 2
+        - 130000
+        - 5
+      - - 8
+        - Rosa
+        - 1
+        - 60000
+        - 1
+      - - 9
+        - Milo
+        - 1
+        - 110000
+        - 3
+      - - 10
+        - Ava
+        - null
+        - 70000
+        - 2
+      - - 11
+        - Wren
+        - null
+        - 80000
+        - 5
+      - - 12
+        - Pia
+        - 1
+        - 130000
+        - 5
+      - - 13
+        - Quin
+        - 2
+        - 80000
+        - 8
+      Departments:
+      - - 1
+        - Sales
+      - - 2
+        - Marketing
+      - - 3
+        - Operations
+    expected:
+    - - Yara
+      - Sales
+    - - Omar
+      - null
+    - - Vik
+      - Operations
+    - - Jun
+      - Sales
+    - - Dev
+      - Sales
+    - - Kai
+      - Operations
+    - - Gus
+      - Marketing
+    - - Rosa
+      - Sales
+    - - Milo
+      - Sales
+    - - Ava
+      - null
+    - - Wren
+      - null
+    - - Pia
+      - Sales
+    - - Quin
+      - Marketing
+  - input:
+      Employees:
+      - - 1
+        - Tess
+        - 4
+        - 60000
+        - null
+      - - 2
+        - Pia
+        - 1
+        - 120000
+        - 1
+      - - 3
+        - Rosa
+        - 1
+        - 60000
+        - 2
+      - - 4
+        - Fay
+        - null
+        - 90000
+        - 1
+      - - 5
+        - Hana
+        - null
+        - 130000
+        - 4
+      - - 6
+        - Vik
+        - 2
+        - 40000
+        - 1
+      - - 7
+        - Zed
+        - 3
+        - 80000
+        - 5
+      - - 8
+        - Sami
+        - 4
+        - 120000
+        - 6
+      - - 9
+        - Lena
+        - 4
+        - 80000
+        - 7
+      - - 10
+        - Eli
+        - 2
+        - 60000
+        - 4
+      - - 11
+        - Ivo
+        - 3
+        - 40000
+        - 10
+      Departments:
+      - - 1
+        - Engineering
+      - - 2
+        - Finance
+      - - 3
+        - Operations
+      - - 4
+        - Marketing
+    expected:
+    - - Tess
+      - Marketing
+    - - Pia
+      - Engineering
+    - - Rosa
+      - Engineering
+    - - Fay
+      - null
+    - - Hana
+      - null
+    - - Vik
+      - Finance
+    - - Zed
+      - Operations
+    - - Sami
+      - Marketing
+    - - Lena
+      - Marketing
+    - - Eli
+      - Finance
+    - - Ivo
+      - Operations

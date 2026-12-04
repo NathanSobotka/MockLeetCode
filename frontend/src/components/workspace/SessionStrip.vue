@@ -63,7 +63,7 @@ function delta(prev: number | null, now: number | null) {
                 title="A coach takes you through the approach one step at a time" @click="emit('walkthrough')">
           Learn it step by step
         </button>
-        <button type="button" class="btn-secondary btn-sm" @click="emit('restart')">Practise again</button>
+        <button type="button" class="btn-secondary btn-sm" @click="emit('restart')">Practice again</button>
       </div>
     </template>
 

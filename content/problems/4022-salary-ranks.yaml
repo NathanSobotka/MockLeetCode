@@ -1,0 +1,920 @@
+slug: salary-ranks
+title: Salary Ranks
+difficulty: medium
+mode: sql
+kind: sql
+concepts:
+- sql-window-functions
+description: |
+  For each employee in a department, return `name`, `dept_id`, `salary` and their **rank** in the
+  department by salary (highest = 1). Equal salaries share a rank and the next rank is not skipped
+  (100, 100, 90 → 1, 1, 2). Skip employees without a department. Order by `dept_id`, rank, then `name`.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Employees`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | dept_id | INTEGER | NULL if not in a department |
+  | salary | INTEGER |  |
+  | manager_id | INTEGER | id of their manager; NULL for the top boss |
+examples:
+- input: &id001
+    Employees:
+    - - 1
+      - Uma
+      - 1
+      - 90000
+      - null
+    - - 2
+      - Omar
+      - 1
+      - 120000
+      - 1
+    - - 3
+      - Tess
+      - 3
+      - 70000
+      - 1
+    - - 4
+      - Milo
+      - 3
+      - 90000
+      - 1
+    - - 5
+      - Kai
+      - 1
+      - 60000
+      - 1
+    - - 6
+      - Vik
+      - 3
+      - 90000
+      - 4
+  output:
+  - - Omar
+    - 1
+    - 120000
+    - 1
+  - - Uma
+    - 1
+    - 90000
+    - 2
+  - - Kai
+    - 1
+    - 60000
+    - 3
+  - - Milo
+    - 3
+    - 90000
+    - 1
+  - - Vik
+    - 3
+    - 90000
+    - 1
+  - - Tess
+    - 3
+    - 70000
+    - 2
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Employees:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - dept_id INTEGER
+    - salary INTEGER
+    - manager_id INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Employees
+    SELECT *
+    FROM Employees;
+reference_solution:
+  sql: |
+    SELECT name, dept_id, salary,
+           DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk
+    FROM Employees
+    WHERE dept_id IS NOT NULL
+    ORDER BY dept_id, rnk, name;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: 'SQL has three ranking functions: ROW_NUMBER, RANK and DENSE_RANK. They differ only on ties.'
+  2: RANK skips numbers after a tie (1, 1, 3); DENSE_RANK doesn't (1, 1, 2).
+  3: 'Rank within each department: PARTITION BY dept_id ORDER BY salary DESC.'
+  4: DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC)
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Omar
+      - 1
+      - 120000
+      - 1
+    - - Uma
+      - 1
+      - 90000
+      - 2
+    - - Kai
+      - 1
+      - 60000
+      - 3
+    - - Milo
+      - 3
+      - 90000
+      - 1
+    - - Vik
+      - 3
+      - 90000
+      - 1
+    - - Tess
+      - 3
+      - 70000
+      - 2
+  - input:
+      Employees:
+      - - 1
+        - Eli
+        - 3
+        - 80000
+        - null
+      - - 2
+        - Vik
+        - 3
+        - 80000
+        - 1
+      - - 3
+        - Pia
+        - 3
+        - 70000
+        - 2
+      - - 4
+        - Gus
+        - 3
+        - 40000
+        - 3
+      - - 5
+        - Yara
+        - 3
+        - 80000
+        - 1
+      - - 6
+        - Ben
+        - 3
+        - 120000
+        - 1
+    expected:
+    - - Ben
+      - 3
+      - 120000
+      - 1
+    - - Eli
+      - 3
+      - 80000
+      - 2
+    - - Vik
+      - 3
+      - 80000
+      - 2
+    - - Yara
+      - 3
+      - 80000
+      - 2
+    - - Pia
+      - 3
+      - 70000
+      - 3
+    - - Gus
+      - 3
+      - 40000
+      - 4
+  hidden:
+  - input:
+      Employees: []
+    expected: []
+  - input:
+      Employees:
+      - - 1
+        - Jun
+        - 2
+        - 130000
+        - null
+      - - 2
+        - Gus
+        - 2
+        - 80000
+        - 1
+      - - 3
+        - Zed
+        - 2
+        - 70000
+        - 1
+      - - 4
+        - Yara
+        - 2
+        - 90000
+        - 3
+      - - 5
+        - Ivo
+        - 1
+        - 120000
+        - 2
+    expected:
+    - - Ivo
+      - 1
+      - 120000
+      - 1
+    - - Jun
+      - 2
+      - 130000
+      - 1
+    - - Yara
+      - 2
+      - 90000
+      - 2
+    - - Gus
+      - 2
+      - 80000
+      - 3
+    - - Zed
+      - 2
+      - 70000
+      - 4
+  - input:
+      Employees:
+      - - 1
+        - Quin
+        - null
+        - 110000
+        - null
+      - - 2
+        - Nia
+        - 3
+        - 120000
+        - 1
+      - - 3
+        - Wren
+        - 2
+        - 40000
+        - 1
+      - - 4
+        - Tess
+        - 2
+        - 100000
+        - 3
+    expected:
+    - - Tess
+      - 2
+      - 100000
+      - 1
+    - - Wren
+      - 2
+      - 40000
+      - 2
+    - - Nia
+      - 3
+      - 120000
+      - 1
+  - input:
+      Employees:
+      - - 1
+        - Rosa
+        - 4
+        - 90000
+        - null
+      - - 2
+        - Quin
+        - 4
+        - 120000
+        - 1
+      - - 3
+        - Tess
+        - 1
+        - 40000
+        - 2
+      - - 4
+        - Nia
+        - 3
+        - 50000
+        - 2
+      - - 5
+        - Ben
+        - 2
+        - 100000
+        - 2
+      - - 6
+        - Ivo
+        - 2
+        - 100000
+        - 4
+      - - 7
+        - Hana
+        - 2
+        - 60000
+        - 4
+      - - 8
+        - Gus
+        - 4
+        - 130000
+        - 1
+      - - 9
+        - Kai
+        - 1
+        - 120000
+        - 4
+      - - 10
+        - Yara
+        - 1
+        - 50000
+        - 8
+      - - 11
+        - Vik
+        - 3
+        - 40000
+        - 3
+      - - 12
+        - Milo
+        - 1
+        - 50000
+        - 1
+      - - 13
+        - Dev
+        - 3
+        - 90000
+        - 10
+      - - 14
+        - Pia
+        - 1
+        - 60000
+        - 10
+    expected:
+    - - Kai
+      - 1
+      - 120000
+      - 1
+    - - Pia
+      - 1
+      - 60000
+      - 2
+    - - Milo
+      - 1
+      - 50000
+      - 3
+    - - Yara
+      - 1
+      - 50000
+      - 3
+    - - Tess
+      - 1
+      - 40000
+      - 4
+    - - Ben
+      - 2
+      - 100000
+      - 1
+    - - Ivo
+      - 2
+      - 100000
+      - 1
+    - - Hana
+      - 2
+      - 60000
+      - 2
+    - - Dev
+      - 3
+      - 90000
+      - 1
+    - - Nia
+      - 3
+      - 50000
+      - 2
+    - - Vik
+      - 3
+      - 40000
+      - 3
+    - - Gus
+      - 4
+      - 130000
+      - 1
+    - - Quin
+      - 4
+      - 120000
+      - 2
+    - - Rosa
+      - 4
+      - 90000
+      - 3
+  - input:
+      Employees:
+      - - 1
+        - Wren
+        - 3
+        - 80000
+        - null
+      - - 2
+        - Dev
+        - 4
+        - 100000
+        - 1
+      - - 3
+        - Ben
+        - 2
+        - 60000
+        - 1
+      - - 4
+        - Kai
+        - null
+        - 70000
+        - 1
+      - - 5
+        - Hana
+        - 3
+        - 110000
+        - 1
+      - - 6
+        - Yara
+        - 4
+        - 120000
+        - 5
+      - - 7
+        - Pia
+        - null
+        - 80000
+        - 2
+      - - 8
+        - Quin
+        - 4
+        - 60000
+        - 5
+      - - 9
+        - Vik
+        - 3
+        - 60000
+        - 2
+      - - 10
+        - Ava
+        - 3
+        - 130000
+        - 6
+      - - 11
+        - Jun
+        - null
+        - 80000
+        - 1
+      - - 12
+        - Uma
+        - 4
+        - 100000
+        - 10
+      - - 13
+        - Lena
+        - 4
+        - 60000
+        - 1
+      - - 14
+        - Nia
+        - 4
+        - 50000
+        - 5
+      - - 15
+        - Ivo
+        - 4
+        - 110000
+        - 10
+      - - 16
+        - Zed
+        - null
+        - 130000
+        - 3
+      - - 17
+        - Cleo
+        - 4
+        - 80000
+        - 15
+      - - 18
+        - Tess
+        - 1
+        - 60000
+        - 4
+      - - 19
+        - Gus
+        - null
+        - 130000
+        - 18
+      - - 20
+        - Rosa
+        - 3
+        - 50000
+        - 1
+    expected:
+    - - Tess
+      - 1
+      - 60000
+      - 1
+    - - Ben
+      - 2
+      - 60000
+      - 1
+    - - Ava
+      - 3
+      - 130000
+      - 1
+    - - Hana
+      - 3
+      - 110000
+      - 2
+    - - Wren
+      - 3
+      - 80000
+      - 3
+    - - Vik
+      - 3
+      - 60000
+      - 4
+    - - Rosa
+      - 3
+      - 50000
+      - 5
+    - - Yara
+      - 4
+      - 120000
+      - 1
+    - - Ivo
+      - 4
+      - 110000
+      - 2
+    - - Dev
+      - 4
+      - 100000
+      - 3
+    - - Uma
+      - 4
+      - 100000
+      - 3
+    - - Cleo
+      - 4
+      - 80000
+      - 4
+    - - Lena
+      - 4
+      - 60000
+      - 5
+    - - Quin
+      - 4
+      - 60000
+      - 5
+    - - Nia
+      - 4
+      - 50000
+      - 6
+  - input:
+      Employees:
+      - - 1
+        - Fay
+        - 3
+        - 110000
+        - null
+      - - 2
+        - Tess
+        - 3
+        - 120000
+        - 1
+      - - 3
+        - Milo
+        - null
+        - 130000
+        - 1
+      - - 4
+        - Sami
+        - 3
+        - 130000
+        - 1
+      - - 5
+        - Dev
+        - 3
+        - 60000
+        - 4
+    expected:
+    - - Sami
+      - 3
+      - 130000
+      - 1
+    - - Tess
+      - 3
+      - 120000
+      - 2
+    - - Fay
+      - 3
+      - 110000
+      - 3
+    - - Dev
+      - 3
+      - 60000
+      - 4
+  - input:
+      Employees:
+      - - 1
+        - Jun
+        - null
+        - 90000
+        - null
+      - - 2
+        - Zed
+        - 3
+        - 110000
+        - 1
+      - - 3
+        - Wren
+        - 2
+        - 60000
+        - 1
+      - - 4
+        - Hana
+        - 2
+        - 70000
+        - 3
+    expected:
+    - - Hana
+      - 2
+      - 70000
+      - 1
+    - - Wren
+      - 2
+      - 60000
+      - 2
+    - - Zed
+      - 3
+      - 110000
+      - 1
+  - input:
+      Employees:
+      - - 1
+        - Sami
+        - 2
+        - 90000
+        - null
+      - - 2
+        - Uma
+        - null
+        - 70000
+        - 1
+      - - 3
+        - Kai
+        - 2
+        - 90000
+        - 1
+      - - 4
+        - Zed
+        - 2
+        - 110000
+        - 3
+      - - 5
+        - Eli
+        - 1
+        - 80000
+        - 4
+      - - 6
+        - Gus
+        - 2
+        - 70000
+        - 3
+      - - 7
+        - Hana
+        - 1
+        - 80000
+        - 6
+      - - 8
+        - Pia
+        - 1
+        - 60000
+        - 1
+      - - 9
+        - Wren
+        - 1
+        - 60000
+        - 4
+      - - 10
+        - Yara
+        - 2
+        - 50000
+        - 3
+      - - 11
+        - Ben
+        - 1
+        - 50000
+        - 8
+    expected:
+    - - Eli
+      - 1
+      - 80000
+      - 1
+    - - Hana
+      - 1
+      - 80000
+      - 1
+    - - Pia
+      - 1
+      - 60000
+      - 2
+    - - Wren
+      - 1
+      - 60000
+      - 2
+    - - Ben
+      - 1
+      - 50000
+      - 3
+    - - Zed
+      - 2
+      - 110000
+      - 1
+    - - Kai
+      - 2
+      - 90000
+      - 2
+    - - Sami
+      - 2
+      - 90000
+      - 2
+    - - Gus
+      - 2
+      - 70000
+      - 3
+    - - Yara
+      - 2
+      - 50000
+      - 4
+  - input:
+      Employees:
+      - - 1
+        - Gus
+        - 1
+        - 120000
+        - null
+      - - 2
+        - Milo
+        - 2
+        - 90000
+        - 1
+      - - 3
+        - Ben
+        - 2
+        - 60000
+        - 2
+      - - 4
+        - Ava
+        - 1
+        - 40000
+        - 2
+      - - 5
+        - Uma
+        - 1
+        - 100000
+        - 2
+      - - 6
+        - Lena
+        - 1
+        - 100000
+        - 1
+      - - 7
+        - Nia
+        - null
+        - 60000
+        - 2
+      - - 8
+        - Zed
+        - 2
+        - 40000
+        - 5
+      - - 9
+        - Cleo
+        - 2
+        - 60000
+        - 3
+      - - 10
+        - Ivo
+        - 1
+        - 70000
+        - 4
+      - - 11
+        - Fay
+        - 2
+        - 70000
+        - 2
+    expected:
+    - - Gus
+      - 1
+      - 120000
+      - 1
+    - - Lena
+      - 1
+      - 100000
+      - 2
+    - - Uma
+      - 1
+      - 100000
+      - 2
+    - - Ivo
+      - 1
+      - 70000
+      - 3
+    - - Ava
+      - 1
+      - 40000
+      - 4
+    - - Milo
+      - 2
+      - 90000
+      - 1
+    - - Fay
+      - 2
+      - 70000
+      - 2
+    - - Ben
+      - 2
+      - 60000
+      - 3
+    - - Cleo
+      - 2
+      - 60000
+      - 3
+    - - Zed
+      - 2
+      - 40000
+      - 4
+  - input:
+      Employees:
+      - - 1
+        - Milo
+        - 4
+        - 110000
+        - null
+      - - 2
+        - Ava
+        - 4
+        - 80000
+        - 1
+      - - 3
+        - Rosa
+        - 3
+        - 110000
+        - 2
+      - - 4
+        - Gus
+        - 1
+        - 40000
+        - 3
+      - - 5
+        - Ben
+        - 1
+        - 40000
+        - 2
+      - - 6
+        - Cleo
+        - 4
+        - 110000
+        - 3
+      - - 7
+        - Yara
+        - 3
+        - 80000
+        - 6
+    expected:
+    - - Ben
+      - 1
+      - 40000
+      - 1
+    - - Gus
+      - 1
+      - 40000
+      - 1
+    - - Rosa
+      - 3
+      - 110000
+      - 1
+    - - Yara
+      - 3
+      - 80000
+      - 2
+    - - Cleo
+      - 4
+      - 110000
+      - 1
+    - - Milo
+      - 4
+      - 110000
+      - 1
+    - - Ava
+      - 4
+      - 80000
+      - 2

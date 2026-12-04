@@ -1,0 +1,591 @@
+slug: priciest-products
+title: Three Priciest Products
+difficulty: easy
+mode: sql
+kind: sql
+concepts:
+- sql-basics
+description: |
+  Return the `name` and `price` of the **three** most expensive products, most expensive first.
+  Products with the same price go in name order. If there are fewer than three products, return them all.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Products`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | category | TEXT |  |
+  | price | INTEGER |  |
+examples:
+- input: &id001
+    Products:
+    - - 1
+      - Fern
+      - books
+      - 20
+    - - 2
+      - Cedar
+      - books
+      - 100
+    - - 3
+      - Maple
+      - kitchen
+      - 35
+    - - 4
+      - Harbor
+      - books
+      - 20
+    - - 5
+      - Nova
+      - books
+      - 60
+    - - 6
+      - Atlas
+      - garden
+      - 199
+  output:
+  - - Atlas
+    - 199
+  - - Cedar
+    - 100
+  - - Nova
+    - 60
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Products:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - category TEXT
+    - price INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Products
+    SELECT *
+    FROM Products;
+reference_solution:
+  sql: |
+    SELECT name, price
+    FROM Products
+    ORDER BY price DESC, name
+    LIMIT 3;
+complexity:
+  time: O(n log n)
+  space: O(1)
+hints:
+  1: Sort first, then keep only the first few rows.
+  2: LIMIT n keeps the first n rows of the sorted result.
+  3: Without a tie-break (name), which of two equally priced products is 'third' is undefined.
+  4: SELECT name, price FROM Products ORDER BY price DESC, name LIMIT 3;
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Atlas
+      - 199
+    - - Cedar
+      - 100
+    - - Nova
+      - 60
+  - input:
+      Products:
+      - - 1
+        - Glow
+        - books
+        - 100
+      - - 2
+        - Iris
+        - kitchen
+        - 99
+      - - 3
+        - Dune
+        - books
+        - 20
+      - - 4
+        - Bolt
+        - games
+        - 19
+      - - 5
+        - Jade
+        - games
+        - 60
+    expected:
+    - - Glow
+      - 100
+    - - Iris
+      - 99
+    - - Jade
+      - 60
+  hidden:
+  - input:
+      Products: []
+    expected: []
+  - input:
+      Products:
+      - - 1
+        - Iris
+        - games
+        - 15
+      - - 2
+        - Lotus
+        - garden
+        - 199
+      - - 3
+        - Ember
+        - games
+        - 5
+      - - 4
+        - Dune
+        - garden
+        - 199
+      - - 5
+        - Cedar
+        - books
+        - 20
+      - - 6
+        - Jade
+        - garden
+        - 20
+      - - 7
+        - Fern
+        - games
+        - 99
+      - - 8
+        - Glow
+        - garden
+        - 150
+      - - 9
+        - Kite
+        - books
+        - 20
+      - - 10
+        - Harbor
+        - games
+        - 100
+      - - 11
+        - Atlas
+        - books
+        - 9
+      - - 12
+        - Nova
+        - books
+        - 15
+    expected:
+    - - Dune
+      - 199
+    - - Lotus
+      - 199
+    - - Glow
+      - 150
+  - input:
+      Products:
+      - - 1
+        - Atlas
+        - kitchen
+        - 19
+      - - 2
+        - Lotus
+        - games
+        - 100
+      - - 3
+        - Kite
+        - books
+        - 60
+      - - 4
+        - Dune
+        - kitchen
+        - 15
+      - - 5
+        - Maple
+        - garden
+        - 19
+      - - 6
+        - Fern
+        - games
+        - 9
+      - - 7
+        - Iris
+        - kitchen
+        - 5
+      - - 8
+        - Nova
+        - games
+        - 99
+      - - 9
+        - Cedar
+        - books
+        - 19
+      - - 10
+        - Ember
+        - games
+        - 199
+      - - 11
+        - Jade
+        - garden
+        - 99
+      - - 12
+        - Bolt
+        - garden
+        - 35
+      - - 13
+        - Glow
+        - kitchen
+        - 9
+      - - 14
+        - Harbor
+        - kitchen
+        - 5
+    expected:
+    - - Ember
+      - 199
+    - - Lotus
+      - 100
+    - - Jade
+      - 99
+  - input:
+      Products:
+      - - 1
+        - Glow
+        - kitchen
+        - 35
+      - - 2
+        - Cedar
+        - books
+        - 15
+      - - 3
+        - Ember
+        - books
+        - 9
+      - - 4
+        - Nova
+        - games
+        - 19
+      - - 5
+        - Harbor
+        - kitchen
+        - 199
+      - - 6
+        - Dune
+        - garden
+        - 35
+      - - 7
+        - Jade
+        - garden
+        - 20
+      - - 8
+        - Fern
+        - games
+        - 19
+    expected:
+    - - Harbor
+      - 199
+    - - Dune
+      - 35
+    - - Glow
+      - 35
+  - input:
+      Products:
+      - - 1
+        - Kite
+        - kitchen
+        - 150
+      - - 2
+        - Lotus
+        - kitchen
+        - 5
+      - - 3
+        - Jade
+        - garden
+        - 9
+      - - 4
+        - Dune
+        - games
+        - 35
+      - - 5
+        - Bolt
+        - books
+        - 35
+      - - 6
+        - Fern
+        - garden
+        - 9
+      - - 7
+        - Atlas
+        - kitchen
+        - 15
+      - - 8
+        - Harbor
+        - kitchen
+        - 60
+      - - 9
+        - Ember
+        - books
+        - 5
+      - - 10
+        - Glow
+        - garden
+        - 19
+    expected:
+    - - Kite
+      - 150
+    - - Harbor
+      - 60
+    - - Bolt
+      - 35
+  - input:
+      Products:
+      - - 1
+        - Iris
+        - games
+        - 35
+      - - 2
+        - Harbor
+        - books
+        - 99
+      - - 3
+        - Ember
+        - books
+        - 35
+      - - 4
+        - Cedar
+        - games
+        - 99
+      - - 5
+        - Kite
+        - books
+        - 99
+      - - 6
+        - Atlas
+        - games
+        - 20
+      - - 7
+        - Nova
+        - games
+        - 99
+      - - 8
+        - Dune
+        - garden
+        - 99
+      - - 9
+        - Maple
+        - books
+        - 100
+      - - 10
+        - Jade
+        - kitchen
+        - 100
+      - - 11
+        - Bolt
+        - games
+        - 199
+      - - 12
+        - Glow
+        - books
+        - 19
+    expected:
+    - - Bolt
+      - 199
+    - - Jade
+      - 100
+    - - Maple
+      - 100
+  - input:
+      Products:
+      - - 1
+        - Lotus
+        - games
+        - 199
+      - - 2
+        - Glow
+        - books
+        - 9
+      - - 3
+        - Bolt
+        - books
+        - 20
+      - - 4
+        - Nova
+        - books
+        - 150
+      - - 5
+        - Harbor
+        - books
+        - 9
+      - - 6
+        - Fern
+        - kitchen
+        - 19
+      - - 7
+        - Jade
+        - kitchen
+        - 19
+      - - 8
+        - Cedar
+        - garden
+        - 99
+      - - 9
+        - Maple
+        - kitchen
+        - 35
+      - - 10
+        - Atlas
+        - garden
+        - 199
+      - - 11
+        - Iris
+        - games
+        - 199
+    expected:
+    - - Atlas
+      - 199
+    - - Iris
+      - 199
+    - - Lotus
+      - 199
+  - input:
+      Products:
+      - - 1
+        - Maple
+        - games
+        - 20
+      - - 2
+        - Kite
+        - kitchen
+        - 100
+      - - 3
+        - Lotus
+        - books
+        - 60
+      - - 4
+        - Dune
+        - books
+        - 5
+      - - 5
+        - Nova
+        - kitchen
+        - 5
+      - - 6
+        - Bolt
+        - games
+        - 35
+      - - 7
+        - Cedar
+        - garden
+        - 199
+      - - 8
+        - Fern
+        - kitchen
+        - 199
+      - - 9
+        - Atlas
+        - books
+        - 15
+      - - 10
+        - Iris
+        - kitchen
+        - 15
+    expected:
+    - - Cedar
+      - 199
+    - - Fern
+      - 199
+    - - Kite
+      - 100
+  - input:
+      Products:
+      - - 1
+        - Dune
+        - games
+        - 20
+      - - 2
+        - Iris
+        - kitchen
+        - 199
+      - - 3
+        - Bolt
+        - books
+        - 100
+      - - 4
+        - Maple
+        - garden
+        - 9
+      - - 5
+        - Jade
+        - games
+        - 199
+      - - 6
+        - Ember
+        - books
+        - 20
+      - - 7
+        - Glow
+        - games
+        - 100
+      - - 8
+        - Cedar
+        - books
+        - 199
+      - - 9
+        - Harbor
+        - kitchen
+        - 35
+      - - 10
+        - Nova
+        - books
+        - 20
+    expected:
+    - - Cedar
+      - 199
+    - - Iris
+      - 199
+    - - Jade
+      - 199
+  - input:
+      Products:
+      - - 1
+        - Fern
+        - books
+        - 5
+      - - 2
+        - Ember
+        - kitchen
+        - 20
+      - - 3
+        - Iris
+        - books
+        - 35
+      - - 4
+        - Harbor
+        - garden
+        - 20
+      - - 5
+        - Lotus
+        - kitchen
+        - 150
+      - - 6
+        - Jade
+        - games
+        - 99
+      - - 7
+        - Glow
+        - books
+        - 5
+      - - 8
+        - Kite
+        - garden
+        - 20
+    expected:
+    - - Lotus
+      - 150
+    - - Jade
+      - 99
+    - - Iris
+      - 35

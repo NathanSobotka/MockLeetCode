@@ -101,7 +101,7 @@ def _run(spec: ProblemSpec, code: str, inputs: list[dict], per_test_ms: int | No
          mode: str | None = None) -> RunOutcome:
     limits = Limits(per_test_ms=per_test_ms or spec.time_limit_ms)
     req = RunRequest(
-        language="python",
+        language=spec.language,
         code=code,
         kind=spec.kind,
         entry=spec.entry,
@@ -165,7 +165,7 @@ def validate_file(path: Path, concept_slugs: set[str], mode: str | None = None,
 
     # 2. starter code loads -------------------------------------------------
     first_input = spec.tests.visible[0].input
-    out = _run(spec, spec.starter_code["python"], [first_input], mode=mode)
+    out = _run(spec, spec.starter_code[spec.language], [first_input], mode=mode)
     if out.internal_error:
         rep.errors.append(f"sandbox: {out.internal_error}")
         return rep
@@ -173,7 +173,7 @@ def validate_file(path: Path, concept_slugs: set[str], mode: str | None = None,
         rep.errors.append(f"starter code does not load: {out.load_error.strip()[-300:]}")
 
     # 3. reference passes all hand-written tests -----------------------------
-    ref = spec.reference_solution["python"]
+    ref = spec.reference_solution[spec.language]
     examples = [{"input": e.input, "expected": e.output} for e in spec.examples]
     handwritten = examples + [t.model_dump() for t in spec.tests.visible + spec.tests.hidden]
     inputs = [t["input"] for t in handwritten]
@@ -186,7 +186,7 @@ def validate_file(path: Path, concept_slugs: set[str], mode: str | None = None,
         return rep
 
     # 3b. mode-specific promises about the starter code ----------------------
-    starter = spec.starter_code["python"]
+    starter = spec.starter_code[spec.language]
     if spec.mode in ("debug", "refactor"):
         out = _run(spec, starter, inputs, mode=mode)
         sj = judge(out, inputs, expected, comparator, spec.time_limit_ms)
@@ -241,7 +241,7 @@ def validate_file(path: Path, concept_slugs: set[str], mode: str | None = None,
 
         # 5. cross-check against brute force
         if spec.brute_force and not rep.errors:
-            brute = spec.brute_force["python"]
+            brute = spec.brute_force[spec.language]
             for start in range(0, len(small), CROSS_CHECK_BATCH):
                 batch = small[start : start + CROSS_CHECK_BATCH]
                 ref_out = _run(spec, ref, batch, per_test_ms=10_000, mode=mode)
@@ -270,7 +270,7 @@ def validate_file(path: Path, concept_slugs: set[str], mode: str | None = None,
             if j.verdict != Verdict.PASSED:
                 rep.errors.append(f"reference too slow or failing at max size: {_describe_failure(j)}")
             elif spec.brute_force:
-                b_out = _run(spec, spec.brute_force["python"], biggest[:1], mode=mode)
+                b_out = _run(spec, spec.brute_force[spec.language], biggest[:1], mode=mode)
                 bj = judge(b_out, biggest[:1], [NO_EXPECTED], comparator, spec.time_limit_ms)
                 if bj.verdict == Verdict.PASSED:
                     rep.warnings.append(

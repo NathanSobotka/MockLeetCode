@@ -17,7 +17,7 @@ export function parseFilters(q: LocationQuery): ProblemFilters {
     source: one(q.source),
     starred: one(q.starred) === 'true' || undefined,
     q: one(q.q) ?? '',
-    mode: ['debug', 'refactor', 'pattern'].includes(one(q.mode) ?? '') ? one(q.mode) : undefined,
+    mode: ['debug', 'refactor', 'pattern', 'sql'].includes(one(q.mode) ?? '') ? one(q.mode) : undefined,
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 1,
   }
 }

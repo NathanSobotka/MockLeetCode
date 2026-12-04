@@ -143,7 +143,7 @@ const busyLabel = computed(() =>
         <div v-if="pending" class="msg user"><div class="plain">{{ pending }}</div></div>
         <div v-if="busy" class="muted small">{{ busyLabel }}</div>
         <div v-if="state.finished" class="finished">
-          <b>Walkthrough complete.</b> Try it again from scratch with <i>Practise again</i>, or wait for the review.
+          <b>Walkthrough complete.</b> Try it again from scratch with <i>Practice again</i>, or wait for the review.
           Only a solve on your own counts towards mastery.
         </div>
       </div>

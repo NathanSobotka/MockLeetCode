@@ -49,6 +49,11 @@ def touch_progress(db: Session, problem: m.Problem) -> m.ProblemProgress:
     return prog
 
 
+def problem_language(problem: m.Problem) -> str:
+    """Database problems are written in SQL; everything else in Python."""
+    return "sql" if problem.kind == "sql" else "python"
+
+
 def _request(problem: m.Problem, language: str, code: str, inputs: list[dict]) -> RunRequest:
     return RunRequest(
         language=language,
@@ -63,10 +68,11 @@ def _request(problem: m.Problem, language: str, code: str, inputs: list[dict]) -
 
 async def _reference_answers(db: Session, problem: m.Problem, inputs: list[dict]) -> list[Any]:
     """Expected outputs for custom inputs, from the reference solution."""
-    ref = db.get(m.ReferenceSolution, (problem.id, "python"))
+    lang = problem_language(problem)
+    ref = db.get(m.ReferenceSolution, (problem.id, lang))
     if ref is None or not inputs:
         return [NO_EXPECTED] * len(inputs)
-    out = await execute(_request(problem, "python", ref.code, inputs))
+    out = await execute(_request(problem, lang, ref.code, inputs))
     j = judge(out, inputs, [NO_EXPECTED] * len(inputs), problem.comparator, problem.time_limit_ms)
     answers: list[Any] = []
     for c in j.cases:

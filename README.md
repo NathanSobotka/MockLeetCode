@@ -9,9 +9,20 @@ MockLeetCode is a single-user app that runs on your own machine. You solve
 coding problems in a browser editor. The backend runs your code safely in a
 sandbox against visible and hidden tests. Problems are tied to a roadmap of
 concepts (arrays → hash maps → two pointers, ...), and the app tracks where you
-struggle so it can schedule reviews. Claude can review your code and give
-help when you're stuck (see "AI features" below), and low level design (LLD)
-practice is planned.
+struggle so it can schedule reviews. An AI coach (Claude, OpenAI, Gemini, ...)
+reviews your code and helps when you're stuck (see "AI features" below).
+
+Practice tracks (switch on the Problems page and the Roadmap; each has lessons):
+
+| Track | Problems | You write |
+|---|---|---|
+| Algorithms | 505 | Python solutions from scratch |
+| Debugging | 30 | a fix for a buggy Python program |
+| Refactoring | 30 | a cleaner version of working Python code |
+| Design patterns | 27 | a design built with a named pattern |
+| Databases | 30 | one SQL query (SQLite), run against each test's tables |
+
+Low level design (LLD) mock interviews are under **LLD** in the top navigation.
 
 - **Backend** (`backend/`): Python FastAPI API, SQLite database (SQLAlchemy +
   Alembic), the code sandbox (Docker or local), and the problem-content pipeline.

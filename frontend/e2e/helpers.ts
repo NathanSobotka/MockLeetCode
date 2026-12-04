@@ -11,8 +11,8 @@ export async function offline(page: Page): Promise<string[]> {
 }
 
 /** Put code in the editor by seeding the workspace's own saved draft (no Monaco typing). */
-export async function seedDraft(page: Page, slug: string, code: string) {
-  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [`mocklc:draft:${slug}:python`, code])
+export async function seedDraft(page: Page, slug: string, code: string, language = 'python') {
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [`mocklc:draft:${slug}:${language}`, code])
 }
 
 export const PAIR_OK = `class Solution:

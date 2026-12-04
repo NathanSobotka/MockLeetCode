@@ -160,7 +160,7 @@ def heartbeat(db: Session, session_id: int, seconds: int) -> m.LldSession:
 
 def _require_open(ls: m.LldSession) -> None:
     if ls.status != "in_progress":
-        raise CoachError("This interview is finished. Start a new attempt to practise again.")
+        raise CoachError("This interview is finished. Start a new attempt to practice again.")
 
 
 def advance_stage(db: Session, session_id: int) -> m.LldSession:
@@ -183,7 +183,7 @@ def interviewer_system_prompt(q: m.LldQuestion, stage: str) -> str:
     stage_list = " -> ".join(STAGES)
     twist = f"\n\nThe new requirement you introduced at this stage:\n{q.new_requirement_md}" if stage == "new_requirement" else ""
     return f"""You are a friendly but rigorous senior engineer running a low-level design (object-oriented design)
-mock interview. The candidate is a student practising for interviews.
+mock interview. The candidate is a student practicing for interviews.
 
 Interview stages: {stage_list}. Current stage: **{stage}**.
 Stage goal (the candidate can see this): {st['goal']}

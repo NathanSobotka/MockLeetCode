@@ -285,12 +285,12 @@ def test_beginner_gets_first_roadmap_concept_easy():
 
 
 def test_locked_concepts_are_skipped():
-    # arrays has a problem but it's already queued; two-pointers stays locked until arrays is practised.
+    # arrays has a problem but it's already queued; two-pointers stays locked until arrays is practiced.
     probs = [ProblemView(10, "easy", 1), ProblemView(20, "easy", 2)]
     assert recommend_next(concepts_chain(), probs, CFG, excluded={10}) is None
 
 
-def test_weakest_practised_concept_first():
+def test_weakest_practiced_concept_first():
     cs = [
         ConceptView(1, 1, score=90, attempts=3),
         ConceptView(2, 2, prereq_ids=(1,), score=40, attempts=2),

@@ -28,7 +28,7 @@ class Limits:
 class RunRequest:
     language: str
     code: str
-    kind: str  # "function" | "class"
+    kind: str  # "function" | "class" | "sql"
     entry: str
     signature: dict
     inputs: list[dict]

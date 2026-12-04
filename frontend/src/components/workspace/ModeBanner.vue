@@ -9,6 +9,7 @@ const INFO = {
   debug: ['DEBUG', 'This program has a bug. Find it and fix it: the smaller and more focused your fix, the higher the score.'],
   refactor: ['REFACTOR', 'This code already works. Make it cleaner without changing what it does: the tests must still pass.'],
   pattern: ['DESIGN PATTERN', ''],
+  sql: ['DATABASE · SQL', 'Write one SQL query (SQLite). Each test builds the tables below with its own rows, runs your query, and compares the rows you return.'],
 } as const
 const info = computed(() => (props.problem.mode === 'solve' ? null : INFO[props.problem.mode]))
 const patternName = computed(() => (props.problem.pattern ?? '').replace(/-/g, ' '))

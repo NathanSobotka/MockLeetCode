@@ -240,3 +240,51 @@ concepts:
     order: 306
     prereqs: [patterns-creational, patterns-structural]
     description: Dependency Injection, Repository, Null Object and Specification - patterns common in today's codebases.
+  # ---- Databases track (SQL, run in SQLite)
+  - slug: sql-basics
+    name: SELECT Basics
+    track: databases
+    lesson: sql-basics.md
+    tier: foundation
+    order: 401
+    description: SELECT, WHERE, ORDER BY, LIMIT, DISTINCT, CASE and handling NULL correctly.
+  - slug: sql-aggregation
+    name: Grouping and Aggregates
+    track: databases
+    lesson: sql-aggregation.md
+    tier: foundation
+    order: 402
+    prereqs: [sql-basics]
+    description: GROUP BY, HAVING, COUNT, SUM, AVG and ROUND - summarising many rows into one.
+  - slug: sql-joins
+    name: Joins
+    track: databases
+    lesson: sql-joins.md
+    tier: core
+    order: 403
+    prereqs: [sql-basics]
+    description: Inner and LEFT joins, self-joins and anti-joins (rows with no match).
+  - slug: sql-subqueries
+    name: Subqueries and CTEs
+    track: databases
+    lesson: sql-subqueries.md
+    tier: core
+    order: 404
+    prereqs: [sql-aggregation, sql-joins]
+    description: Scalar and correlated subqueries, EXISTS / NOT EXISTS, and WITH (common table expressions).
+  - slug: sql-window-functions
+    name: Window Functions
+    track: databases
+    lesson: sql-window-functions.md
+    tier: advanced
+    order: 405
+    prereqs: [sql-subqueries]
+    description: ROW_NUMBER, RANK, DENSE_RANK, LAG and running totals with OVER (PARTITION BY ... ORDER BY ...).
+  - slug: sql-advanced
+    name: Advanced SQL Patterns
+    track: databases
+    lesson: sql-advanced.md
+    tier: advanced
+    order: 406
+    prereqs: [sql-window-functions]
+    description: Recursive CTEs, gaps and islands, medians, retention and pivoting.

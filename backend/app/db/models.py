@@ -31,6 +31,7 @@ VISIBILITIES = ("visible", "hidden")
 PROGRESS_STATUSES = ("attempted", "solved", "mastered")
 SESSION_STATUSES = ("in_progress", "solved", "gave_up", "abandoned")
 SUBMIT_MODES = ("run", "submit")
+PROBLEM_KINDS = ("function", "class", "sql")  # sql = Databases track (a query, run in SQLite)
 VERDICTS = (
     "passed",
     "wrong_answer",
@@ -78,7 +79,7 @@ class Problem(Base):
     __table_args__ = (
         CheckConstraint(_in("difficulty", DIFFICULTIES), name="difficulty"),
         CheckConstraint(_in("source", SOURCES), name="source"),
-        CheckConstraint(_in("kind", ("function", "class")), name="kind"),
+        CheckConstraint(_in("kind", PROBLEM_KINDS), name="kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

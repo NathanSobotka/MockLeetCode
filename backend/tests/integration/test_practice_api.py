@@ -74,6 +74,18 @@ def test_track_totals_count_each_problem_once_by_mode(client):
     assert tracks["algorithms"]["total"] == 0
 
 
+def test_roadmap_counts_are_a_breakdown_concepts_add_up_to_tiers_add_up_to_track(client):
+    # Each problem is counted once, under its primary concept, in its own track only.
+    c, _ = client
+    for track, expected in (("debugging", 1), ("algorithms", 0)):
+        r = c.get("/api/roadmap", params={"track": track}).json()
+        for tier in r["tiers"]:
+            assert tier["total"] == sum(x["problem_count"] for x in tier["concepts"])
+        assert sum(t["total"] for t in r["tiers"]) == expected
+    arrays = [x for t in c.get("/api/roadmap").json()["tiers"] for x in t["concepts"] if x["slug"] == "arrays"][0]
+    assert arrays["problem_count"] == 0 and arrays["tagged_count"] == 1  # shift-total only mentions arrays
+
+
 def test_submit_scores_the_fix_and_the_rubric_review_completes_the_score(client):
     c, Session = client
     c.post("/api/problems/shift-total/session")

@@ -7,6 +7,7 @@ const route = useRoute()
 const ITEMS = [
   { label: 'Home', to: '/' },
   { label: 'Problems', to: '/problems' },
+  { label: 'LLD', to: '/lld' },
   { label: 'Roadmap', to: '/roadmap' },
   { label: 'Progress', to: '/progress' },
 ]

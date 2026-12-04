@@ -1,0 +1,693 @@
+slug: manager-names
+title: Manager Names
+difficulty: medium
+mode: sql
+kind: sql
+concepts:
+- sql-joins
+description: |
+  Return every employee's `name` and their manager's `name` (NULL for the top boss), ordered by
+  employee `id`.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Employees`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | dept_id | INTEGER | NULL if not in a department |
+  | salary | INTEGER |  |
+  | manager_id | INTEGER | id of their manager; NULL for the top boss |
+examples:
+- input: &id001
+    Employees:
+    - - 1
+      - Yara
+      - 2
+      - 110000
+      - null
+    - - 2
+      - Ivo
+      - 2
+      - 110000
+      - 1
+    - - 3
+      - Tess
+      - 2
+      - 80000
+      - 2
+    - - 4
+      - Jun
+      - 1
+      - 110000
+      - 3
+  output:
+  - - Yara
+    - null
+  - - Ivo
+    - Yara
+  - - Tess
+    - Ivo
+  - - Jun
+    - Tess
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Employees:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - dept_id INTEGER
+    - salary INTEGER
+    - manager_id INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Employees
+    SELECT *
+    FROM Employees;
+reference_solution:
+  sql: |
+    SELECT e.name, m.name
+    FROM Employees e
+    LEFT JOIN Employees m ON m.id = e.manager_id
+    ORDER BY e.id;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: The manager is also a row in Employees.
+  2: 'You can join a table to itself: give each copy its own alias (e for the employee, m for the manager).'
+  3: Use a LEFT self-join so the boss, whose manager_id is NULL, is kept.
+  4: SELECT e.name, m.name FROM Employees e LEFT JOIN Employees m ON m.id = e.manager_id ORDER BY e.id;
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Yara
+      - null
+    - - Ivo
+      - Yara
+    - - Tess
+      - Ivo
+    - - Jun
+      - Tess
+  - input:
+      Employees:
+      - - 1
+        - Ivo
+        - 3
+        - 50000
+        - null
+      - - 2
+        - Sami
+        - null
+        - 90000
+        - 1
+      - - 3
+        - Quin
+        - 3
+        - 50000
+        - 2
+      - - 4
+        - Uma
+        - 3
+        - 100000
+        - 3
+      - - 5
+        - Rosa
+        - 3
+        - 120000
+        - 4
+    expected:
+    - - Ivo
+      - null
+    - - Sami
+      - Ivo
+    - - Quin
+      - Sami
+    - - Uma
+      - Quin
+    - - Rosa
+      - Uma
+  hidden:
+  - input:
+      Employees: []
+    expected: []
+  - input:
+      Employees:
+      - - 1
+        - Zed
+        - 2
+        - 120000
+        - null
+      - - 2
+        - Pia
+        - 1
+        - 120000
+        - 1
+      - - 3
+        - Gus
+        - 2
+        - 110000
+        - 2
+      - - 4
+        - Lena
+        - 2
+        - 80000
+        - 3
+      - - 5
+        - Dev
+        - 1
+        - 70000
+        - 2
+      - - 6
+        - Wren
+        - 1
+        - 80000
+        - 4
+      - - 7
+        - Uma
+        - 2
+        - 100000
+        - 5
+      - - 8
+        - Milo
+        - 2
+        - 100000
+        - 3
+      - - 9
+        - Tess
+        - 2
+        - 50000
+        - 3
+    expected:
+    - - Zed
+      - null
+    - - Pia
+      - Zed
+    - - Gus
+      - Pia
+    - - Lena
+      - Gus
+    - - Dev
+      - Pia
+    - - Wren
+      - Lena
+    - - Uma
+      - Dev
+    - - Milo
+      - Gus
+    - - Tess
+      - Gus
+  - input:
+      Employees:
+      - - 1
+        - Lena
+        - 1
+        - 50000
+        - null
+      - - 2
+        - Rosa
+        - 2
+        - 70000
+        - 1
+      - - 3
+        - Uma
+        - 1
+        - 90000
+        - 2
+      - - 4
+        - Ben
+        - 1
+        - 120000
+        - 1
+      - - 5
+        - Quin
+        - 2
+        - 50000
+        - 3
+      - - 6
+        - Gus
+        - 1
+        - 40000
+        - 1
+      - - 7
+        - Ava
+        - null
+        - 40000
+        - 1
+      - - 8
+        - Sami
+        - null
+        - 60000
+        - 1
+      - - 9
+        - Pia
+        - 1
+        - 60000
+        - 8
+      - - 10
+        - Hana
+        - null
+        - 60000
+        - 5
+      - - 11
+        - Fay
+        - null
+        - 110000
+        - 6
+      - - 12
+        - Jun
+        - 2
+        - 70000
+        - 2
+      - - 13
+        - Wren
+        - null
+        - 70000
+        - 8
+      - - 14
+        - Milo
+        - 2
+        - 130000
+        - 11
+    expected:
+    - - Lena
+      - null
+    - - Rosa
+      - Lena
+    - - Uma
+      - Rosa
+    - - Ben
+      - Lena
+    - - Quin
+      - Uma
+    - - Gus
+      - Lena
+    - - Ava
+      - Lena
+    - - Sami
+      - Lena
+    - - Pia
+      - Sami
+    - - Hana
+      - Quin
+    - - Fay
+      - Gus
+    - - Jun
+      - Rosa
+    - - Wren
+      - Sami
+    - - Milo
+      - Fay
+  - input:
+      Employees:
+      - - 1
+        - Kai
+        - 1
+        - 90000
+        - null
+      - - 2
+        - Uma
+        - 2
+        - 80000
+        - 1
+      - - 3
+        - Dev
+        - 1
+        - 70000
+        - 1
+      - - 4
+        - Vik
+        - 1
+        - 40000
+        - 2
+      - - 5
+        - Ava
+        - 2
+        - 70000
+        - 2
+      - - 6
+        - Nia
+        - 2
+        - 70000
+        - 4
+      - - 7
+        - Cleo
+        - 2
+        - 80000
+        - 5
+      - - 8
+        - Sami
+        - 2
+        - 110000
+        - 4
+      - - 9
+        - Ivo
+        - 1
+        - 60000
+        - 1
+      - - 10
+        - Gus
+        - 2
+        - 40000
+        - 3
+      - - 11
+        - Rosa
+        - 1
+        - 40000
+        - 1
+    expected:
+    - - Kai
+      - null
+    - - Uma
+      - Kai
+    - - Dev
+      - Kai
+    - - Vik
+      - Uma
+    - - Ava
+      - Uma
+    - - Nia
+      - Vik
+    - - Cleo
+      - Ava
+    - - Sami
+      - Vik
+    - - Ivo
+      - Kai
+    - - Gus
+      - Dev
+    - - Rosa
+      - Kai
+  - input:
+      Employees:
+      - - 1
+        - Jun
+        - 3
+        - 100000
+        - null
+      - - 2
+        - Hana
+        - 3
+        - 70000
+        - 1
+      - - 3
+        - Ava
+        - 1
+        - 60000
+        - 1
+      - - 4
+        - Fay
+        - null
+        - 90000
+        - 3
+      - - 5
+        - Sami
+        - 2
+        - 110000
+        - 3
+    expected:
+    - - Jun
+      - null
+    - - Hana
+      - Jun
+    - - Ava
+      - Jun
+    - - Fay
+      - Ava
+    - - Sami
+      - Ava
+  - input:
+      Employees:
+      - - 1
+        - Yara
+        - 1
+        - 100000
+        - null
+      - - 2
+        - Dev
+        - 2
+        - 90000
+        - 1
+      - - 3
+        - Cleo
+        - 3
+        - 130000
+        - 1
+      - - 4
+        - Wren
+        - 2
+        - 100000
+        - 3
+      - - 5
+        - Gus
+        - 1
+        - 70000
+        - 1
+      - - 6
+        - Nia
+        - 1
+        - 110000
+        - 3
+      - - 7
+        - Sami
+        - 2
+        - 110000
+        - 3
+    expected:
+    - - Yara
+      - null
+    - - Dev
+      - Yara
+    - - Cleo
+      - Yara
+    - - Wren
+      - Cleo
+    - - Gus
+      - Yara
+    - - Nia
+      - Cleo
+    - - Sami
+      - Cleo
+  - input:
+      Employees:
+      - - 1
+        - Uma
+        - 1
+        - 40000
+        - null
+      - - 2
+        - Pia
+        - 1
+        - 50000
+        - 1
+      - - 3
+        - Sami
+        - 1
+        - 130000
+        - 1
+      - - 4
+        - Yara
+        - 2
+        - 110000
+        - 3
+      - - 5
+        - Ava
+        - 1
+        - 50000
+        - 1
+      - - 6
+        - Lena
+        - 2
+        - 70000
+        - 2
+      - - 7
+        - Omar
+        - 2
+        - 90000
+        - 3
+      - - 8
+        - Wren
+        - 2
+        - 70000
+        - 2
+      - - 9
+        - Vik
+        - 2
+        - 120000
+        - 1
+    expected:
+    - - Uma
+      - null
+    - - Pia
+      - Uma
+    - - Sami
+      - Uma
+    - - Yara
+      - Sami
+    - - Ava
+      - Uma
+    - - Lena
+      - Pia
+    - - Omar
+      - Sami
+    - - Wren
+      - Pia
+    - - Vik
+      - Uma
+  - input:
+      Employees:
+      - - 1
+        - Dev
+        - 2
+        - 70000
+        - null
+      - - 2
+        - Quin
+        - 1
+        - 130000
+        - 1
+      - - 3
+        - Uma
+        - 2
+        - 50000
+        - 1
+      - - 4
+        - Gus
+        - 2
+        - 80000
+        - 1
+      - - 5
+        - Vik
+        - null
+        - 60000
+        - 2
+    expected:
+    - - Dev
+      - null
+    - - Quin
+      - Dev
+    - - Uma
+      - Dev
+    - - Gus
+      - Dev
+    - - Vik
+      - Quin
+  - input:
+      Employees:
+      - - 1
+        - Cleo
+        - 2
+        - 80000
+        - null
+      - - 2
+        - Eli
+        - null
+        - 50000
+        - 1
+      - - 3
+        - Omar
+        - 1
+        - 130000
+        - 1
+      - - 4
+        - Milo
+        - 2
+        - 110000
+        - 2
+    expected:
+    - - Cleo
+      - null
+    - - Eli
+      - Cleo
+    - - Omar
+      - Cleo
+    - - Milo
+      - Eli
+  - input:
+      Employees:
+      - - 1
+        - Quin
+        - 2
+        - 100000
+        - null
+      - - 2
+        - Ben
+        - 1
+        - 80000
+        - 1
+      - - 3
+        - Tess
+        - 2
+        - 110000
+        - 1
+      - - 4
+        - Omar
+        - 2
+        - 80000
+        - 2
+      - - 5
+        - Nia
+        - 2
+        - 110000
+        - 3
+      - - 6
+        - Cleo
+        - 2
+        - 120000
+        - 5
+      - - 7
+        - Uma
+        - 2
+        - 120000
+        - 5
+      - - 8
+        - Kai
+        - 3
+        - 120000
+        - 2
+      - - 9
+        - Eli
+        - 2
+        - 110000
+        - 2
+      - - 10
+        - Milo
+        - 1
+        - 80000
+        - 1
+      - - 11
+        - Sami
+        - 1
+        - 80000
+        - 1
+    expected:
+    - - Quin
+      - null
+    - - Ben
+      - Quin
+    - - Tess
+      - Quin
+    - - Omar
+      - Ben
+    - - Nia
+      - Tess
+    - - Cleo
+      - Nia
+    - - Uma
+      - Nia
+    - - Kai
+      - Ben
+    - - Eli
+      - Ben
+    - - Milo
+      - Quin
+    - - Sami
+      - Quin

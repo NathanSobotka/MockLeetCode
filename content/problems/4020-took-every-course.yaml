@@ -1,0 +1,1057 @@
+slug: took-every-course
+title: Took Every Course
+difficulty: medium
+mode: sql
+kind: sql
+concepts:
+- sql-subqueries
+description: |
+  Return the `name` of every student enrolled in **every** course, in name order.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Students`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+
+  `Courses`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | title | TEXT |  |
+
+  `Enrollments`
+
+  | column | type | notes |
+  |---|---|---|
+  | student_id | INTEGER |  |
+  | course_id | INTEGER |  |
+  | grade | INTEGER |  |
+examples:
+- input: &id001
+    Students:
+    - - 1
+      - Dev
+    - - 2
+      - Zed
+    - - 3
+      - Sami
+    - - 4
+      - Lena
+    - - 5
+      - Nia
+    Courses:
+    - - 1
+      - Course 1
+    - - 2
+      - Course 2
+    Enrollments:
+    - - 1
+      - 2
+      - 92
+    - - 1
+      - 1
+      - 96
+    - - 2
+      - 1
+      - 100
+    - - 2
+      - 2
+      - 70
+    - - 3
+      - 1
+      - 70
+    - - 3
+      - 2
+      - 95
+    - - 5
+      - 1
+      - 83
+    - - 5
+      - 2
+      - 70
+  output:
+  - - Dev
+  - - Nia
+  - - Sami
+  - - Zed
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Students:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    Courses:
+    - id INTEGER PRIMARY KEY
+    - title TEXT
+    Enrollments:
+    - student_id INTEGER
+    - course_id INTEGER
+    - grade INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Students, Courses, Enrollments
+    SELECT *
+    FROM Students;
+reference_solution:
+  sql: |
+    SELECT s.name
+    FROM Students s
+    WHERE NOT EXISTS (
+      SELECT 1 FROM Courses c
+      WHERE NOT EXISTS (
+        SELECT 1 FROM Enrollments e
+        WHERE e.student_id = s.id AND e.course_id = c.id
+      )
+    )
+    ORDER BY s.name;
+complexity:
+  time: O(s · c)
+  space: O(1)
+hints:
+  1: 'Rephrase it: a student qualifies if there is no course they are missing.'
+  2: '''There is no ... '' is NOT EXISTS. ''They are missing'' is another NOT EXISTS.'
+  3: 'Alternative: count each student''s distinct courses and compare with the number of courses.'
+  4: WHERE NOT EXISTS (SELECT 1 FROM Courses c WHERE NOT EXISTS (SELECT 1 FROM Enrollments e WHERE e.student_id
+    = s.id AND e.course_id = c.id))
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Dev
+    - - Nia
+    - - Sami
+    - - Zed
+  - input:
+      Students:
+      - - 1
+        - Yara
+      - - 2
+        - Omar
+      - - 3
+        - Hana
+      - - 4
+        - Quin
+      Courses:
+      - - 1
+        - Course 1
+      - - 2
+        - Course 2
+      - - 3
+        - Course 3
+      Enrollments:
+      - - 1
+        - 3
+        - 52
+      - - 1
+        - 2
+        - 70
+      - - 2
+        - 1
+        - 80
+      - - 2
+        - 2
+        - 87
+      - - 2
+        - 3
+        - 56
+      - - 3
+        - 3
+        - 80
+      - - 3
+        - 2
+        - 62
+      - - 4
+        - 3
+        - 100
+      - - 4
+        - 1
+        - 73
+    expected:
+    - - Omar
+  hidden:
+  - input:
+      Students: []
+      Courses: []
+      Enrollments: []
+    expected: []
+  - input:
+      Students:
+      - - 1
+        - Hana
+      - - 2
+        - Pia
+      - - 3
+        - Nia
+      - - 4
+        - Zed
+      - - 5
+        - Cleo
+      - - 6
+        - Ivo
+      - - 7
+        - Omar
+      - - 8
+        - Uma
+      - - 9
+        - Rosa
+      - - 10
+        - Eli
+      - - 11
+        - Yara
+      - - 12
+        - Quin
+      - - 13
+        - Kai
+      Courses:
+      - - 1
+        - Course 1
+      - - 2
+        - Course 2
+      - - 3
+        - Course 3
+      - - 4
+        - Course 4
+      Enrollments:
+      - - 2
+        - 1
+        - 90
+      - - 3
+        - 3
+        - 100
+      - - 3
+        - 1
+        - 91
+      - - 3
+        - 2
+        - 55
+      - - 3
+        - 4
+        - 68
+      - - 4
+        - 3
+        - 58
+      - - 4
+        - 4
+        - 56
+      - - 4
+        - 2
+        - 84
+      - - 6
+        - 1
+        - 58
+      - - 6
+        - 2
+        - 74
+      - - 6
+        - 3
+        - 70
+      - - 6
+        - 4
+        - 50
+      - - 7
+        - 2
+        - 52
+      - - 7
+        - 3
+        - 89
+      - - 7
+        - 4
+        - 70
+      - - 9
+        - 3
+        - 90
+      - - 9
+        - 1
+        - 74
+      - - 10
+        - 1
+        - 98
+      - - 11
+        - 1
+        - 93
+      - - 11
+        - 2
+        - 96
+      - - 11
+        - 3
+        - 78
+      - - 11
+        - 4
+        - 95
+      - - 12
+        - 3
+        - 85
+      - - 12
+        - 1
+        - 57
+      - - 12
+        - 4
+        - 82
+      - - 12
+        - 2
+        - 55
+      - - 13
+        - 1
+        - 84
+      - - 13
+        - 2
+        - 83
+      - - 13
+        - 3
+        - 87
+      - - 13
+        - 4
+        - 65
+    expected:
+    - - Ivo
+    - - Kai
+    - - Nia
+    - - Quin
+    - - Yara
+  - input:
+      Students:
+      - - 1
+        - Fay
+      - - 2
+        - Hana
+      - - 3
+        - Ben
+      - - 4
+        - Ava
+      - - 5
+        - Milo
+      - - 6
+        - Zed
+      - - 7
+        - Sami
+      - - 8
+        - Yara
+      - - 9
+        - Omar
+      - - 10
+        - Jun
+      - - 11
+        - Quin
+      - - 12
+        - Dev
+      - - 13
+        - Cleo
+      - - 14
+        - Pia
+      - - 15
+        - Uma
+      - - 16
+        - Nia
+      - - 17
+        - Eli
+      - - 18
+        - Rosa
+      Courses:
+      - - 1
+        - Course 1
+      - - 2
+        - Course 2
+      - - 3
+        - Course 3
+      Enrollments:
+      - - 1
+        - 1
+        - 74
+      - - 1
+        - 2
+        - 76
+      - - 1
+        - 3
+        - 97
+      - - 2
+        - 1
+        - 50
+      - - 2
+        - 2
+        - 85
+      - - 3
+        - 2
+        - 51
+      - - 3
+        - 3
+        - 64
+      - - 3
+        - 1
+        - 63
+      - - 4
+        - 1
+        - 71
+      - - 4
+        - 2
+        - 63
+      - - 4
+        - 3
+        - 59
+      - - 5
+        - 1
+        - 94
+      - - 5
+        - 2
+        - 70
+      - - 5
+        - 3
+        - 85
+      - - 6
+        - 1
+        - 59
+      - - 6
+        - 2
+        - 80
+      - - 7
+        - 1
+        - 68
+      - - 7
+        - 2
+        - 75
+      - - 8
+        - 2
+        - 89
+      - - 8
+        - 3
+        - 54
+      - - 8
+        - 1
+        - 75
+      - - 9
+        - 1
+        - 100
+      - - 9
+        - 2
+        - 71
+      - - 9
+        - 3
+        - 60
+      - - 10
+        - 3
+        - 60
+      - - 10
+        - 1
+        - 54
+      - - 11
+        - 2
+        - 94
+      - - 11
+        - 3
+        - 97
+      - - 11
+        - 1
+        - 94
+      - - 12
+        - 1
+        - 98
+      - - 12
+        - 3
+        - 73
+      - - 12
+        - 2
+        - 92
+      - - 13
+        - 1
+        - 75
+      - - 13
+        - 2
+        - 75
+      - - 13
+        - 3
+        - 62
+      - - 14
+        - 3
+        - 91
+      - - 15
+        - 1
+        - 94
+      - - 15
+        - 2
+        - 87
+      - - 15
+        - 3
+        - 56
+      - - 16
+        - 1
+        - 64
+      - - 16
+        - 2
+        - 79
+      - - 16
+        - 3
+        - 75
+      - - 18
+        - 1
+        - 75
+      - - 18
+        - 2
+        - 66
+    expected:
+    - - Ava
+    - - Ben
+    - - Cleo
+    - - Dev
+    - - Fay
+    - - Milo
+    - - Nia
+    - - Omar
+    - - Quin
+    - - Uma
+    - - Yara
+  - input:
+      Students:
+      - - 1
+        - Rosa
+      - - 2
+        - Lena
+      - - 3
+        - Fay
+      - - 4
+        - Milo
+      - - 5
+        - Wren
+      - - 6
+        - Eli
+      - - 7
+        - Quin
+      - - 8
+        - Omar
+      - - 9
+        - Ava
+      - - 10
+        - Tess
+      - - 11
+        - Ben
+      Courses:
+      - - 1
+        - Course 1
+      - - 2
+        - Course 2
+      - - 3
+        - Course 3
+      - - 4
+        - Course 4
+      Enrollments:
+      - - 1
+        - 2
+        - 60
+      - - 2
+        - 3
+        - 75
+      - - 3
+        - 1
+        - 62
+      - - 3
+        - 2
+        - 55
+      - - 3
+        - 3
+        - 65
+      - - 3
+        - 4
+        - 51
+      - - 4
+        - 3
+        - 60
+      - - 4
+        - 1
+        - 65
+      - - 5
+        - 2
+        - 50
+      - - 5
+        - 4
+        - 62
+      - - 5
+        - 3
+        - 80
+      - - 5
+        - 1
+        - 79
+      - - 7
+        - 1
+        - 67
+      - - 7
+        - 2
+        - 98
+      - - 7
+        - 3
+        - 73
+      - - 7
+        - 4
+        - 57
+      - - 8
+        - 4
+        - 77
+      - - 10
+        - 1
+        - 90
+      - - 10
+        - 2
+        - 85
+      - - 10
+        - 3
+        - 80
+      - - 10
+        - 4
+        - 53
+      - - 11
+        - 3
+        - 68
+      - - 11
+        - 4
+        - 62
+      - - 11
+        - 2
+        - 99
+    expected:
+    - - Fay
+    - - Quin
+    - - Tess
+    - - Wren
+  - input:
+      Students:
+      - - 1
+        - Quin
+      - - 2
+        - Zed
+      - - 3
+        - Tess
+      - - 4
+        - Ivo
+      Courses:
+      - - 1
+        - Course 1
+      Enrollments:
+      - - 3
+        - 1
+        - 75
+      - - 4
+        - 1
+        - 68
+    expected:
+    - - Ivo
+    - - Tess
+  - input:
+      Students:
+      - - 1
+        - Dev
+      - - 2
+        - Nia
+      - - 3
+        - Gus
+      - - 4
+        - Ivo
+      - - 5
+        - Milo
+      - - 6
+        - Ben
+      - - 7
+        - Kai
+      - - 8
+        - Eli
+      - - 9
+        - Pia
+      Courses:
+      - - 1
+        - Course 1
+      Enrollments:
+      - - 1
+        - 1
+        - 65
+      - - 3
+        - 1
+        - 98
+      - - 4
+        - 1
+        - 52
+      - - 5
+        - 1
+        - 64
+      - - 7
+        - 1
+        - 87
+      - - 9
+        - 1
+        - 83
+    expected:
+    - - Dev
+    - - Gus
+    - - Ivo
+    - - Kai
+    - - Milo
+    - - Pia
+  - input:
+      Students:
+      - - 1
+        - Cleo
+      - - 2
+        - Ben
+      - - 3
+        - Ava
+      - - 4
+        - Jun
+      - - 5
+        - Yara
+      - - 6
+        - Wren
+      - - 7
+        - Lena
+      - - 8
+        - Tess
+      Courses:
+      - - 1
+        - Course 1
+      - - 2
+        - Course 2
+      - - 3
+        - Course 3
+      Enrollments:
+      - - 1
+        - 2
+        - 87
+      - - 1
+        - 1
+        - 67
+      - - 2
+        - 2
+        - 74
+      - - 2
+        - 3
+        - 57
+      - - 2
+        - 1
+        - 97
+      - - 3
+        - 1
+        - 66
+      - - 3
+        - 2
+        - 60
+      - - 3
+        - 3
+        - 67
+      - - 5
+        - 1
+        - 51
+      - - 5
+        - 2
+        - 54
+      - - 5
+        - 3
+        - 92
+      - - 6
+        - 1
+        - 69
+      - - 6
+        - 2
+        - 50
+      - - 6
+        - 3
+        - 53
+      - - 7
+        - 1
+        - 62
+      - - 7
+        - 3
+        - 97
+      - - 7
+        - 2
+        - 85
+    expected:
+    - - Ava
+    - - Ben
+    - - Lena
+    - - Wren
+    - - Yara
+  - input:
+      Students:
+      - - 1
+        - Nia
+      - - 2
+        - Sami
+      - - 3
+        - Zed
+      - - 4
+        - Ava
+      - - 5
+        - Kai
+      - - 6
+        - Yara
+      - - 7
+        - Fay
+      - - 8
+        - Eli
+      - - 9
+        - Hana
+      - - 10
+        - Uma
+      - - 11
+        - Dev
+      - - 12
+        - Jun
+      Courses:
+      - - 1
+        - Course 1
+      - - 2
+        - Course 2
+      - - 3
+        - Course 3
+      Enrollments:
+      - - 1
+        - 1
+        - 79
+      - - 2
+        - 1
+        - 97
+      - - 2
+        - 3
+        - 64
+      - - 2
+        - 2
+        - 72
+      - - 3
+        - 2
+        - 56
+      - - 3
+        - 3
+        - 54
+      - - 3
+        - 1
+        - 83
+      - - 5
+        - 1
+        - 87
+      - - 5
+        - 2
+        - 100
+      - - 5
+        - 3
+        - 92
+      - - 6
+        - 1
+        - 71
+      - - 6
+        - 2
+        - 82
+      - - 6
+        - 3
+        - 99
+      - - 7
+        - 3
+        - 97
+      - - 7
+        - 2
+        - 70
+      - - 7
+        - 1
+        - 83
+      - - 8
+        - 1
+        - 78
+      - - 8
+        - 2
+        - 96
+      - - 8
+        - 3
+        - 66
+      - - 9
+        - 1
+        - 75
+      - - 9
+        - 2
+        - 58
+      - - 9
+        - 3
+        - 88
+      - - 10
+        - 3
+        - 86
+      - - 11
+        - 1
+        - 99
+      - - 11
+        - 2
+        - 75
+      - - 11
+        - 3
+        - 89
+    expected:
+    - - Dev
+    - - Eli
+    - - Fay
+    - - Hana
+    - - Kai
+    - - Sami
+    - - Yara
+    - - Zed
+  - input:
+      Students:
+      - - 1
+        - Wren
+      - - 2
+        - Yara
+      - - 3
+        - Lena
+      - - 4
+        - Vik
+      - - 5
+        - Kai
+      - - 6
+        - Milo
+      - - 7
+        - Sami
+      - - 8
+        - Quin
+      - - 9
+        - Rosa
+      - - 10
+        - Uma
+      Courses:
+      - - 1
+        - Course 1
+      - - 2
+        - Course 2
+      - - 3
+        - Course 3
+      Enrollments:
+      - - 1
+        - 1
+        - 84
+      - - 3
+        - 1
+        - 77
+      - - 3
+        - 2
+        - 90
+      - - 3
+        - 3
+        - 63
+      - - 4
+        - 2
+        - 63
+      - - 4
+        - 3
+        - 50
+      - - 5
+        - 3
+        - 72
+      - - 6
+        - 1
+        - 52
+      - - 6
+        - 2
+        - 58
+      - - 6
+        - 3
+        - 63
+      - - 7
+        - 1
+        - 85
+      - - 7
+        - 2
+        - 75
+      - - 7
+        - 3
+        - 61
+      - - 8
+        - 2
+        - 94
+      - - 8
+        - 3
+        - 56
+      - - 8
+        - 1
+        - 65
+      - - 9
+        - 3
+        - 52
+      - - 9
+        - 1
+        - 59
+      - - 10
+        - 1
+        - 57
+      - - 10
+        - 2
+        - 77
+      - - 10
+        - 3
+        - 95
+    expected:
+    - - Lena
+    - - Milo
+    - - Quin
+    - - Sami
+    - - Uma
+  - input:
+      Students:
+      - - 1
+        - Pia
+      - - 2
+        - Nia
+      - - 3
+        - Uma
+      - - 4
+        - Kai
+      - - 5
+        - Yara
+      - - 6
+        - Hana
+      - - 7
+        - Ava
+      - - 8
+        - Fay
+      - - 9
+        - Tess
+      - - 10
+        - Cleo
+      - - 11
+        - Jun
+      Courses:
+      - - 1
+        - Course 1
+      Enrollments:
+      - - 3
+        - 1
+        - 63
+      - - 5
+        - 1
+        - 84
+      - - 6
+        - 1
+        - 70
+      - - 7
+        - 1
+        - 78
+      - - 8
+        - 1
+        - 81
+      - - 9
+        - 1
+        - 100
+      - - 10
+        - 1
+        - 56
+      - - 11
+        - 1
+        - 76
+    expected:
+    - - Ava
+    - - Cleo
+    - - Fay
+    - - Hana
+    - - Jun
+    - - Tess
+    - - Uma
+    - - Yara

@@ -68,7 +68,7 @@ def open_session(slug: str, body: OpenSession | None = None, db: Session = Depen
 def start_timer(session_id: int, db: Session = Depends(get_db)) -> dict:
     """Switch the timer on mid-session. It counts from now, so earlier untimed thinking
     never becomes overtime. It can't be switched off again (that would erase the pressure
-    you chose to practise under)."""
+    you chose to practice under)."""
     ws = _session_or_404(db, session_id)
     if ws.status == "in_progress" and ws.timer_from_seconds is None:
         ws.timer_from_seconds = ws.active_seconds
@@ -173,7 +173,7 @@ def learning_config() -> dict:
 
 
 @router.get("/roadmap")
-def roadmap(track: str = Query("algorithms", pattern="^(algorithms|debugging|refactoring|patterns)$"),
+def roadmap(track: str = Query("algorithms", pattern="^(algorithms|debugging|refactoring|patterns|databases)$"),
             db: Session = Depends(get_db)) -> dict:
     return history.roadmap(db, track)
 

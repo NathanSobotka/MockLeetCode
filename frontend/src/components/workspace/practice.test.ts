@@ -30,6 +30,12 @@ describe('ModeBanner', () => {
     const p = mount(ModeBanner, { props: { problem: problem({ mode: 'pattern', pattern: 'abstract-factory' }) }, global: { plugins: [router] } })
     expect(p.text()).toContain('DESIGN PATTERN · ABSTRACT FACTORY')
   })
+  it('explains database (SQL) problems and links the SQL lesson', () => {
+    const w = mount(ModeBanner, { props: { problem: problem({ mode: 'sql', concepts: [{ slug: 'sql-joins', name: 'Joins', primary: true }] }) }, global: { plugins: [router] } })
+    expect(w.text()).toContain('DATABASE · SQL')
+    expect(w.text()).toContain('Write one SQL query')
+    expect(w.get('a').attributes('href')).toBe('/learn/sql-joins')
+  })
 })
 
 describe('QualityCard', () => {

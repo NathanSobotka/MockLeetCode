@@ -122,7 +122,7 @@ const moreReviews = computed(() => Math.max(0, (data.value?.due_reviews.length ?
 
       <GlassCard tone="tint" class="stat">
         <p class="m mu" style="margin: 0">MINUTES · {{ weekHours }}H</p>
-        <div class="bars" role="img" :aria-label="`Minutes practised, last 7 days: ${weekLabel}`">
+        <div class="bars" role="img" :aria-label="`Minutes practiced, last 7 days: ${weekLabel}`">
           <div v-for="d in week" :key="d.date" class="bar" :style="{ height: d.h, background: d.c }"
                :title="`${d.date}: ${d.minutes} min`"></div>
         </div>

@@ -27,7 +27,7 @@ const nextReview = computed(() =>
       <span class="spacer" />
       <template v-if="!readonly">
         <button v-if="session.status === 'gave_up'" class="primary" @click="emit('walkthrough')">Learn it step by step</button>
-        <button @click="emit('restart')">Practise again</button>
+        <button @click="emit('restart')">Practice again</button>
       </template>
     </header>
 

@@ -124,6 +124,7 @@ const TRACKS = [
   { mode: 'debug', label: 'DEBUG', title: 'Find and fix the bug in a given program' },
   { mode: 'refactor', label: 'REFACTOR', title: 'Clean up working but messy code without changing what it does' },
   { mode: 'pattern', label: 'PATTERNS', title: 'Implement a design using a named design pattern' },
+  { mode: 'sql', label: 'DATABASES', title: 'Write SQL queries against small databases (SQLite)' },
 ]
 </script>
 
@@ -199,6 +200,7 @@ const TRACKS = [
         <p v-if="isError" class="msg" style="color: #c8784e">Could not load problems: {{ (error as Error)?.message }}</p>
         <p v-else-if="isLoading" class="m mu msg">LOADING…</p>
         <p v-else-if="!rows.length" class="mu msg">No problems match these filters.</p>
+        <div v-if="rows.length" class="scroll rows" role="region" aria-label="Problem list" tabindex="0">
         <RouterLink v-for="p in rows" :key="p.slug" :to="`/problems/${p.slug}`" class="pill-row prow">
           <span class="m mu" style="width: 36px">{{ p.num }}</span>
           <span class="ptitle">{{ p.title }}<span v-if="p.starred" class="star" aria-label="starred"> ★</span></span>
@@ -206,6 +208,7 @@ const TRACKS = [
           <span class="m" style="width: 64px" :style="{ color: p.dc }">{{ p.difficulty.toUpperCase() }}</span>
           <span class="m pstatus" :style="{ color: p.st.color }">{{ p.st.text }}</span>
         </RouterLink>
+        </div>
 
         <nav v-if="pages > 1" class="pager" aria-label="Pages">
           <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1"
@@ -218,12 +221,14 @@ const TRACKS = [
 
       <GlassCard tone="outline" class="concepts">
         <h2 class="d" style="margin: 0; font-size: 36px">BY CONCEPT</h2>
+        <div class="scroll clist" role="region" aria-label="Concepts" tabindex="0">
         <button v-for="c in concepts" :key="c.slug" type="button" class="crow" :class="{ on: c.on }"
                 :aria-pressed="c.on" :title="c.on ? `Stop filtering by ${c.name}` : `Show only ${c.name}`"
                 @click="toggle('concept', c.slug)">
           <span class="cname"><span>{{ c.name }}</span><span class="m lm">{{ c.n }}</span></span>
           <span class="ctrack"><span class="cfill" :style="{ width: c.w }"></span></span>
         </button>
+        </div>
       </GlassCard>
     </div>
   </div>
@@ -393,6 +398,31 @@ const TRACKS = [
   display: flex;
   flex-direction: column;
   gap: 14px;
+  align-self: start;
+}
+/* Long lists scroll inside their card (desktop): the header, filters and pager stay put. */
+.scroll {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(241, 230, 207, 0.25) transparent;
+  border-radius: 14px;
+}
+.scroll:focus-visible {
+  outline: 2px solid #c8784e;
+  outline-offset: 4px;
+}
+.rows {
+  gap: 8px;
+  max-height: max(320px, calc(100vh - 380px));
+  padding-right: 6px;
+}
+.clist {
+  gap: 14px;
+  max-height: max(320px, calc(100vh - 300px));
+  padding-right: 8px;
 }
 /* Each concept row is a filter toggle; at rest it looks exactly like the mockup row. */
 .crow {

@@ -26,7 +26,7 @@ test('solve a problem: Run, Submit, review, confidence, then Progress and Histor
   await expect(page.getByText(/✓ CLEAN SOLVE/)).toBeVisible()
 
   await page.goto('/progress')
-  await expect(page.locator('.solved .big')).toHaveText('2/4') // + the debug problem solved in debug.e2e.ts
+  await expect(page.locator('.solved .big')).toHaveText('2/5') // + the debug problem solved in debug.e2e.ts (5 problems incl. one SQL)
   await expect(page.locator('.srow').first()).toContainText('Pair to Target')
   await expect(page.locator('.srow').first()).toContainText('AC')
 
@@ -77,7 +77,7 @@ test('fail, ask Claude why, use Need Help, give up, then the walkthrough opens',
   expect(external).toEqual([])
 })
 
-test('Roadmap: pick a concept and practise it', async ({ page }) => {
+test('Roadmap: pick a concept and practice it', async ({ page }) => {
   const external = await offline(page)
   await page.goto('/roadmap?c=stacks')
   await expect(page.getByRole('heading', { name: 'STACKS' })).toBeVisible()

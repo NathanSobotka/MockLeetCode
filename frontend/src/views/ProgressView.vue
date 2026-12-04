@@ -150,7 +150,7 @@ const minutePoints = computed(() => (data.value?.weekly ?? []).map((x) => ({ lab
           </div>
           <div v-if="!showTable" class="two viz-root">
             <BarChart title="Problems solved per week" :points="solvedPoints" unit="solved" />
-            <BarChart title="Minutes practised per week" :points="minutePoints" unit="min" />
+            <BarChart title="Minutes practiced per week" :points="minutePoints" unit="min" />
           </div>
           <table v-else class="wtable">
             <thead><tr><th class="m mu">WEEK OF</th><th class="m mu">SOLVED</th><th class="m mu">MINUTES</th><th class="m mu">RUNS + SUBMITS</th></tr></thead>

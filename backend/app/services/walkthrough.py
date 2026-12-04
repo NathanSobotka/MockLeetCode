@@ -145,7 +145,7 @@ def _problem_material(db: Session, ws: m.WorkSession) -> tuple[str, str]:
     material = (f"Problem:\n{coach._problem_text(p)}\n\n"
                 f"Expected complexity: time {p.expected_time or '?'}, space {p.expected_space or '?'}\n\n"
                 f"Author's hints (in increasing detail; use them to pace the steps):\n{hint_text or '(none)'}\n\n"
-                f"Reference solution (for YOUR understanding; never paste it):\n```python\n"
+                f"Reference solution (for YOUR understanding; never paste it):\n```\n"
                 f"{coach._reference(db, p.id)}\n```")
     return f'the coding problem "{p.title}"', material
 

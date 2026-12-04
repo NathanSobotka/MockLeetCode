@@ -88,7 +88,7 @@ const conceptCharts = computed(() =>
       </GlassCard>
 
       <GlassCard tone="outline" class="concepts-card" aria-label="Concept score trends">
-        <div class="cap"><span class="m lm">CONCEPT SCORES</span><span class="m mu">HIGHER IS BETTER · MOST PRACTISED</span></div>
+        <div class="cap"><span class="m lm">CONCEPT SCORES</span><span class="m mu">HIGHER IS BETTER · MOST PRACTICED</span></div>
         <p v-if="!conceptCharts.length" class="mu small">Finish a few problems to see concept trends.</p>
         <div class="multiples">
           <LineChart v-for="c in conceptCharts" :key="c.slug" :title="c.name" :points="c.points" compact />

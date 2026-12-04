@@ -105,16 +105,16 @@ def recommend_next(concepts: list[ConceptView], problems: list[ProblemView], cfg
     """The next new problem to learn from (reviews due are listed separately).
 
     Concepts eligible: not mastered, and either already attempted or every
-    prerequisite satisfied (practised, or has no problems at all). Order:
-    practised concepts weakest first, then untouched concepts in roadmap order.
+    prerequisite satisfied (practiced, or has no problems at all). Order:
+    practiced concepts weakest first, then untouched concepts in roadmap order.
     `excluded` should hold problems already in the review queue.
     """
     excluded = excluded or set()
     by_id = {c.concept_id: c for c in concepts}
     has_problems = {p.primary_concept_id for p in problems}
-    practised = {c.concept_id for c in concepts if c.attempts > 0 or c.mastered}
-    # A prerequisite is satisfied once practised, or if it has no problems to practise.
-    satisfied = practised | {cid for cid in by_id if cid not in has_problems}
+    practiced = {c.concept_id for c in concepts if c.attempts > 0 or c.mastered}
+    # A prerequisite is satisfied once practiced, or if it has no problems to practice.
+    satisfied = practiced | {cid for cid in by_id if cid not in has_problems}
     eligible = [
         c for c in concepts
         if not c.mastered

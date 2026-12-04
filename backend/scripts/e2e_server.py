@@ -25,7 +25,7 @@ REAL_DB = (BACKEND.parent / "data" / "app.db").resolve()
 
 # Small, fast set: an easy two-pointer, a stack problem, and the stack problem used by the
 # visual tests. Matched as substrings of the file names (content/problems/NNNN-slug.yaml).
-PROBLEMS = ["0004-", "0006-", "0015-", "1001-"]
+PROBLEMS = ["0004-", "0006-", "0015-", "1001-", "4010-"]
 
 
 def main() -> int:

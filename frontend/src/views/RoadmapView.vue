@@ -19,6 +19,7 @@ const TRACKS: { key: Track; label: string; mode: string }[] = [
   { key: 'debugging', label: 'Debugging', mode: 'debug' },
   { key: 'refactoring', label: 'Refactoring', mode: 'refactor' },
   { key: 'patterns', label: 'Design patterns', mode: 'pattern' },
+  { key: 'databases', label: 'Databases', mode: 'sql' },
 ]
 const track = computed<Track>(() => {
   const t = route.query.track
@@ -118,6 +119,10 @@ const prereqNames = computed(() => (selected.value?.prereqs ?? []).map((s) => by
               <div class="bar-fill" :style="{ width: pct(selected) + '%' }"></div>
             </div>
           </div>
+          <p v-if="selected.tagged_count && selected.tagged_count > selected.problem_count" class="mu tagged">
+            {{ selected.problem_count }} problems have {{ selected.name }} as their main concept (that's what the tier
+            counts add up). {{ selected.tagged_count }} use it in all; Practice lists every one of them.
+          </p>
           <p class="m mu" style="margin: 0">STATUS · {{ STATUS_LABEL[selected.status].toUpperCase() }}</p>
           <dl class="facts">
             <div><dt class="m mu">SCORE</dt><dd class="m">{{ selected.score == null ? '—' : Math.round(selected.score) + ' / 100' }}</dd></div>
@@ -125,7 +130,7 @@ const prereqNames = computed(() => (selected.value?.prereqs ?? []).map((s) => by
             <div><dt class="m mu">CLEAN DAYS</dt><dd class="m">{{ selected.clean_day_streak }} / 3</dd></div>
             <div><dt class="m mu">NEEDS</dt><dd class="m">{{ prereqNames.length ? prereqNames.join(', ') : 'nothing' }}</dd></div>
           </dl>
-          <p v-if="selected.status === 'locked'" class="mu note">Practise the prerequisites first. You can still open its problems.</p>
+          <p v-if="selected.status === 'locked'" class="mu note">Practice the prerequisites first. You can still open its problems.</p>
           <div class="actions">
             <RouterLink class="btn-primary practice"
                         :to="{ path: '/problems', query: trackMode === 'solve' ? { concept: selected.slug } : { concept: selected.slug, mode: trackMode } }"
@@ -206,6 +211,11 @@ const prereqNames = computed(() => (selected.value?.prereqs ?? []).map((s) => by
 }
 .msg {
   padding: 24px;
+}
+.tagged {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .tier {
   padding: 24px;

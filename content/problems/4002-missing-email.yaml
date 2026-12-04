@@ -1,0 +1,658 @@
+slug: missing-email
+title: Customers Without an Email
+difficulty: easy
+mode: sql
+kind: sql
+concepts:
+- sql-basics
+description: |
+  Return the `id` and `name` of every customer whose `email` is missing (NULL), ordered by `id`.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Customers`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | city | TEXT |  |
+  | email | TEXT | may be NULL |
+examples:
+- input: &id001
+    Customers:
+    - - 1
+      - Jun
+      - Austin
+      - jun@mail.test
+    - - 2
+      - Hana
+      - Austin
+      - hana@mail.test
+    - - 3
+      - Kai
+      - Berlin
+      - kai@mail.test
+    - - 4
+      - Wren
+      - Cairo
+      - null
+  output:
+  - - 4
+    - Wren
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Customers:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - city TEXT
+    - email TEXT
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Customers
+    SELECT *
+    FROM Customers;
+reference_solution:
+  sql: |
+    SELECT id, name
+    FROM Customers
+    WHERE email IS NULL
+    ORDER BY id;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: NULL means 'unknown', and it behaves differently from an ordinary value.
+  2: '`email = NULL` is never true, not even for a NULL email: any comparison with NULL gives NULL.'
+  3: SQL has a dedicated test for missing values.
+  4: WHERE email IS NULL
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - 4
+      - Wren
+  - input:
+      Customers:
+      - - 1
+        - Ava
+        - Austin
+        - null
+      - - 2
+        - Ben
+        - Berlin
+        - ben@mail.test
+      - - 3
+        - Cleo
+        - Dublin
+        - cleo@mail.test
+      - - 4
+        - Hana
+        - Berlin
+        - hana@mail.test
+    expected:
+    - - 1
+      - Ava
+  hidden:
+  - input:
+      Customers: []
+    expected: []
+  - input:
+      Customers:
+      - - 1
+        - Wren
+        - Berlin
+        - wren@mail.test
+      - - 2
+        - Hana
+        - Lima
+        - hana@mail.test
+      - - 3
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 4
+        - Tess
+        - Austin
+        - tess@mail.test
+      - - 5
+        - Quin
+        - Lima
+        - quin@mail.test
+      - - 6
+        - Gus
+        - Berlin
+        - gus@mail.test
+      - - 7
+        - Milo
+        - Dublin
+        - null
+      - - 8
+        - Rosa
+        - Dublin
+        - rosa@mail.test
+      - - 9
+        - Nia
+        - Austin
+        - nia@mail.test
+      - - 10
+        - Kai
+        - Cairo
+        - null
+      - - 11
+        - Ava
+        - Lima
+        - null
+      - - 12
+        - Lena
+        - Cairo
+        - lena@mail.test
+      - - 13
+        - Ben
+        - Berlin
+        - null
+      - - 14
+        - Yara
+        - Austin
+        - yara@mail.test
+      - - 15
+        - Pia
+        - Berlin
+        - pia@mail.test
+      - - 16
+        - Dev
+        - Berlin
+        - null
+    expected:
+    - - 7
+      - Milo
+    - - 10
+      - Kai
+    - - 11
+      - Ava
+    - - 13
+      - Ben
+    - - 16
+      - Dev
+  - input:
+      Customers:
+      - - 1
+        - Dev
+        - Berlin
+        - dev@mail.test
+      - - 2
+        - Hana
+        - Cairo
+        - hana@mail.test
+      - - 3
+        - Wren
+        - Dublin
+        - wren@mail.test
+      - - 4
+        - Jun
+        - Austin
+        - null
+      - - 5
+        - Quin
+        - Dublin
+        - quin@mail.test
+      - - 6
+        - Milo
+        - Austin
+        - milo@mail.test
+      - - 7
+        - Ben
+        - Cairo
+        - null
+      - - 8
+        - Lena
+        - Cairo
+        - lena@mail.test
+      - - 9
+        - Vik
+        - Cairo
+        - vik@mail.test
+      - - 10
+        - Tess
+        - Cairo
+        - tess@mail.test
+      - - 11
+        - Uma
+        - Cairo
+        - uma@mail.test
+      - - 12
+        - Yara
+        - Austin
+        - yara@mail.test
+      - - 13
+        - Sami
+        - Cairo
+        - null
+      - - 14
+        - Fay
+        - Cairo
+        - fay@mail.test
+      - - 15
+        - Omar
+        - Berlin
+        - omar@mail.test
+      - - 16
+        - Kai
+        - Dublin
+        - kai@mail.test
+    expected:
+    - - 4
+      - Jun
+    - - 7
+      - Ben
+    - - 13
+      - Sami
+  - input:
+      Customers:
+      - - 1
+        - Tess
+        - Berlin
+        - tess@mail.test
+      - - 2
+        - Sami
+        - Lima
+        - sami@mail.test
+      - - 3
+        - Nia
+        - Austin
+        - nia@mail.test
+      - - 4
+        - Ivo
+        - Berlin
+        - ivo@mail.test
+      - - 5
+        - Rosa
+        - Cairo
+        - rosa@mail.test
+      - - 6
+        - Lena
+        - Dublin
+        - lena@mail.test
+      - - 7
+        - Milo
+        - Berlin
+        - milo@mail.test
+      - - 8
+        - Uma
+        - Austin
+        - uma@mail.test
+      - - 9
+        - Eli
+        - Austin
+        - eli@mail.test
+      - - 10
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 11
+        - Fay
+        - Dublin
+        - fay@mail.test
+      - - 12
+        - Zed
+        - Berlin
+        - zed@mail.test
+      - - 13
+        - Yara
+        - Berlin
+        - yara@mail.test
+      - - 14
+        - Wren
+        - Berlin
+        - wren@mail.test
+      - - 15
+        - Quin
+        - Dublin
+        - null
+    expected:
+    - - 15
+      - Quin
+  - input:
+      Customers:
+      - - 1
+        - Omar
+        - Berlin
+        - null
+      - - 2
+        - Pia
+        - Cairo
+        - pia@mail.test
+      - - 3
+        - Fay
+        - Berlin
+        - fay@mail.test
+      - - 4
+        - Zed
+        - Berlin
+        - zed@mail.test
+      - - 5
+        - Milo
+        - Cairo
+        - milo@mail.test
+      - - 6
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 7
+        - Rosa
+        - Austin
+        - rosa@mail.test
+      - - 8
+        - Eli
+        - Austin
+        - eli@mail.test
+      - - 9
+        - Yara
+        - Austin
+        - yara@mail.test
+      - - 10
+        - Lena
+        - Cairo
+        - lena@mail.test
+      - - 11
+        - Ivo
+        - Berlin
+        - null
+      - - 12
+        - Nia
+        - Austin
+        - nia@mail.test
+      - - 13
+        - Ava
+        - Cairo
+        - null
+      - - 14
+        - Cleo
+        - Austin
+        - null
+      - - 15
+        - Ben
+        - Berlin
+        - ben@mail.test
+    expected:
+    - - 1
+      - Omar
+    - - 11
+      - Ivo
+    - - 13
+      - Ava
+    - - 14
+      - Cleo
+  - input:
+      Customers:
+      - - 1
+        - Ava
+        - Dublin
+        - ava@mail.test
+      - - 2
+        - Omar
+        - Austin
+        - omar@mail.test
+      - - 3
+        - Eli
+        - Cairo
+        - null
+      - - 4
+        - Sami
+        - Cairo
+        - sami@mail.test
+      - - 5
+        - Fay
+        - Cairo
+        - null
+      - - 6
+        - Milo
+        - Berlin
+        - null
+    expected:
+    - - 3
+      - Eli
+    - - 5
+      - Fay
+    - - 6
+      - Milo
+  - input:
+      Customers:
+      - - 1
+        - Zed
+        - Berlin
+        - zed@mail.test
+      - - 2
+        - Lena
+        - Dublin
+        - lena@mail.test
+      - - 3
+        - Hana
+        - Berlin
+        - hana@mail.test
+      - - 4
+        - Gus
+        - Lima
+        - gus@mail.test
+      - - 5
+        - Pia
+        - Cairo
+        - pia@mail.test
+      - - 6
+        - Cleo
+        - Dublin
+        - null
+      - - 7
+        - Sami
+        - Berlin
+        - sami@mail.test
+      - - 8
+        - Nia
+        - Cairo
+        - nia@mail.test
+      - - 9
+        - Fay
+        - Berlin
+        - fay@mail.test
+      - - 10
+        - Rosa
+        - Cairo
+        - rosa@mail.test
+      - - 11
+        - Jun
+        - Dublin
+        - null
+      - - 12
+        - Dev
+        - Cairo
+        - dev@mail.test
+      - - 13
+        - Tess
+        - Cairo
+        - null
+      - - 14
+        - Uma
+        - Austin
+        - uma@mail.test
+      - - 15
+        - Wren
+        - Austin
+        - wren@mail.test
+    expected:
+    - - 6
+      - Cleo
+    - - 11
+      - Jun
+    - - 13
+      - Tess
+  - input:
+      Customers:
+      - - 1
+        - Milo
+        - Berlin
+        - null
+      - - 2
+        - Pia
+        - Berlin
+        - pia@mail.test
+      - - 3
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 4
+        - Kai
+        - Austin
+        - kai@mail.test
+      - - 5
+        - Dev
+        - Austin
+        - dev@mail.test
+      - - 6
+        - Nia
+        - Berlin
+        - null
+      - - 7
+        - Eli
+        - Lima
+        - eli@mail.test
+      - - 8
+        - Fay
+        - Berlin
+        - fay@mail.test
+      - - 9
+        - Cleo
+        - Berlin
+        - cleo@mail.test
+      - - 10
+        - Ben
+        - Cairo
+        - ben@mail.test
+      - - 11
+        - Sami
+        - Berlin
+        - null
+    expected:
+    - - 1
+      - Milo
+    - - 6
+      - Nia
+    - - 11
+      - Sami
+  - input:
+      Customers:
+      - - 1
+        - Dev
+        - Cairo
+        - dev@mail.test
+      - - 2
+        - Uma
+        - Berlin
+        - uma@mail.test
+      - - 3
+        - Hana
+        - Austin
+        - null
+      - - 4
+        - Wren
+        - Austin
+        - null
+      - - 5
+        - Milo
+        - Austin
+        - milo@mail.test
+      - - 6
+        - Kai
+        - Berlin
+        - kai@mail.test
+      - - 7
+        - Pia
+        - Berlin
+        - pia@mail.test
+    expected:
+    - - 3
+      - Hana
+    - - 4
+      - Wren
+  - input:
+      Customers:
+      - - 1
+        - Tess
+        - Berlin
+        - tess@mail.test
+      - - 2
+        - Jun
+        - Austin
+        - jun@mail.test
+      - - 3
+        - Nia
+        - Dublin
+        - nia@mail.test
+      - - 4
+        - Sami
+        - Austin
+        - sami@mail.test
+      - - 5
+        - Yara
+        - Austin
+        - null
+      - - 6
+        - Milo
+        - Cairo
+        - milo@mail.test
+      - - 7
+        - Dev
+        - Berlin
+        - dev@mail.test
+      - - 8
+        - Hana
+        - Berlin
+        - hana@mail.test
+      - - 9
+        - Ivo
+        - Dublin
+        - ivo@mail.test
+      - - 10
+        - Fay
+        - Austin
+        - fay@mail.test
+      - - 11
+        - Omar
+        - Berlin
+        - omar@mail.test
+      - - 12
+        - Rosa
+        - Dublin
+        - rosa@mail.test
+      - - 13
+        - Uma
+        - Austin
+        - null
+      - - 14
+        - Gus
+        - Berlin
+        - gus@mail.test
+      - - 15
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 16
+        - Zed
+        - Berlin
+        - zed@mail.test
+      - - 17
+        - Ava
+        - Cairo
+        - null
+    expected:
+    - - 5
+      - Yara
+    - - 13
+      - Uma
+    - - 17
+      - Ava

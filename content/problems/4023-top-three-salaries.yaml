@@ -1,0 +1,1258 @@
+slug: top-three-salaries
+title: Top Three Salaries per Department
+difficulty: hard
+mode: sql
+kind: sql
+concepts:
+- sql-window-functions
+description: |
+  Return the department `name`, employee `name` and `salary` of every employee whose salary is among
+  the **top three distinct salaries** of their department. Employees without a department are skipped.
+  Order by department name, salary (highest first), then employee name.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Employees`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | dept_id | INTEGER | NULL if not in a department |
+  | salary | INTEGER |  |
+  | manager_id | INTEGER | id of their manager; NULL for the top boss |
+
+  `Departments`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+examples:
+- input: &id001
+    Employees:
+    - - 1
+      - Milo
+      - 2
+      - 90000
+      - null
+    - - 2
+      - Yara
+      - 3
+      - 50000
+      - 1
+    - - 3
+      - Tess
+      - 2
+      - 100000
+      - 1
+    - - 4
+      - Gus
+      - 1
+      - 50000
+      - 1
+    - - 5
+      - Cleo
+      - 1
+      - 130000
+      - 2
+    - - 6
+      - Lena
+      - 3
+      - 90000
+      - 3
+    - - 7
+      - Kai
+      - 1
+      - 110000
+      - 1
+    - - 8
+      - Pia
+      - 2
+      - 100000
+      - 6
+    - - 9
+      - Ben
+      - 3
+      - 110000
+      - 1
+    - - 10
+      - Dev
+      - null
+      - 50000
+      - 6
+    Departments:
+    - - 1
+      - Marketing
+    - - 2
+      - Finance
+    - - 3
+      - Operations
+  output:
+  - - Finance
+    - Pia
+    - 100000
+  - - Finance
+    - Tess
+    - 100000
+  - - Finance
+    - Milo
+    - 90000
+  - - Marketing
+    - Cleo
+    - 130000
+  - - Marketing
+    - Kai
+    - 110000
+  - - Marketing
+    - Gus
+    - 50000
+  - - Operations
+    - Ben
+    - 110000
+  - - Operations
+    - Lena
+    - 90000
+  - - Operations
+    - Yara
+    - 50000
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Employees:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - dept_id INTEGER
+    - salary INTEGER
+    - manager_id INTEGER
+    Departments:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Employees, Departments
+    SELECT *
+    FROM Employees;
+reference_solution:
+  sql: |
+    WITH ranked AS (
+      SELECT e.name AS employee, d.name AS department, e.salary,
+             DENSE_RANK() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) AS rnk
+      FROM Employees e
+      JOIN Departments d ON d.id = e.dept_id
+    )
+    SELECT department, employee, salary
+    FROM ranked
+    WHERE rnk <= 3
+    ORDER BY department, salary DESC, employee;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: '''Top three distinct salaries'' means two people on the same salary use up only one of the three places.'
+  2: So you want DENSE_RANK, not ROW_NUMBER or RANK.
+  3: Rank inside a CTE (you can't use a window function in WHERE directly), then filter rank <= 3 outside.
+  4: WITH r AS (SELECT ..., DENSE_RANK() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) rnk FROM Employees
+    e JOIN Departments d ON d.id = e.dept_id) SELECT ... WHERE rnk <= 3 ORDER BY ...
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Finance
+      - Pia
+      - 100000
+    - - Finance
+      - Tess
+      - 100000
+    - - Finance
+      - Milo
+      - 90000
+    - - Marketing
+      - Cleo
+      - 130000
+    - - Marketing
+      - Kai
+      - 110000
+    - - Marketing
+      - Gus
+      - 50000
+    - - Operations
+      - Ben
+      - 110000
+    - - Operations
+      - Lena
+      - 90000
+    - - Operations
+      - Yara
+      - 50000
+  - input:
+      Employees:
+      - - 1
+        - Ben
+        - 2
+        - 60000
+        - null
+      - - 2
+        - Eli
+        - null
+        - 130000
+        - 1
+      - - 3
+        - Lena
+        - 2
+        - 40000
+        - 2
+      - - 4
+        - Cleo
+        - 3
+        - 70000
+        - 3
+      - - 5
+        - Kai
+        - 1
+        - 40000
+        - 2
+      - - 6
+        - Yara
+        - 1
+        - 100000
+        - 3
+      - - 7
+        - Zed
+        - null
+        - 40000
+        - 2
+      - - 8
+        - Sami
+        - 2
+        - 60000
+        - 6
+      - - 9
+        - Pia
+        - 1
+        - 90000
+        - 3
+      - - 10
+        - Dev
+        - 3
+        - 80000
+        - 1
+      Departments:
+      - - 1
+        - Engineering
+      - - 2
+        - Finance
+      - - 3
+        - Marketing
+    expected:
+    - - Engineering
+      - Yara
+      - 100000
+    - - Engineering
+      - Pia
+      - 90000
+    - - Engineering
+      - Kai
+      - 40000
+    - - Finance
+      - Ben
+      - 60000
+    - - Finance
+      - Sami
+      - 60000
+    - - Finance
+      - Lena
+      - 40000
+    - - Marketing
+      - Dev
+      - 80000
+    - - Marketing
+      - Cleo
+      - 70000
+  hidden:
+  - input:
+      Employees: []
+      Departments: []
+    expected: []
+  - input:
+      Employees:
+      - - 1
+        - Pia
+        - 3
+        - 40000
+        - null
+      - - 2
+        - Milo
+        - 2
+        - 40000
+        - 1
+      - - 3
+        - Ava
+        - 1
+        - 100000
+        - 2
+      - - 4
+        - Fay
+        - 3
+        - 120000
+        - 1
+      - - 5
+        - Lena
+        - 1
+        - 60000
+        - 2
+      - - 6
+        - Quin
+        - 2
+        - 70000
+        - 4
+      - - 7
+        - Tess
+        - 1
+        - 100000
+        - 4
+      - - 8
+        - Vik
+        - 1
+        - 50000
+        - 3
+      - - 9
+        - Gus
+        - 1
+        - 70000
+        - 8
+      - - 10
+        - Rosa
+        - 2
+        - 80000
+        - 1
+      - - 11
+        - Ben
+        - 3
+        - 110000
+        - 8
+      - - 12
+        - Wren
+        - 2
+        - 130000
+        - 11
+      - - 13
+        - Nia
+        - 2
+        - 40000
+        - 9
+      - - 14
+        - Omar
+        - 2
+        - 60000
+        - 1
+      - - 15
+        - Eli
+        - 2
+        - 100000
+        - 9
+      - - 16
+        - Kai
+        - 2
+        - 80000
+        - 6
+      - - 17
+        - Jun
+        - 3
+        - 120000
+        - 6
+      Departments:
+      - - 1
+        - Marketing
+      - - 2
+        - Operations
+      - - 3
+        - Finance
+    expected:
+    - - Finance
+      - Fay
+      - 120000
+    - - Finance
+      - Jun
+      - 120000
+    - - Finance
+      - Ben
+      - 110000
+    - - Finance
+      - Pia
+      - 40000
+    - - Marketing
+      - Ava
+      - 100000
+    - - Marketing
+      - Tess
+      - 100000
+    - - Marketing
+      - Gus
+      - 70000
+    - - Marketing
+      - Lena
+      - 60000
+    - - Operations
+      - Wren
+      - 130000
+    - - Operations
+      - Eli
+      - 100000
+    - - Operations
+      - Kai
+      - 80000
+    - - Operations
+      - Rosa
+      - 80000
+  - input:
+      Employees:
+      - - 1
+        - Wren
+        - null
+        - 130000
+        - null
+      - - 2
+        - Hana
+        - 2
+        - 110000
+        - 1
+      - - 3
+        - Gus
+        - 2
+        - 90000
+        - 1
+      - - 4
+        - Eli
+        - 1
+        - 120000
+        - 1
+      - - 5
+        - Sami
+        - 2
+        - 80000
+        - 3
+      - - 6
+        - Quin
+        - 1
+        - 70000
+        - 5
+      - - 7
+        - Uma
+        - 3
+        - 70000
+        - 4
+      - - 8
+        - Zed
+        - 2
+        - 50000
+        - 4
+      - - 9
+        - Nia
+        - 3
+        - 110000
+        - 4
+      - - 10
+        - Tess
+        - 1
+        - 80000
+        - 9
+      - - 11
+        - Kai
+        - 4
+        - 130000
+        - 1
+      - - 12
+        - Ava
+        - 1
+        - 90000
+        - 8
+      Departments:
+      - - 1
+        - Operations
+      - - 2
+        - Finance
+      - - 3
+        - Engineering
+      - - 4
+        - Marketing
+    expected:
+    - - Engineering
+      - Nia
+      - 110000
+    - - Engineering
+      - Uma
+      - 70000
+    - - Finance
+      - Hana
+      - 110000
+    - - Finance
+      - Gus
+      - 90000
+    - - Finance
+      - Sami
+      - 80000
+    - - Marketing
+      - Kai
+      - 130000
+    - - Operations
+      - Eli
+      - 120000
+    - - Operations
+      - Ava
+      - 90000
+    - - Operations
+      - Tess
+      - 80000
+  - input:
+      Employees:
+      - - 1
+        - Sami
+        - 1
+        - 70000
+        - null
+      - - 2
+        - Ava
+        - 2
+        - 40000
+        - 1
+      - - 3
+        - Ivo
+        - 2
+        - 70000
+        - 2
+      - - 4
+        - Zed
+        - 2
+        - 80000
+        - 2
+      - - 5
+        - Rosa
+        - 2
+        - 120000
+        - 3
+      - - 6
+        - Jun
+        - 1
+        - 60000
+        - 1
+      - - 7
+        - Uma
+        - 2
+        - 130000
+        - 1
+      - - 8
+        - Pia
+        - null
+        - 60000
+        - 1
+      Departments:
+      - - 1
+        - Finance
+      - - 2
+        - Engineering
+    expected:
+    - - Engineering
+      - Uma
+      - 130000
+    - - Engineering
+      - Rosa
+      - 120000
+    - - Engineering
+      - Zed
+      - 80000
+    - - Finance
+      - Sami
+      - 70000
+    - - Finance
+      - Jun
+      - 60000
+  - input:
+      Employees:
+      - - 1
+        - Omar
+        - 1
+        - 50000
+        - null
+      - - 2
+        - Fay
+        - 1
+        - 90000
+        - 1
+      - - 3
+        - Rosa
+        - 1
+        - 110000
+        - 2
+      - - 4
+        - Zed
+        - 2
+        - 50000
+        - 2
+      - - 5
+        - Gus
+        - null
+        - 40000
+        - 3
+      - - 6
+        - Cleo
+        - 2
+        - 60000
+        - 2
+      - - 7
+        - Wren
+        - 2
+        - 80000
+        - 2
+      - - 8
+        - Hana
+        - null
+        - 40000
+        - 5
+      - - 9
+        - Ava
+        - 2
+        - 100000
+        - 4
+      - - 10
+        - Uma
+        - 2
+        - 50000
+        - 8
+      - - 11
+        - Kai
+        - 2
+        - 70000
+        - 2
+      - - 12
+        - Milo
+        - 2
+        - 60000
+        - 1
+      - - 13
+        - Dev
+        - 1
+        - 120000
+        - 5
+      - - 14
+        - Jun
+        - 2
+        - 70000
+        - 10
+      - - 15
+        - Vik
+        - 2
+        - 130000
+        - 8
+      - - 16
+        - Pia
+        - 2
+        - 80000
+        - 11
+      - - 17
+        - Lena
+        - 1
+        - 130000
+        - 9
+      - - 18
+        - Yara
+        - 1
+        - 100000
+        - 14
+      - - 19
+        - Nia
+        - 2
+        - 70000
+        - 16
+      Departments:
+      - - 1
+        - Sales
+      - - 2
+        - Marketing
+    expected:
+    - - Marketing
+      - Vik
+      - 130000
+    - - Marketing
+      - Ava
+      - 100000
+    - - Marketing
+      - Pia
+      - 80000
+    - - Marketing
+      - Wren
+      - 80000
+    - - Sales
+      - Lena
+      - 130000
+    - - Sales
+      - Dev
+      - 120000
+    - - Sales
+      - Rosa
+      - 110000
+  - input:
+      Employees:
+      - - 1
+        - Rosa
+        - 1
+        - 120000
+        - null
+      - - 2
+        - Cleo
+        - 2
+        - 60000
+        - 1
+      - - 3
+        - Eli
+        - 1
+        - 130000
+        - 2
+      - - 4
+        - Sami
+        - 2
+        - 40000
+        - 2
+      - - 5
+        - Vik
+        - 1
+        - 40000
+        - 2
+      - - 6
+        - Jun
+        - 2
+        - 50000
+        - 1
+      - - 7
+        - Uma
+        - 1
+        - 110000
+        - 3
+      - - 8
+        - Ben
+        - 1
+        - 130000
+        - 5
+      - - 9
+        - Lena
+        - 1
+        - 130000
+        - 2
+      - - 10
+        - Ivo
+        - null
+        - 100000
+        - 9
+      - - 11
+        - Pia
+        - 1
+        - 70000
+        - 5
+      - - 12
+        - Dev
+        - 2
+        - 70000
+        - 5
+      - - 13
+        - Wren
+        - 2
+        - 130000
+        - 2
+      - - 14
+        - Omar
+        - 1
+        - 80000
+        - 1
+      - - 15
+        - Zed
+        - null
+        - 40000
+        - 6
+      - - 16
+        - Ava
+        - 2
+        - 70000
+        - 8
+      Departments:
+      - - 1
+        - Sales
+      - - 2
+        - Operations
+    expected:
+    - - Operations
+      - Wren
+      - 130000
+    - - Operations
+      - Ava
+      - 70000
+    - - Operations
+      - Dev
+      - 70000
+    - - Operations
+      - Cleo
+      - 60000
+    - - Sales
+      - Ben
+      - 130000
+    - - Sales
+      - Eli
+      - 130000
+    - - Sales
+      - Lena
+      - 130000
+    - - Sales
+      - Rosa
+      - 120000
+    - - Sales
+      - Uma
+      - 110000
+  - input:
+      Employees:
+      - - 1
+        - Kai
+        - 2
+        - 100000
+        - null
+      - - 2
+        - Fay
+        - 1
+        - 110000
+        - 1
+      - - 3
+        - Jun
+        - 1
+        - 130000
+        - 1
+      - - 4
+        - Lena
+        - 1
+        - 110000
+        - 2
+      - - 5
+        - Ivo
+        - null
+        - 100000
+        - 1
+      - - 6
+        - Milo
+        - 2
+        - 50000
+        - 3
+      - - 7
+        - Sami
+        - 2
+        - 90000
+        - 2
+      - - 8
+        - Wren
+        - 1
+        - 110000
+        - 1
+      Departments:
+      - - 1
+        - Finance
+      - - 2
+        - Marketing
+    expected:
+    - - Finance
+      - Jun
+      - 130000
+    - - Finance
+      - Fay
+      - 110000
+    - - Finance
+      - Lena
+      - 110000
+    - - Finance
+      - Wren
+      - 110000
+    - - Marketing
+      - Kai
+      - 100000
+    - - Marketing
+      - Sami
+      - 90000
+    - - Marketing
+      - Milo
+      - 50000
+  - input:
+      Employees:
+      - - 1
+        - Gus
+        - 2
+        - 130000
+        - null
+      - - 2
+        - Hana
+        - 1
+        - 130000
+        - 1
+      - - 3
+        - Sami
+        - null
+        - 70000
+        - 2
+      - - 4
+        - Ava
+        - 2
+        - 60000
+        - 3
+      - - 5
+        - Milo
+        - 1
+        - 80000
+        - 2
+      - - 6
+        - Nia
+        - 3
+        - 90000
+        - 5
+      - - 7
+        - Ben
+        - 1
+        - 100000
+        - 2
+      - - 8
+        - Rosa
+        - 3
+        - 110000
+        - 6
+      - - 9
+        - Quin
+        - 2
+        - 40000
+        - 2
+      - - 10
+        - Fay
+        - 3
+        - 40000
+        - 6
+      - - 11
+        - Vik
+        - 4
+        - 80000
+        - 5
+      - - 12
+        - Zed
+        - 1
+        - 70000
+        - 5
+      - - 13
+        - Ivo
+        - 2
+        - 40000
+        - 12
+      - - 14
+        - Omar
+        - null
+        - 40000
+        - 7
+      - - 15
+        - Kai
+        - null
+        - 90000
+        - 11
+      - - 16
+        - Eli
+        - 4
+        - 90000
+        - 14
+      - - 17
+        - Yara
+        - 3
+        - 80000
+        - 10
+      - - 18
+        - Uma
+        - 2
+        - 120000
+        - 2
+      - - 19
+        - Wren
+        - 3
+        - 80000
+        - 8
+      - - 20
+        - Tess
+        - 2
+        - 120000
+        - 7
+      Departments:
+      - - 1
+        - Operations
+      - - 2
+        - Sales
+      - - 3
+        - Marketing
+      - - 4
+        - Finance
+    expected:
+    - - Finance
+      - Eli
+      - 90000
+    - - Finance
+      - Vik
+      - 80000
+    - - Marketing
+      - Rosa
+      - 110000
+    - - Marketing
+      - Nia
+      - 90000
+    - - Marketing
+      - Wren
+      - 80000
+    - - Marketing
+      - Yara
+      - 80000
+    - - Operations
+      - Hana
+      - 130000
+    - - Operations
+      - Ben
+      - 100000
+    - - Operations
+      - Milo
+      - 80000
+    - - Sales
+      - Gus
+      - 130000
+    - - Sales
+      - Tess
+      - 120000
+    - - Sales
+      - Uma
+      - 120000
+    - - Sales
+      - Ava
+      - 60000
+  - input:
+      Employees:
+      - - 1
+        - Gus
+        - 2
+        - 40000
+        - null
+      - - 2
+        - Omar
+        - 1
+        - 70000
+        - 1
+      - - 3
+        - Tess
+        - 2
+        - 130000
+        - 2
+      - - 4
+        - Uma
+        - null
+        - 90000
+        - 2
+      - - 5
+        - Ivo
+        - null
+        - 90000
+        - 4
+      - - 6
+        - Eli
+        - 1
+        - 100000
+        - 5
+      - - 7
+        - Jun
+        - 1
+        - 100000
+        - 5
+      - - 8
+        - Hana
+        - null
+        - 110000
+        - 3
+      - - 9
+        - Zed
+        - null
+        - 100000
+        - 2
+      - - 10
+        - Nia
+        - 1
+        - 120000
+        - 3
+      - - 11
+        - Fay
+        - 2
+        - 70000
+        - 6
+      - - 12
+        - Wren
+        - 2
+        - 110000
+        - 10
+      - - 13
+        - Vik
+        - 2
+        - 130000
+        - 6
+      - - 14
+        - Rosa
+        - 2
+        - 100000
+        - 5
+      - - 15
+        - Ava
+        - 1
+        - 130000
+        - 8
+      - - 16
+        - Cleo
+        - 2
+        - 110000
+        - 3
+      - - 17
+        - Sami
+        - 1
+        - 60000
+        - 11
+      - - 18
+        - Lena
+        - 1
+        - 120000
+        - 7
+      - - 19
+        - Pia
+        - 1
+        - 100000
+        - 14
+      - - 20
+        - Quin
+        - 2
+        - 40000
+        - 19
+      Departments:
+      - - 1
+        - Engineering
+      - - 2
+        - Marketing
+    expected:
+    - - Engineering
+      - Ava
+      - 130000
+    - - Engineering
+      - Lena
+      - 120000
+    - - Engineering
+      - Nia
+      - 120000
+    - - Engineering
+      - Eli
+      - 100000
+    - - Engineering
+      - Jun
+      - 100000
+    - - Engineering
+      - Pia
+      - 100000
+    - - Marketing
+      - Tess
+      - 130000
+    - - Marketing
+      - Vik
+      - 130000
+    - - Marketing
+      - Cleo
+      - 110000
+    - - Marketing
+      - Wren
+      - 110000
+    - - Marketing
+      - Rosa
+      - 100000
+  - input:
+      Employees:
+      - - 1
+        - Vik
+        - 1
+        - 60000
+        - null
+      - - 2
+        - Cleo
+        - null
+        - 100000
+        - 1
+      - - 3
+        - Gus
+        - 2
+        - 120000
+        - 1
+      - - 4
+        - Uma
+        - 1
+        - 110000
+        - 3
+      - - 5
+        - Pia
+        - 1
+        - 40000
+        - 2
+      - - 6
+        - Ava
+        - 1
+        - 80000
+        - 2
+      - - 7
+        - Jun
+        - 2
+        - 100000
+        - 2
+      - - 8
+        - Fay
+        - 1
+        - 130000
+        - 4
+      - - 9
+        - Sami
+        - 2
+        - 50000
+        - 8
+      - - 10
+        - Eli
+        - 1
+        - 130000
+        - 8
+      - - 11
+        - Milo
+        - 1
+        - 70000
+        - 7
+      Departments:
+      - - 1
+        - Sales
+      - - 2
+        - Finance
+    expected:
+    - - Finance
+      - Gus
+      - 120000
+    - - Finance
+      - Jun
+      - 100000
+    - - Finance
+      - Sami
+      - 50000
+    - - Sales
+      - Eli
+      - 130000
+    - - Sales
+      - Fay
+      - 130000
+    - - Sales
+      - Uma
+      - 110000
+    - - Sales
+      - Ava
+      - 80000

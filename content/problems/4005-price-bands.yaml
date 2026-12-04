@@ -1,0 +1,649 @@
+slug: price-bands
+title: Price Bands
+difficulty: easy
+mode: sql
+kind: sql
+concepts:
+- sql-basics
+description: |
+  For every product return its `name` and a band:
+  - `'budget'` if the price is under 20,
+  - `'standard'` if it is 20 to 99,
+  - `'premium'` if it is 100 or more.
+
+  Order by product `id`.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Products`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | category | TEXT |  |
+  | price | INTEGER |  |
+examples:
+- input: &id001
+    Products:
+    - - 1
+      - Ember
+      - books
+      - 60
+    - - 2
+      - Jade
+      - books
+      - 15
+    - - 3
+      - Dune
+      - games
+      - 9
+    - - 4
+      - Lotus
+      - kitchen
+      - 35
+    - - 5
+      - Kite
+      - games
+      - 5
+    - - 6
+      - Maple
+      - garden
+      - 15
+  output:
+  - - Ember
+    - standard
+  - - Jade
+    - budget
+  - - Dune
+    - budget
+  - - Lotus
+    - standard
+  - - Kite
+    - budget
+  - - Maple
+    - budget
+constraints:
+- Each table has at most 40 rows in the tests.
+signature:
+  tables:
+    Products:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - category TEXT
+    - price INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Products
+    SELECT *
+    FROM Products;
+reference_solution:
+  sql: |
+    SELECT name,
+           CASE
+             WHEN price < 20 THEN 'budget'
+             WHEN price < 100 THEN 'standard'
+             ELSE 'premium'
+           END
+    FROM Products
+    ORDER BY id;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: You need a value that depends on a condition, computed per row.
+  2: CASE WHEN ... THEN ... ELSE ... END is SQL's if/else expression.
+  3: CASE checks its WHEN branches top to bottom and uses the first that is true, so order them by price.
+  4: CASE WHEN price < 20 THEN 'budget' WHEN price < 100 THEN 'standard' ELSE 'premium' END
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - Ember
+      - standard
+    - - Jade
+      - budget
+    - - Dune
+      - budget
+    - - Lotus
+      - standard
+    - - Kite
+      - budget
+    - - Maple
+      - budget
+  - input:
+      Products:
+      - - 1
+        - Maple
+        - games
+        - 60
+      - - 2
+        - Nova
+        - games
+        - 100
+      - - 3
+        - Atlas
+        - games
+        - 150
+      - - 4
+        - Glow
+        - kitchen
+        - 9
+    expected:
+    - - Maple
+      - standard
+    - - Nova
+      - premium
+    - - Atlas
+      - premium
+    - - Glow
+      - budget
+  hidden:
+  - input:
+      Products: []
+    expected: []
+  - input:
+      Products:
+      - - 1
+        - Iris
+        - books
+        - 19
+      - - 2
+        - Nova
+        - kitchen
+        - 100
+      - - 3
+        - Cedar
+        - kitchen
+        - 99
+      - - 4
+        - Atlas
+        - books
+        - 150
+      - - 5
+        - Maple
+        - kitchen
+        - 60
+      - - 6
+        - Bolt
+        - kitchen
+        - 20
+      - - 7
+        - Kite
+        - books
+        - 15
+      - - 8
+        - Jade
+        - kitchen
+        - 100
+    expected:
+    - - Iris
+      - budget
+    - - Nova
+      - premium
+    - - Cedar
+      - standard
+    - - Atlas
+      - premium
+    - - Maple
+      - standard
+    - - Bolt
+      - standard
+    - - Kite
+      - budget
+    - - Jade
+      - premium
+  - input:
+      Products:
+      - - 1
+        - Lotus
+        - games
+        - 99
+      - - 2
+        - Glow
+        - kitchen
+        - 9
+      - - 3
+        - Cedar
+        - games
+        - 20
+      - - 4
+        - Kite
+        - games
+        - 15
+      - - 5
+        - Ember
+        - garden
+        - 100
+      - - 6
+        - Iris
+        - games
+        - 100
+      - - 7
+        - Maple
+        - garden
+        - 19
+      - - 8
+        - Dune
+        - games
+        - 199
+    expected:
+    - - Lotus
+      - standard
+    - - Glow
+      - budget
+    - - Cedar
+      - standard
+    - - Kite
+      - budget
+    - - Ember
+      - premium
+    - - Iris
+      - premium
+    - - Maple
+      - budget
+    - - Dune
+      - premium
+  - input:
+      Products:
+      - - 1
+        - Atlas
+        - books
+        - 15
+      - - 2
+        - Bolt
+        - games
+        - 35
+      - - 3
+        - Jade
+        - books
+        - 20
+      - - 4
+        - Nova
+        - games
+        - 99
+      - - 5
+        - Fern
+        - books
+        - 20
+      - - 6
+        - Maple
+        - books
+        - 20
+      - - 7
+        - Ember
+        - games
+        - 9
+      - - 8
+        - Cedar
+        - books
+        - 5
+      - - 9
+        - Harbor
+        - games
+        - 199
+    expected:
+    - - Atlas
+      - budget
+    - - Bolt
+      - standard
+    - - Jade
+      - standard
+    - - Nova
+      - standard
+    - - Fern
+      - standard
+    - - Maple
+      - standard
+    - - Ember
+      - budget
+    - - Cedar
+      - budget
+    - - Harbor
+      - premium
+  - input:
+      Products:
+      - - 1
+        - Lotus
+        - kitchen
+        - 150
+      - - 2
+        - Dune
+        - games
+        - 100
+      - - 3
+        - Fern
+        - books
+        - 35
+      - - 4
+        - Jade
+        - books
+        - 9
+      - - 5
+        - Kite
+        - kitchen
+        - 20
+    expected:
+    - - Lotus
+      - premium
+    - - Dune
+      - premium
+    - - Fern
+      - standard
+    - - Jade
+      - budget
+    - - Kite
+      - standard
+  - input:
+      Products:
+      - - 1
+        - Cedar
+        - garden
+        - 199
+      - - 2
+        - Bolt
+        - garden
+        - 5
+      - - 3
+        - Lotus
+        - games
+        - 60
+      - - 4
+        - Nova
+        - games
+        - 15
+      - - 5
+        - Iris
+        - books
+        - 60
+      - - 6
+        - Dune
+        - books
+        - 60
+      - - 7
+        - Fern
+        - books
+        - 150
+      - - 8
+        - Maple
+        - games
+        - 15
+      - - 9
+        - Kite
+        - kitchen
+        - 5
+      - - 10
+        - Harbor
+        - games
+        - 15
+      - - 11
+        - Atlas
+        - kitchen
+        - 9
+      - - 12
+        - Ember
+        - books
+        - 9
+      - - 13
+        - Glow
+        - garden
+        - 20
+      - - 14
+        - Jade
+        - kitchen
+        - 199
+    expected:
+    - - Cedar
+      - premium
+    - - Bolt
+      - budget
+    - - Lotus
+      - standard
+    - - Nova
+      - budget
+    - - Iris
+      - standard
+    - - Dune
+      - standard
+    - - Fern
+      - premium
+    - - Maple
+      - budget
+    - - Kite
+      - budget
+    - - Harbor
+      - budget
+    - - Atlas
+      - budget
+    - - Ember
+      - budget
+    - - Glow
+      - standard
+    - - Jade
+      - premium
+  - input:
+      Products:
+      - - 1
+        - Harbor
+        - games
+        - 35
+      - - 2
+        - Iris
+        - games
+        - 19
+      - - 3
+        - Fern
+        - kitchen
+        - 15
+      - - 4
+        - Dune
+        - kitchen
+        - 199
+      - - 5
+        - Bolt
+        - kitchen
+        - 60
+      - - 6
+        - Kite
+        - kitchen
+        - 9
+    expected:
+    - - Harbor
+      - standard
+    - - Iris
+      - budget
+    - - Fern
+      - budget
+    - - Dune
+      - premium
+    - - Bolt
+      - standard
+    - - Kite
+      - budget
+  - input:
+      Products:
+      - - 1
+        - Ember
+        - books
+        - 15
+      - - 2
+        - Kite
+        - games
+        - 199
+      - - 3
+        - Cedar
+        - books
+        - 19
+      - - 4
+        - Atlas
+        - books
+        - 9
+      - - 5
+        - Bolt
+        - books
+        - 19
+      - - 6
+        - Glow
+        - books
+        - 100
+      - - 7
+        - Fern
+        - games
+        - 35
+      - - 8
+        - Maple
+        - kitchen
+        - 99
+    expected:
+    - - Ember
+      - budget
+    - - Kite
+      - premium
+    - - Cedar
+      - budget
+    - - Atlas
+      - budget
+    - - Bolt
+      - budget
+    - - Glow
+      - premium
+    - - Fern
+      - standard
+    - - Maple
+      - standard
+  - input:
+      Products:
+      - - 1
+        - Atlas
+        - kitchen
+        - 19
+      - - 2
+        - Harbor
+        - garden
+        - 100
+      - - 3
+        - Jade
+        - books
+        - 150
+      - - 4
+        - Lotus
+        - books
+        - 99
+      - - 5
+        - Iris
+        - games
+        - 19
+      - - 6
+        - Nova
+        - games
+        - 5
+      - - 7
+        - Kite
+        - garden
+        - 19
+      - - 8
+        - Maple
+        - kitchen
+        - 9
+      - - 9
+        - Bolt
+        - books
+        - 99
+      - - 10
+        - Glow
+        - books
+        - 15
+      - - 11
+        - Ember
+        - garden
+        - 60
+      - - 12
+        - Cedar
+        - kitchen
+        - 100
+    expected:
+    - - Atlas
+      - budget
+    - - Harbor
+      - premium
+    - - Jade
+      - premium
+    - - Lotus
+      - standard
+    - - Iris
+      - budget
+    - - Nova
+      - budget
+    - - Kite
+      - budget
+    - - Maple
+      - budget
+    - - Bolt
+      - standard
+    - - Glow
+      - budget
+    - - Ember
+      - standard
+    - - Cedar
+      - premium
+  - input:
+      Products:
+      - - 1
+        - Maple
+        - games
+        - 99
+      - - 2
+        - Bolt
+        - kitchen
+        - 20
+      - - 3
+        - Fern
+        - garden
+        - 9
+      - - 4
+        - Kite
+        - games
+        - 19
+      - - 5
+        - Harbor
+        - kitchen
+        - 100
+      - - 6
+        - Nova
+        - books
+        - 199
+      - - 7
+        - Atlas
+        - kitchen
+        - 60
+      - - 8
+        - Lotus
+        - books
+        - 100
+      - - 9
+        - Cedar
+        - games
+        - 5
+    expected:
+    - - Maple
+      - standard
+    - - Bolt
+      - standard
+    - - Fern
+      - budget
+    - - Kite
+      - budget
+    - - Harbor
+      - premium
+    - - Nova
+      - premium
+    - - Atlas
+      - standard
+    - - Lotus
+      - premium
+    - - Cedar
+      - budget

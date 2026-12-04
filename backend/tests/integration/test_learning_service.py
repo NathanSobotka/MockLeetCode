@@ -164,7 +164,7 @@ def test_only_one_open_variant_per_concept(db):
     assert len(variants) == 1
 
 
-def test_variant_retired_once_practised(db):
+def test_variant_retired_once_practiced(db):
     svc.finish_session(db, session(db, "win-medium", passed=False), "gave_up", now=T0)
     svc.finish_session(db, session(db, "win-easy"), "solved", confidence=0, now=T0 + timedelta(days=2))
     assert item(db, "win-easy", "variant").status == "retired"
@@ -207,7 +207,7 @@ def test_concept_overview_statuses(db):
     svc.finish_session(db, session(db, "arr-easy-1", passed=False), "gave_up", now=T0)
     ov = {c["slug"]: c for c in svc.concept_overview(db)}
     assert ov["arrays"]["status"] == "weak"
-    assert ov["sliding-window"]["status"] == "available"  # prereq now practised
+    assert ov["sliding-window"]["status"] == "available"  # prereq now practiced
 
 
 # ------------------------------------------------------------------ LLD

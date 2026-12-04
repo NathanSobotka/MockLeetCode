@@ -17,6 +17,7 @@ from app.sandbox.languages import LANGUAGES
 from app.services.submissions import (
     ProblemNotFound,
     get_active_problem,
+    problem_language,
     run_or_submit,
     touch_progress,
 )
@@ -119,7 +120,7 @@ def list_problems(
     status: list[str] = Query(default=[]),
     source: str | None = None,
     starred: bool | None = None,
-    mode: str | None = Query(default=None, pattern="^(solve|debug|refactor|pattern)$"),
+    mode: str | None = Query(default=None, pattern="^(solve|debug|refactor|pattern|sql)$"),
     q: str | None = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
@@ -213,6 +214,7 @@ def get_problem(slug: str, db: Session = Depends(get_db)) -> dict:
         "title": p.title,
         "difficulty": p.difficulty,
         "kind": p.kind,
+        "language": problem_language(p),
         "source": p.source,
         # Practice mode. Only the safe parts of mode_data: never the bug's location or the
         # structure-check code.
@@ -253,9 +255,11 @@ class SubmitBody(BaseModel):
     language: str = "python"
 
 
-def _check_language(language: str) -> None:
+def _check_language(language: str, p: m.Problem | None = None) -> None:
     if language not in LANGUAGES:
         raise HTTPException(400, f"Unsupported language '{language}'")
+    if p is not None and language != problem_language(p):
+        raise HTTPException(400, f"This problem is solved in {problem_language(p).upper()}, not {language}")
 
 
 def _check_custom_inputs(p: m.Problem, inputs: list[dict]) -> None:
@@ -264,7 +268,10 @@ def _check_custom_inputs(p: m.Problem, inputs: list[dict]) -> None:
             if set(inp) != {"operations", "arguments"}:
                 raise HTTPException(422, f"Custom input {i + 1} needs 'operations' and 'arguments'")
         return
-    names = {prm["name"] for prm in p.signature.get("params", [])}
+    if p.kind == "sql":  # one key per table, each a list of rows
+        names = set(p.signature.get("tables") or {})
+    else:
+        names = {prm["name"] for prm in p.signature.get("params", [])}
     for i, inp in enumerate(inputs):
         if set(inp) != names:
             raise HTTPException(
@@ -275,7 +282,7 @@ def _check_custom_inputs(p: m.Problem, inputs: list[dict]) -> None:
 @router.post("/problems/{slug}/run")
 async def run_code(slug: str, body: RunBody, db: Session = Depends(get_db)) -> dict:
     p = _problem_or_404(db, slug)
-    _check_language(body.language)
+    _check_language(body.language, p)
     _check_custom_inputs(p, body.custom_inputs)
     return await run_or_submit(db, p, body.code, body.language, "run", body.custom_inputs)
 
@@ -283,7 +290,7 @@ async def run_code(slug: str, body: RunBody, db: Session = Depends(get_db)) -> d
 @router.post("/problems/{slug}/submit")
 async def submit_code(slug: str, body: SubmitBody, db: Session = Depends(get_db)) -> dict:
     p = _problem_or_404(db, slug)
-    _check_language(body.language)
+    _check_language(body.language, p)
     return await run_or_submit(db, p, body.code, body.language, "submit")
 
 

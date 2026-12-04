@@ -35,6 +35,18 @@ LANGUAGES: dict[str, LanguageSpec] = {
         local_command=["{python}", "-I", str(_PY_HARNESS)],
         file_extension=".py",
     ),
+    # SQL problems (the Databases track) run in the SAME Python harness: kind "sql" makes it
+    # build an in-memory SQLite database from each test's tables and run the student's query
+    # read-only. sqlite3 is in the standard library, so the runner image needs nothing new.
+    "sql": LanguageSpec(
+        key="sql",
+        display_name="SQL (SQLite)",
+        monaco_id="sql",
+        harness_path=_PY_HARNESS,
+        docker_command=["python", "-I", "/sandbox/harness.py"],
+        local_command=["{python}", "-I", str(_PY_HARNESS)],
+        file_extension=".sql",
+    ),
 }
 
 

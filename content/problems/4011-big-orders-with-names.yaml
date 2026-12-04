@@ -1,0 +1,1166 @@
+slug: big-orders-with-names
+title: Big Orders with Customer Names
+difficulty: medium
+mode: sql
+kind: sql
+concepts:
+- sql-joins
+description: |
+  For every order of **300 or more**, return the order `id`, the customer's `name` and the `amount`,
+  ordered by order `id`.
+
+  Return the rows in exactly the order described. Write **one** SQL query (SQLite dialect): `SELECT ...` or `WITH ... SELECT ...`. Column names in your result don't matter, only their order and values.
+
+  **Tables**
+
+  `Customers`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | name | TEXT |  |
+  | city | TEXT |  |
+  | email | TEXT | may be NULL |
+
+  `Orders`
+
+  | column | type | notes |
+  |---|---|---|
+  | id | INTEGER | primary key |
+  | customer_id | INTEGER |  |
+  | order_date | TEXT | 'YYYY-MM-DD' |
+  | amount | INTEGER |  |
+examples:
+- input: &id001
+    Customers:
+    - - 1
+      - Kai
+      - Cairo
+      - kai@mail.test
+    - - 2
+      - Uma
+      - Cairo
+      - null
+    - - 3
+      - Vik
+      - Dublin
+      - null
+    - - 4
+      - Fay
+      - Austin
+      - fay@mail.test
+    - - 5
+      - Cleo
+      - Berlin
+      - cleo@mail.test
+    Orders:
+    - - 1
+      - 1
+      - '2024-05-15'
+      - 140
+    - - 2
+      - 2
+      - '2024-05-08'
+      - 330
+    - - 3
+      - 5
+      - '2024-04-01'
+      - 250
+    - - 4
+      - 5
+      - '2024-03-27'
+      - 340
+    - - 5
+      - 1
+      - '2024-01-29'
+      - 150
+    - - 6
+      - 2
+      - '2024-05-13'
+      - 190
+    - - 7
+      - 2
+      - '2024-06-24'
+      - 50
+    - - 8
+      - 1
+      - '2024-03-06'
+      - 320
+  output:
+  - - 2
+    - Uma
+    - 330
+  - - 4
+    - Cleo
+    - 340
+  - - 8
+    - Kai
+    - 320
+constraints:
+- Each table has at most 40 rows in the tests.
+- Dates are text in 'YYYY-MM-DD' form, so they sort correctly as text.
+signature:
+  tables:
+    Customers:
+    - id INTEGER PRIMARY KEY
+    - name TEXT
+    - city TEXT
+    - email TEXT
+    Orders:
+    - id INTEGER PRIMARY KEY
+    - customer_id INTEGER
+    - order_date TEXT
+    - amount INTEGER
+  returns: rows
+comparator: exact
+starter_code:
+  sql: |
+    -- Write ONE SQL query (SQLite). Tables: Customers, Orders
+    SELECT *
+    FROM Customers;
+reference_solution:
+  sql: |
+    SELECT o.id, c.name, o.amount
+    FROM Orders o
+    JOIN Customers c ON c.id = o.customer_id
+    WHERE o.amount >= 300
+    ORDER BY o.id;
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: 'The name lives in Customers, the amount in Orders: you need both tables.'
+  2: JOIN matches rows from two tables using a condition in ON.
+  3: Join Orders to Customers on Orders.customer_id = Customers.id, then filter on the amount.
+  4: SELECT o.id, c.name, o.amount FROM Orders o JOIN Customers c ON c.id = o.customer_id WHERE o.amount >= 300
+    ORDER BY o.id;
+tests:
+  visible:
+  - input: *id001
+    expected:
+    - - 2
+      - Uma
+      - 330
+    - - 4
+      - Cleo
+      - 340
+    - - 8
+      - Kai
+      - 320
+  - input:
+      Customers:
+      - - 1
+        - Fay
+        - Cairo
+        - fay@mail.test
+      - - 2
+        - Yara
+        - Austin
+        - yara@mail.test
+      - - 3
+        - Gus
+        - Austin
+        - null
+      - - 4
+        - Eli
+        - Berlin
+        - eli@mail.test
+      - - 5
+        - Hana
+        - Cairo
+        - hana@mail.test
+      - - 6
+        - Sami
+        - Austin
+        - sami@mail.test
+      Orders:
+      - - 1
+        - 6
+        - '2024-04-05'
+        - 220
+      - - 2
+        - 4
+        - '2024-01-06'
+        - 110
+      - - 3
+        - 3
+        - '2024-05-18'
+        - 350
+      - - 4
+        - 1
+        - '2024-05-26'
+        - 110
+      - - 5
+        - 3
+        - '2024-06-26'
+        - 180
+      - - 6
+        - 2
+        - '2024-02-28'
+        - 270
+      - - 7
+        - 2
+        - '2024-03-16'
+        - 250
+      - - 8
+        - 4
+        - '2024-01-14'
+        - 110
+      - - 9
+        - 6
+        - '2024-02-23'
+        - 60
+    expected:
+    - - 3
+      - Gus
+      - 350
+  hidden:
+  - input:
+      Customers: []
+      Orders: []
+    expected: []
+  - input:
+      Customers:
+      - - 1
+        - Gus
+        - Berlin
+        - gus@mail.test
+      - - 2
+        - Eli
+        - Berlin
+        - eli@mail.test
+      - - 3
+        - Vik
+        - Austin
+        - vik@mail.test
+      - - 4
+        - Ivo
+        - Cairo
+        - null
+      - - 5
+        - Uma
+        - Berlin
+        - uma@mail.test
+      - - 6
+        - Pia
+        - Cairo
+        - pia@mail.test
+      - - 7
+        - Quin
+        - Lima
+        - null
+      - - 8
+        - Ava
+        - Berlin
+        - ava@mail.test
+      - - 9
+        - Tess
+        - Austin
+        - tess@mail.test
+      - - 10
+        - Jun
+        - Austin
+        - jun@mail.test
+      - - 11
+        - Lena
+        - Berlin
+        - lena@mail.test
+      - - 12
+        - Kai
+        - Dublin
+        - kai@mail.test
+      Orders:
+      - - 1
+        - 5
+        - '2024-03-29'
+        - 320
+      - - 2
+        - 5
+        - '2024-05-31'
+        - 120
+      - - 3
+        - 7
+        - '2024-05-15'
+        - 290
+      - - 4
+        - 1
+        - '2024-05-06'
+        - 10
+      - - 5
+        - 3
+        - '2024-05-04'
+        - 130
+      - - 6
+        - 3
+        - '2024-03-15'
+        - 440
+      - - 7
+        - 8
+        - '2024-05-19'
+        - 210
+      - - 8
+        - 8
+        - '2024-04-26'
+        - 30
+      - - 9
+        - 12
+        - '2024-01-02'
+        - 300
+      - - 10
+        - 1
+        - '2024-06-20'
+        - 300
+      - - 11
+        - 5
+        - '2024-06-01'
+        - 370
+      - - 12
+        - 6
+        - '2024-03-31'
+        - 430
+      - - 13
+        - 3
+        - '2024-01-30'
+        - 110
+      - - 14
+        - 11
+        - '2024-06-13'
+        - 320
+      - - 15
+        - 9
+        - '2024-05-25'
+        - 70
+      - - 16
+        - 9
+        - '2024-01-06'
+        - 330
+      - - 17
+        - 8
+        - '2024-06-27'
+        - 110
+      - - 18
+        - 7
+        - '2024-06-07'
+        - 440
+      - - 19
+        - 6
+        - '2024-05-05'
+        - 220
+      - - 20
+        - 11
+        - '2024-02-24'
+        - 270
+    expected:
+    - - 1
+      - Uma
+      - 320
+    - - 6
+      - Vik
+      - 440
+    - - 9
+      - Kai
+      - 300
+    - - 10
+      - Gus
+      - 300
+    - - 11
+      - Uma
+      - 370
+    - - 12
+      - Pia
+      - 430
+    - - 14
+      - Lena
+      - 320
+    - - 16
+      - Tess
+      - 330
+    - - 18
+      - Quin
+      - 440
+  - input:
+      Customers:
+      - - 1
+        - Yara
+        - Berlin
+        - null
+      - - 2
+        - Uma
+        - Dublin
+        - null
+      - - 3
+        - Gus
+        - Berlin
+        - gus@mail.test
+      - - 4
+        - Eli
+        - Austin
+        - eli@mail.test
+      - - 5
+        - Omar
+        - Austin
+        - omar@mail.test
+      - - 6
+        - Fay
+        - Austin
+        - fay@mail.test
+      - - 7
+        - Cleo
+        - Berlin
+        - null
+      - - 8
+        - Ben
+        - Berlin
+        - null
+      Orders:
+      - - 1
+        - 1
+        - '2024-04-11'
+        - 490
+      - - 2
+        - 3
+        - '2024-03-16'
+        - 70
+      - - 3
+        - 6
+        - '2024-05-22'
+        - 500
+      - - 4
+        - 3
+        - '2024-04-01'
+        - 320
+      - - 5
+        - 7
+        - '2024-02-21'
+        - 170
+      - - 6
+        - 5
+        - '2024-04-28'
+        - 260
+      - - 7
+        - 1
+        - '2024-03-21'
+        - 190
+      - - 8
+        - 2
+        - '2024-02-28'
+        - 20
+      - - 9
+        - 3
+        - '2024-03-18'
+        - 250
+    expected:
+    - - 1
+      - Yara
+      - 490
+    - - 3
+      - Fay
+      - 500
+    - - 4
+      - Gus
+      - 320
+  - input:
+      Customers:
+      - - 1
+        - Ivo
+        - Berlin
+        - null
+      - - 2
+        - Sami
+        - Cairo
+        - sami@mail.test
+      - - 3
+        - Quin
+        - Lima
+        - quin@mail.test
+      - - 4
+        - Milo
+        - Austin
+        - null
+      - - 5
+        - Uma
+        - Berlin
+        - null
+      - - 6
+        - Eli
+        - Berlin
+        - eli@mail.test
+      - - 7
+        - Vik
+        - Berlin
+        - vik@mail.test
+      - - 8
+        - Cleo
+        - Cairo
+        - cleo@mail.test
+      - - 9
+        - Fay
+        - Berlin
+        - fay@mail.test
+      - - 10
+        - Dev
+        - Berlin
+        - dev@mail.test
+      - - 11
+        - Jun
+        - Austin
+        - jun@mail.test
+      - - 12
+        - Wren
+        - Austin
+        - wren@mail.test
+      Orders:
+      - - 1
+        - 1
+        - '2024-02-01'
+        - 130
+      - - 2
+        - 5
+        - '2024-04-15'
+        - 400
+      - - 3
+        - 8
+        - '2024-04-06'
+        - 340
+      - - 4
+        - 10
+        - '2024-05-13'
+        - 300
+      - - 5
+        - 12
+        - '2024-05-26'
+        - 370
+      - - 6
+        - 10
+        - '2024-04-14'
+        - 330
+      - - 7
+        - 8
+        - '2024-01-19'
+        - 290
+      - - 8
+        - 7
+        - '2024-01-30'
+        - 400
+      - - 9
+        - 10
+        - '2024-04-29'
+        - 160
+      - - 10
+        - 12
+        - '2024-02-05'
+        - 130
+      - - 11
+        - 1
+        - '2024-06-27'
+        - 490
+      - - 12
+        - 7
+        - '2024-04-12'
+        - 390
+      - - 13
+        - 12
+        - '2024-05-07'
+        - 360
+      - - 14
+        - 1
+        - '2024-05-14'
+        - 260
+      - - 15
+        - 5
+        - '2024-01-05'
+        - 100
+      - - 16
+        - 3
+        - '2024-02-11'
+        - 170
+      - - 17
+        - 12
+        - '2024-06-14'
+        - 360
+      - - 18
+        - 3
+        - '2024-03-29'
+        - 300
+      - - 19
+        - 6
+        - '2024-05-23'
+        - 160
+    expected:
+    - - 2
+      - Uma
+      - 400
+    - - 3
+      - Cleo
+      - 340
+    - - 4
+      - Dev
+      - 300
+    - - 5
+      - Wren
+      - 370
+    - - 6
+      - Dev
+      - 330
+    - - 8
+      - Vik
+      - 400
+    - - 11
+      - Ivo
+      - 490
+    - - 12
+      - Vik
+      - 390
+    - - 13
+      - Wren
+      - 360
+    - - 17
+      - Wren
+      - 360
+    - - 18
+      - Quin
+      - 300
+  - input:
+      Customers:
+      - - 1
+        - Quin
+        - Austin
+        - null
+      - - 2
+        - Lena
+        - Berlin
+        - lena@mail.test
+      - - 3
+        - Fay
+        - Austin
+        - null
+      - - 4
+        - Tess
+        - Dublin
+        - tess@mail.test
+      - - 5
+        - Rosa
+        - Berlin
+        - rosa@mail.test
+      - - 6
+        - Jun
+        - Dublin
+        - jun@mail.test
+      Orders:
+      - - 1
+        - 6
+        - '2024-04-02'
+        - 150
+      - - 2
+        - 1
+        - '2024-06-18'
+        - 20
+      - - 3
+        - 6
+        - '2024-06-13'
+        - 20
+      - - 4
+        - 3
+        - '2024-03-19'
+        - 420
+      - - 5
+        - 2
+        - '2024-06-11'
+        - 230
+      - - 6
+        - 2
+        - '2024-06-15'
+        - 50
+    expected:
+    - - 4
+      - Fay
+      - 420
+  - input:
+      Customers:
+      - - 1
+        - Ava
+        - Cairo
+        - ava@mail.test
+      - - 2
+        - Ivo
+        - Austin
+        - ivo@mail.test
+      - - 3
+        - Rosa
+        - Berlin
+        - rosa@mail.test
+      - - 4
+        - Quin
+        - Berlin
+        - quin@mail.test
+      - - 5
+        - Eli
+        - Dublin
+        - eli@mail.test
+      - - 6
+        - Cleo
+        - Austin
+        - null
+      - - 7
+        - Lena
+        - Dublin
+        - lena@mail.test
+      - - 8
+        - Kai
+        - Austin
+        - kai@mail.test
+      - - 9
+        - Jun
+        - Austin
+        - jun@mail.test
+      - - 10
+        - Hana
+        - Cairo
+        - hana@mail.test
+      - - 11
+        - Omar
+        - Berlin
+        - omar@mail.test
+      - - 12
+        - Vik
+        - Austin
+        - vik@mail.test
+      Orders:
+      - - 1
+        - 12
+        - '2024-05-20'
+        - 140
+      - - 2
+        - 12
+        - '2024-01-01'
+        - 300
+      - - 3
+        - 10
+        - '2024-01-20'
+        - 490
+      - - 4
+        - 1
+        - '2024-05-17'
+        - 440
+      - - 5
+        - 4
+        - '2024-01-27'
+        - 220
+      - - 6
+        - 10
+        - '2024-01-29'
+        - 300
+      - - 7
+        - 3
+        - '2024-01-04'
+        - 80
+      - - 8
+        - 3
+        - '2024-02-25'
+        - 260
+      - - 9
+        - 11
+        - '2024-04-02'
+        - 500
+      - - 10
+        - 10
+        - '2024-01-15'
+        - 490
+      - - 11
+        - 3
+        - '2024-01-27'
+        - 370
+      - - 12
+        - 9
+        - '2024-01-07'
+        - 470
+      - - 13
+        - 10
+        - '2024-01-26'
+        - 430
+      - - 14
+        - 3
+        - '2024-04-21'
+        - 440
+      - - 15
+        - 1
+        - '2024-04-26'
+        - 430
+    expected:
+    - - 2
+      - Vik
+      - 300
+    - - 3
+      - Hana
+      - 490
+    - - 4
+      - Ava
+      - 440
+    - - 6
+      - Hana
+      - 300
+    - - 9
+      - Omar
+      - 500
+    - - 10
+      - Hana
+      - 490
+    - - 11
+      - Rosa
+      - 370
+    - - 12
+      - Jun
+      - 470
+    - - 13
+      - Hana
+      - 430
+    - - 14
+      - Rosa
+      - 440
+    - - 15
+      - Ava
+      - 430
+  - input:
+      Customers:
+      - - 1
+        - Kai
+        - Cairo
+        - kai@mail.test
+      - - 2
+        - Vik
+        - Berlin
+        - null
+      - - 3
+        - Tess
+        - Austin
+        - tess@mail.test
+      - - 4
+        - Wren
+        - Dublin
+        - null
+      - - 5
+        - Hana
+        - Austin
+        - null
+      Orders:
+      - - 1
+        - 4
+        - '2024-05-03'
+        - 20
+      - - 2
+        - 5
+        - '2024-03-23'
+        - 340
+      - - 3
+        - 3
+        - '2024-01-22'
+        - 320
+      - - 4
+        - 4
+        - '2024-03-10'
+        - 340
+      - - 5
+        - 5
+        - '2024-05-07'
+        - 380
+      - - 6
+        - 1
+        - '2024-02-29'
+        - 390
+      - - 7
+        - 5
+        - '2024-01-03'
+        - 490
+      - - 8
+        - 1
+        - '2024-03-29'
+        - 360
+      - - 9
+        - 3
+        - '2024-01-20'
+        - 390
+      - - 10
+        - 5
+        - '2024-05-03'
+        - 320
+    expected:
+    - - 2
+      - Hana
+      - 340
+    - - 3
+      - Tess
+      - 320
+    - - 4
+      - Wren
+      - 340
+    - - 5
+      - Hana
+      - 380
+    - - 6
+      - Kai
+      - 390
+    - - 7
+      - Hana
+      - 490
+    - - 8
+      - Kai
+      - 360
+    - - 9
+      - Tess
+      - 390
+    - - 10
+      - Hana
+      - 320
+  - input:
+      Customers:
+      - - 1
+        - Ben
+        - Dublin
+        - ben@mail.test
+      - - 2
+        - Ava
+        - Berlin
+        - ava@mail.test
+      - - 3
+        - Nia
+        - Berlin
+        - nia@mail.test
+      - - 4
+        - Jun
+        - Austin
+        - jun@mail.test
+      - - 5
+        - Cleo
+        - Austin
+        - cleo@mail.test
+      - - 6
+        - Yara
+        - Austin
+        - yara@mail.test
+      Orders:
+      - - 1
+        - 6
+        - '2024-03-19'
+        - 150
+      - - 2
+        - 5
+        - '2024-02-09'
+        - 360
+      - - 3
+        - 4
+        - '2024-01-06'
+        - 470
+      - - 4
+        - 2
+        - '2024-03-24'
+        - 330
+      - - 5
+        - 4
+        - '2024-01-01'
+        - 250
+      - - 6
+        - 6
+        - '2024-05-22'
+        - 410
+      - - 7
+        - 2
+        - '2024-02-13'
+        - 220
+      - - 8
+        - 2
+        - '2024-05-01'
+        - 310
+      - - 9
+        - 4
+        - '2024-05-25'
+        - 410
+      - - 10
+        - 1
+        - '2024-05-28'
+        - 430
+      - - 11
+        - 1
+        - '2024-05-30'
+        - 380
+    expected:
+    - - 2
+      - Cleo
+      - 360
+    - - 3
+      - Jun
+      - 470
+    - - 4
+      - Ava
+      - 330
+    - - 6
+      - Yara
+      - 410
+    - - 8
+      - Ava
+      - 310
+    - - 9
+      - Jun
+      - 410
+    - - 10
+      - Ben
+      - 430
+    - - 11
+      - Ben
+      - 380
+  - input:
+      Customers:
+      - - 1
+        - Omar
+        - Cairo
+        - omar@mail.test
+      - - 2
+        - Quin
+        - Austin
+        - quin@mail.test
+      - - 3
+        - Kai
+        - Cairo
+        - kai@mail.test
+      - - 4
+        - Ivo
+        - Lima
+        - ivo@mail.test
+      - - 5
+        - Vik
+        - Cairo
+        - null
+      - - 6
+        - Sami
+        - Berlin
+        - sami@mail.test
+      - - 7
+        - Hana
+        - Berlin
+        - null
+      - - 8
+        - Eli
+        - Berlin
+        - null
+      - - 9
+        - Rosa
+        - Berlin
+        - rosa@mail.test
+      Orders:
+      - - 1
+        - 8
+        - '2024-05-15'
+        - 390
+      - - 2
+        - 3
+        - '2024-04-06'
+        - 320
+      - - 3
+        - 2
+        - '2024-01-07'
+        - 160
+      - - 4
+        - 6
+        - '2024-05-31'
+        - 290
+      - - 5
+        - 1
+        - '2024-01-22'
+        - 80
+      - - 6
+        - 2
+        - '2024-02-23'
+        - 370
+      - - 7
+        - 4
+        - '2024-04-28'
+        - 430
+      - - 8
+        - 3
+        - '2024-03-01'
+        - 290
+      - - 9
+        - 4
+        - '2024-04-30'
+        - 110
+      - - 10
+        - 8
+        - '2024-05-12'
+        - 270
+    expected:
+    - - 1
+      - Eli
+      - 390
+    - - 2
+      - Kai
+      - 320
+    - - 6
+      - Quin
+      - 370
+    - - 7
+      - Ivo
+      - 430
+  - input:
+      Customers:
+      - - 1
+        - Vik
+        - Austin
+        - null
+      - - 2
+        - Jun
+        - Berlin
+        - null
+      - - 3
+        - Uma
+        - Austin
+        - null
+      - - 4
+        - Dev
+        - Austin
+        - dev@mail.test
+      - - 5
+        - Fay
+        - Cairo
+        - null
+      Orders:
+      - - 1
+        - 5
+        - '2024-05-10'
+        - 280
+      - - 2
+        - 3
+        - '2024-03-23'
+        - 70
+      - - 3
+        - 3
+        - '2024-02-10'
+        - 450
+      - - 4
+        - 3
+        - '2024-05-31'
+        - 140
+      - - 5
+        - 1
+        - '2024-02-13'
+        - 110
+      - - 6
+        - 3
+        - '2024-05-19'
+        - 300
+      - - 7
+        - 5
+        - '2024-02-08'
+        - 280
+      - - 8
+        - 5
+        - '2024-03-08'
+        - 370
+    expected:
+    - - 3
+      - Uma
+      - 450
+    - - 6
+      - Uma
+      - 300
+    - - 8
+      - Fay
+      - 370

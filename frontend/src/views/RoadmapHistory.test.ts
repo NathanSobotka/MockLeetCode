@@ -89,7 +89,7 @@ describe('RoadmapView', () => {
     const { w } = await mountPage(RoadmapView, '/roadmap?c=graphs')
     await flushPromises()
     expect(w.find('.detail h2').text()).toBe('GRAPHS')
-    expect(w.find('.detail').text()).toContain('Practise the prerequisites first')
+    expect(w.find('.detail').text()).toContain('Practice the prerequisites first')
   })
 })
 

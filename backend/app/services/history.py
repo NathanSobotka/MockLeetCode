@@ -19,8 +19,8 @@ TIERS = ("foundation", "core", "advanced")
 # ------------------------------------------------------------------ roadmap
 
 
-TRACKS = ("algorithms", "debugging", "refactoring", "patterns")
-MODE_TRACK = {"solve": "algorithms", "debug": "debugging", "refactor": "refactoring", "pattern": "patterns"}
+TRACKS = ("algorithms", "debugging", "refactoring", "patterns", "databases")
+MODE_TRACK = {"solve": "algorithms", "debug": "debugging", "refactor": "refactoring", "pattern": "patterns", "sql": "databases"}
 
 
 def roadmap(db: Session, track: str = "algorithms") -> dict:
@@ -29,6 +29,7 @@ def roadmap(db: Session, track: str = "algorithms") -> dict:
     `tracks` summarises every track (for the Roadmap's track switcher)."""
     rows = {c.slug: c for c in db.scalars(select(m.Concept))}
     overview = learning.concept_overview(db)
+    owned = _primary_counts(db)
     groups: dict[str, list[dict]] = {t: [] for t in TIERS}
     per_track: dict[str, dict] = {t: {"track": t, "solved": 0, "total": 0, "concepts": 0} for t in TRACKS}
     for c in overview:
@@ -36,8 +37,13 @@ def roadmap(db: Session, track: str = "algorithms") -> dict:
         t = row.track if row else "algorithms"
         per_track.setdefault(t, {"track": t, "solved": 0, "total": 0, "concepts": 0})["concepts"] += 1
         if t == track:
+            # Roadmap counts are a strict breakdown: each problem is counted ONCE, under its main
+            # (primary) concept, and only in its own track. So concepts add up to their tier and
+            # tiers add up to the track. `tagged_count` keeps the looser "tagged with it" number.
+            total, solved = owned.get((c["slug"], t), (0, 0))
             groups.setdefault(c["tier"], []).append(
-                c | {"description": row.description if row else "", "has_lesson": bool(row and row.lesson_md)})
+                c | {"description": row.description if row else "", "has_lesson": bool(row and row.lesson_md),
+                     "tagged_count": c["problem_count"], "problem_count": total, "solved_count": solved})
     # Track totals count each problem ONCE (by its practice mode). Summing per-concept counts
     # would count a problem tagged with two concepts twice.
     solved_states = ("solved", "mastered")
@@ -64,6 +70,27 @@ def roadmap(db: Session, track: str = "algorithms") -> dict:
                 "concepts": items,
             })
     return {"track": track, "tiers": tiers, "tracks": [v for v in per_track.values() if v["concepts"]]}
+
+
+def _primary_counts(db: Session) -> dict[tuple[str, str], tuple[int, int]]:
+    """(concept slug, track) -> (active problems whose PRIMARY concept it is, how many are solved),
+    counting only problems that belong to that track (a debug problem never counts for Arrays)."""
+    solved_states = ("solved", "mastered")
+    rows = db.execute(
+        select(m.Concept.slug, m.Problem.mode, func.count(m.Problem.id),
+               func.count(m.ProblemProgress.problem_id).filter(m.ProblemProgress.status.in_(solved_states)))
+        .join(m.ProblemConcept, (m.ProblemConcept.concept_id == m.Concept.id) & m.ProblemConcept.is_primary.is_(True))
+        .join(m.Problem, m.Problem.id == m.ProblemConcept.problem_id)
+        .outerjoin(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
+        .where(m.Problem.is_active.is_(True))
+        .group_by(m.Concept.slug, m.Problem.mode)
+    ).all()
+    out: dict[tuple[str, str], tuple[int, int]] = {}
+    for slug, mode, total, solved in rows:
+        key = (slug, MODE_TRACK.get(mode, "algorithms"))
+        t, s = out.get(key, (0, 0))
+        out[key] = (t + total, s + solved)
+    return out
 
 
 # ------------------------------------------------------------------ history list
@@ -194,7 +221,7 @@ def trends(db: Session, concept_limit: int = 8) -> dict:
     for p in points:
         p["at"] = p["at"].isoformat()
 
-    # Concept score history: the most-practised concepts, so the chart stays readable.
+    # Concept score history: the most-practiced concepts, so the chart stays readable.
     counts = db.execute(
         select(m.ConceptScoreHistory.concept_id, func.count()).group_by(m.ConceptScoreHistory.concept_id)
         .order_by(func.count().desc()).limit(concept_limit)

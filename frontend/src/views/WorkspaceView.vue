@@ -56,7 +56,8 @@ const { data: problem, isLoading, isError, error } = useQuery({
   queryFn: () => api.problem(props.slug),
 })
 
-const language = ref('python')
+// Databases problems are written in SQL; the server says which language each problem uses.
+const language = computed(() => problem.value?.language ?? (problem.value?.kind === 'sql' ? 'sql' : 'python'))
 const code = ref('')
 const starred = ref(false)
 const useCustom = ref(false)

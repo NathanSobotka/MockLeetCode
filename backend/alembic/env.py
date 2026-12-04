@@ -38,7 +38,21 @@ def run_migrations_online() -> None:
     engine = make_engine(_url())
     try:
         with engine.connect() as conn:
+            sqlite = conn.dialect.name == "sqlite"
+            if sqlite:
+                # Batch mode rebuilds a table to ALTER it on SQLite: copy, DROP the old table,
+                # rename. With foreign_keys=ON that DROP is a DELETE that CASCADES into every child
+                # table (tests, hints, progress, sessions...). Turn the checks off for the
+                # migration (the pragma only works outside a transaction), then verify after.
+                conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+                conn.commit()
             _run(conn)
+            if sqlite:
+                broken = conn.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+                conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+                conn.commit()
+                if broken:
+                    raise RuntimeError(f"migration left {len(broken)} broken foreign keys, e.g. {broken[:3]}")
     finally:
         engine.dispose()
 

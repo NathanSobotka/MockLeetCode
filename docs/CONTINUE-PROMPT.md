@@ -2,7 +2,13 @@
 
 > Updated by Claude after every finished batch. Status line below is the source of truth.
 
-**Status:** ALL PHASES (1-11) COMPLETE + optional timer DONE (2026-12-04). 592 problems: 505 algorithms, 30 debug
+**Latest fixes (2026-12-04):** migration 7b1d2c9e4f05 had cascade-deleted child rows of problems (FK ON during batch rebuild); user DB restored from data/app.db.bak-2026-12-04-databases, env.py now disables FKs during migrations (+ regression test); damaged copy kept as data/app.db.damaged-2026-12-04. Roadmap counts = each problem once under its primary concept within its track (history._primary_counts; tagged_count kept). 'practise' -> 'practice' everywhere.
+**Status (2026-12-04):** Databases track DONE: 30 SQL problems (4001-4030, 10/12/8), kind+mode "sql",
+6 concepts sql-* (orders 401-406) with lessons, harness run_sql (read-only authorizer), LanguageSpec "sql", migration
+7b1d2c9e4f05 (ck_problems_kind adds sql; user DB migrated + synced, backup data/app.db.bak-2026-12-04-databases).
+Also: Problems list + concept list scroll inside their cards; LLD added to the main nav. 622 problems total.
+Docker runner image must be rebuilt (harness changed) once Docker is installed.
+**Earlier status:** ALL PHASES (1-11) COMPLETE + optional timer DONE (2026-12-04). 592 problems: 505 algorithms, 30 debug
 (1001-1030), 30 refactor (2001-2030), 27 design patterns (3001-3027, all 23 GoF + DI/Repository/Null Object/
 Specification); 28 concepts in 4 tracks with 18 lessons (content/lessons/). User DB migrated to 3920e333ea25 and
 synced. NEXT: nothing planned; ask the user. Content generator scripts were scratch-only (not in the repo): to add

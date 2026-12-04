@@ -89,9 +89,9 @@ describe('LldWorkspaceView', () => {
     expect(w.find('textarea.text').exists()).toBe(false) // finished: no composer
     expect(btn(w, 'Give up')).toBeUndefined()
 
-    // Practise again opens a fresh session
+    // Practice again opens a fresh session
     const reopen = vi.spyOn(api, 'lldOpen').mockResolvedValue(sess({ id: 6 }))
-    await btn(w, 'Practise again')!.trigger('click')
+    await btn(w, 'Practice again')!.trigger('click')
     await flushPromises()
     expect(reopen).toHaveBeenCalledWith('parking-lot')
     expect(w.find('textarea.text').exists()).toBe(true)
