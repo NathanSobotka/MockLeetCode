@@ -1,0 +1,99 @@
+slug: ticket-label
+title: 'Debug: Ticket Label'
+difficulty: easy
+mode: debug
+concepts:
+- debug-conditions
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  A cinema labels ticket numbers: multiples of both 3 and 5 are `"VIP"`, other multiples
+    of 3 are `"Gold"`, other multiples of 5 are `"Silver"`, everything else is `"Standard"`.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    n: 15
+  output: VIP
+- input: &id002
+    n: 9
+  output: Gold
+constraints:
+- 0 <= n <= 1000000
+signature:
+  function: label
+  params:
+  - name: n
+    type: int
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def label(self, n: int) -> str:
+            if n % 3 == 0:
+                return "Gold"
+            elif n % 5 == 0:
+                return "Silver"
+            elif n % 15 == 0:
+                return "VIP"
+            return "Standard"
+reference_solution:
+  python: |
+    class Solution:
+        def label(self, n: int) -> str:
+            if n % 15 == 0:
+                return "VIP"
+            elif n % 3 == 0:
+                return "Gold"
+            elif n % 5 == 0:
+                return "Silver"
+            return "Standard"
+bug:
+  lines:
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  summary: The general multiple-of-3 check comes first, so multiples of 15 return Gold and the VIP branch can never
+    run.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: Which numbers get the wrong label? What do they have in common?
+  2: Every failing number is a multiple of 15. Trace `label(15)` branch by branch.
+  3: 'Lines 3-8: the most specific test has to come before the general ones.'
+  4: Move the `n % 15 == 0` check to the top.
+tests:
+  visible:
+  - input: *id001
+    expected: VIP
+  - input: *id002
+    expected: Gold
+  hidden:
+  - input:
+      n: 1
+    expected: Standard
+  - input:
+      n: 3
+    expected: Gold
+  - input:
+      n: 5
+    expected: Silver
+  - input:
+      n: 30
+    expected: VIP
+  - input:
+      n: 45
+    expected: VIP
+  - input:
+      n: 10
+    expected: Silver
+  - input:
+      n: 7
+    expected: Standard
+  - input:
+      n: 0
+    expected: VIP

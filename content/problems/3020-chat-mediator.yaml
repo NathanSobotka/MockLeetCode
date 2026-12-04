@@ -1,0 +1,349 @@
+slug: chat-mediator
+title: 'Pattern: Chat Room (Mediator)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-advanced
+pattern: mediator
+description: |
+  Members of a chat room never talk to each other directly: everything goes through the room. This is
+  the **Mediator** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `ChatRoom()` | |
+  | `join(name)` | True, or False if already a member |
+  | `leave(name)` | True if they were a member |
+  | `send(sender, text)` | deliveries to every OTHER member, in join order: `"<member> <- <sender>: <text>"` (`[]` if the sender isn't a member) |
+  | `direct(sender, to, text)` | one delivery in a list, or `[]` if either isn't a member |
+  | `members()` | member names in join order |
+
+  **Design goal:** member objects with a `receive(sender, text)` method; only the room keeps the member list,
+  and the room delivers by calling `receive`.
+examples:
+- input: &id001
+    operations:
+    - ChatRoom
+    - join
+    - join
+    - join
+    - send
+    - direct
+    arguments:
+    - []
+    - - ann
+    - - bob
+    - - cy
+    - - bob
+      - hi all
+    - - ann
+      - cy
+      - psst
+  output: &id002
+  - null
+  - true
+  - true
+  - true
+  - - 'ann <- bob: hi all'
+    - 'cy <- bob: hi all'
+  - - 'cy <- ann: psst'
+constraints: []
+signature:
+  class_name: ChatRoom
+  returns: list
+starter_code:
+  python: |
+    class ChatRoom:
+        """Mediator: member objects with receive(sender, text). Members don't know each other;
+        the room keeps the list and delivers messages by calling receive()."""
+
+        def join(self, name: str) -> bool:
+            raise NotImplementedError
+
+        def leave(self, name: str) -> bool:
+            raise NotImplementedError
+
+        def send(self, sender: str, text: str) -> list:
+            raise NotImplementedError
+
+        def direct(self, sender: str, to: str, text: str) -> list:
+            raise NotImplementedError
+
+        def members(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Member:
+        def __init__(self, name):
+            self.name = name
+            self.inbox = []
+
+        def receive(self, sender, text):
+            delivery = f"{self.name} <- {sender}: {text}"
+            self.inbox.append(delivery)
+            return delivery
+
+
+    class ChatRoom:
+        def __init__(self):
+            self._members = {}          # name -> Member, in join order
+
+        def join(self, name: str) -> bool:
+            if name in self._members:
+                return False
+            self._members[name] = Member(name)
+            return True
+
+        def leave(self, name: str) -> bool:
+            return self._members.pop(name, None) is not None
+
+        def send(self, sender: str, text: str) -> list:
+            if sender not in self._members:
+                return []
+            return [member.receive(sender, text) for name, member in self._members.items() if name != sender]
+
+        def direct(self, sender: str, to: str, text: str) -> list:
+            if sender not in self._members or to not in self._members:
+                return []
+            return [self._members[to].receive(sender, text)]
+
+        def members(self) -> list:
+            return list(self._members)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      receivers = implementers(tree, "receive", exclude=("ChatRoom",))
+      if not receivers:
+          issues.append("Expected a member class with a receive(sender, text) method.")
+      _, ms = entry(tree, "ChatRoom")
+      if "send" in ms and not calls_attr(ms["send"], "receive"):
+          issues.append("ChatRoom.send should deliver by calling each member's receive().")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: 'Who should know the list of members: every member, or one central object?'
+  2: A Member class with a name and receive(sender, text) that returns the delivery string.
+  3: The room keeps members in a dict (it remembers join order) and loops over them in send().
+  4: direct() checks both names exist, then calls receive on just the target.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - ChatRoom
+      - send
+      - members
+      arguments:
+      - []
+      - - ghost
+        - boo
+      - []
+    expected:
+    - null
+    - []
+    - []
+  hidden:
+  - input:
+      operations:
+      - ChatRoom
+      - join
+      - join
+      - members
+      arguments:
+      - []
+      - - a
+      - - a
+      - []
+    expected:
+    - null
+    - true
+    - false
+    - - a
+  - input:
+      operations:
+      - ChatRoom
+      - join
+      - send
+      arguments:
+      - []
+      - - a
+      - - a
+        - alone
+    expected:
+    - null
+    - true
+    - []
+  - input:
+      operations:
+      - ChatRoom
+      - join
+      - join
+      - leave
+      - send
+      - leave
+      arguments:
+      - []
+      - - a
+      - - b
+      - - a
+      - - b
+        - x
+      - - a
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - []
+    - false
+  - input:
+      operations:
+      - ChatRoom
+      - join
+      - direct
+      arguments:
+      - []
+      - - a
+      - - a
+        - b
+        - x
+    expected:
+    - null
+    - true
+    - []
+  - input:
+      operations:
+      - ChatRoom
+      - join
+      - join
+      - join
+      - send
+      - members
+      arguments:
+      - []
+      - - z
+      - - y
+      - - x
+      - - y
+        - order
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - - 'z <- y: order'
+      - 'x <- y: order'
+    - - z
+      - y
+      - x
+  - input:
+      operations:
+      - ChatRoom
+      - join
+      - join
+      - direct
+      arguments:
+      - []
+      - - a
+      - - b
+      - - a
+        - a
+        - self
+    expected:
+    - null
+    - true
+    - true
+    - - 'a <- a: self'
+  - input:
+      operations:
+      - ChatRoom
+      - leave
+      - join
+      - members
+      arguments:
+      - []
+      - - nobody
+      - - n
+      - []
+    expected:
+    - null
+    - false
+    - true
+    - - n
+  - input:
+      operations:
+      - ChatRoom
+      - join
+      - join
+      - join
+      - leave
+      - join
+      - send
+      - members
+      arguments:
+      - []
+      - - a
+      - - b
+      - - c
+      - - b
+      - - b
+      - - a
+        - again
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - true
+    - true
+    - - 'c <- a: again'
+      - 'b <- a: again'
+    - - a
+      - c
+      - b

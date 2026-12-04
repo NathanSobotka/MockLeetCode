@@ -1,0 +1,104 @@
+slug: contains-duplicate-ii
+title: Contains Duplicate II
+difficulty: easy
+source: classic
+leetcode: {number: 219, url: "https://leetcode.com/problems/contains-duplicate-ii/"}
+lists: []
+concepts: [sliding-window, hash-maps]
+description: |
+  Return `true` if `nums` contains two **equal** values at positions `i` and
+  `j` (with `i != j`) that are **at most `k` apart**, meaning `|i − j| <= k`.
+examples:
+  - input: {nums: [7, 4, 9, 4], k: 2}
+    output: true
+    explanation: "The two 4s are at positions 1 and 3, which are 2 apart."
+  - input: {nums: [7, 4, 9, 7], k: 2}
+    output: false
+    explanation: "The two 7s are 3 apart."
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "-10^9 <= nums[i] <= 10^9"
+  - "0 <= k <= 100000"
+signature:
+  function: contains_nearby_duplicate
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def contains_nearby_duplicate(self, nums: List[int], k: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def contains_nearby_duplicate(self, nums: List[int], k: int) -> bool:
+            window = set()  # the last k values
+            for i, x in enumerate(nums):
+                if x in window:
+                    return True
+                window.add(x)
+                if len(window) > k:
+                    window.remove(nums[i - k])
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def contains_nearby_duplicate(self, nums, k):
+            for i in range(len(nums)):
+                for j in range(i + 1, min(len(nums), i + k + 1)):
+                    if nums[i] == nums[j]:
+                        return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      if size == "max":
+          return {"nums": rng.sample(range(-10**9, 10**9), n), "k": n}  # no duplicates, huge k
+      span = 4 if size == "small" else n
+      return {"nums": [rng.randint(-span, span) for _ in range(n)], "k": rng.randint(0, min(n + 2, 100000))}
+complexity: {time: "O(n)", space: "O(min(n, k))"}
+hints:
+  1: |
+    For position `i`, only the previous `k` values matter. What structure
+    holds "the last k values" and answers "is x among them?" fast?
+  2: |
+    A **sliding window** stored in a **hash set**: before adding `nums[i]`,
+    check whether it's already in the set. Once the set holds more than `k`
+    values, remove the one that just fell out (`nums[i − k]`).
+  3: |
+    [7, 4, 9, 4], k = 2: {7} → {7, 4} → {7, 4, 9} → too big, drop 7 → {4, 9}.
+    Next 4 is in the set → true.
+  4: |
+    ```
+    window = empty set
+    for i, x in nums:
+        if x in window: return true
+        add x
+        if size(window) > k: remove nums[i - k]
+    return false
+    ```
+tests:
+  visible:
+    - input: {nums: [7, 4, 9, 4], k: 2}
+      expected: true
+    - input: {nums: [7, 4, 9, 7], k: 2}
+      expected: false
+  hidden:
+    - input: {nums: [5], k: 0}
+      expected: false
+    - input: {nums: [5, 5], k: 0}
+      expected: false
+    - input: {nums: [5, 5], k: 1}
+      expected: true
+    - input: {nums: [6, 0, 8, 6], k: 3}
+      expected: true
+    - input: {nums: [4, 5, 6, 4, 5, 6], k: 2}
+      expected: false
+    - input: {nums: [-1, -1], k: 100000}
+      expected: true
+    - input: {nums: [8, 1, 2, 8, 3, 8], k: 2}
+      expected: true
+    - input: {nums: [0, 1, 2, 3, 4], k: 4}
+      expected: false

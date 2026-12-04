@@ -1,0 +1,106 @@
+slug: best-time-to-buy-and-sell-stock-iv
+title: Best Time to Buy and Sell Stock IV
+difficulty: hard
+source: classic
+leetcode: {number: 188, url: "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Like the two-transaction version, but now you may complete **at most `k`**
+  transactions (buy, then sell later; at most one share held at a time).
+  Return the largest total profit.
+examples:
+  - input: {k: 2, prices: [4, 1, 6, 2, 8, 3]}
+    output: 11
+    explanation: "1 → 6 and 2 → 8."
+  - input: {k: 1, prices: [5, 3, 8, 2, 6]}
+    output: 5
+constraints:
+  - "1 <= k <= 100; 1 <= len(prices) <= 1000; 0 <= prices[i] <= 1000"
+signature:
+  function: max_profit
+  params:
+    - {name: k, type: int}
+    - {name: prices, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_profit(self, k: int, prices: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_profit(self, k: int, prices: List[int]) -> int:
+            n = len(prices)
+            if 2 * k >= n:                  # enough trades to take every rising step
+                return sum(max(0, prices[i] - prices[i - 1]) for i in range(1, n))
+            buy = [float("-inf")] * (k + 1)    # buy[t]: holding a share during trade t
+            sell = [0] * (k + 1)               # sell[t]: finished t trades
+            for p in prices:
+                for t in range(1, k + 1):
+                    buy[t] = max(buy[t], sell[t - 1] - p)
+                    sell[t] = max(sell[t], buy[t] + p)
+            return sell[k]
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def max_profit(self, k, prices):
+            n = len(prices)
+            @lru_cache(maxsize=None)
+            def best(i, left, holding):       # day i, trades still allowed, holding a share?
+                if i == n or (left == 0 and not holding):
+                    return 0
+                skip = best(i + 1, left, holding)
+                if holding:
+                    return max(skip, prices[i] + best(i + 1, left - 1, False))
+                return max(skip, -prices[i] + best(i + 1, left, True))
+            return best(0, k, False)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 100), "max": 1000}[size]
+      k = {"small": rng.randint(1, 3), "large": rng.randint(1, 20), "max": 100}[size]
+      return {"k": k, "prices": [rng.randint(0, 1000) for _ in range(n)]}
+complexity: {time: "O(n · k)", space: "O(k)"}
+hints:
+  1: |
+    Generalise the two-transaction state machine: what states do you need for
+    up to k trades?
+  2: |
+    `buy[t]` (holding during trade t) and `sell[t]` (finished t trades) for t = 1..k.
+    Each day: `buy[t] = max(buy[t], sell[t−1] − p)`, `sell[t] = max(sell[t], buy[t] + p)`.
+  3: |
+    Shortcut: if `2k ≥ n` the limit can't bind, so just add every positive
+    day-to-day rise. In example 2 (k = 1) the best single trade is 3 → 8.
+  4: |
+    ```
+    if 2k >= n: return sum of positive differences
+    buy = [-inf] * (k+1); sell = [0] * (k+1)
+    for p: for t in 1..k: update buy[t], sell[t]
+    return sell[k]
+    ```
+tests:
+  visible:
+    - input: {k: 2, prices: [4, 1, 6, 2, 8, 3]}
+      expected: 11
+    - input: {k: 1, prices: [5, 3, 8, 2, 6]}
+      expected: 5
+  hidden:
+    - input: {k: 1, prices: [7]}
+      expected: 0
+    - input: {k: 3, prices: [5, 4, 3, 2]}
+      expected: 0
+    - input: {k: 1, prices: [1, 4, 2, 9, 3, 8]}
+      expected: 8
+    - input: {k: 2, prices: [1, 4, 2, 9, 3, 8]}
+      expected: 13
+    - input: {k: 3, prices: [1, 4, 2, 9, 3, 8]}
+      expected: 15
+    - input: {k: 100, prices: [3, 1, 4, 1, 5, 9, 2, 6]}
+      expected: 15
+    - input: {k: 2, prices: [0, 10, 0, 10, 0, 10]}
+      expected: 20
+    - input: {k: 4, prices: [6, 2, 9, 1, 7, 3, 10, 0, 5, 4, 8]}
+      expected: 28

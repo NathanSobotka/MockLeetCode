@@ -1,0 +1,131 @@
+slug: open-the-lock
+title: Open the Lock
+difficulty: medium
+source: classic
+leetcode: {number: 752, url: "https://leetcode.com/problems/open-the-lock/"}
+lists: [neetcode150]
+concepts: [graphs, queues, strings]
+description: |
+  A lock has 4 wheels, each showing a digit `0`–`9`. One move turns one wheel
+  by one step up or down (9 wraps to 0 and 0 to 9). It starts at `"0000"`.
+  If the lock ever shows a code in `deadends`, it jams. Return the fewest
+  moves to reach `target`, or `-1` if that's impossible.
+examples:
+  - input: {deadends: ["1000", "9000", "0100", "0900"], target: "1100"}
+    output: 4
+    explanation: "The first two wheels can't be turned first, so e.g. 0000 → 0010 → 1010 → 1110 → 1100."
+  - input: {deadends: ["0001", "0009", "0010", "0090", "0100", "0900", "1000", "9000"], target: "5555"}
+    output: -1
+    explanation: Every first move jams the lock.
+constraints:
+  - "1 <= len(deadends) <= 500; codes are 4 digits"
+  - "target is not in deadends"
+signature:
+  function: open_lock
+  params:
+    - {name: deadends, type: "list[str]"}
+    - {name: target, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def open_lock(self, deadends: List[str], target: str) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def open_lock(self, deadends: List[str], target: str) -> int:
+            blocked = set(deadends)
+            if "0000" in blocked:
+                return -1
+            seen = {"0000"}
+            queue = deque([("0000", 0)])
+            while queue:                       # BFS over the 10^4 codes
+                code, moves = queue.popleft()
+                if code == target:
+                    return moves
+                for i in range(4):
+                    d = int(code[i])
+                    for nd in ((d + 1) % 10, (d - 1) % 10):
+                        nxt = code[:i] + str(nd) + code[i + 1:]
+                        if nxt not in seen and nxt not in blocked:
+                            seen.add(nxt)
+                            queue.append((nxt, moves + 1))
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def open_lock(self, deadends, target):
+            # Bellman-Ford style relaxation over all 10^4 codes until nothing changes
+            INF = float("inf")
+            blocked = set(deadends)
+            dist = {f"{i:04d}": INF for i in range(10000)}
+            if "0000" in blocked:
+                return -1
+            dist["0000"] = 0
+            frontier = ["0000"]
+            while frontier:
+                nxt_frontier = []
+                for code in frontier:
+                    for i in range(4):
+                        for step in (1, 9):
+                            n = code[:i] + str((int(code[i]) + step) % 10) + code[i + 1:]
+                            if n not in blocked and dist[code] + 1 < dist[n]:
+                                dist[n] = dist[code] + 1
+                                nxt_frontier.append(n)
+                frontier = nxt_frontier
+            return -1 if dist[target] == INF else dist[target]
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 8), "large": rng.randint(1, 100), "max": 500}[size]
+      def code():
+          return "".join(str(rng.randint(0, 9)) for _ in range(4))
+      target = code()
+      dead = sorted({code() for _ in range(k)} - {target})
+      if size == "small" and rng.random() < 0.5:      # crowd the start
+          dead = sorted(set(dead) | {"0001", "0010", "0100", "1000", "9000"} - {target})
+      return {"deadends": dead or ["9999" if target != "9999" else "8888"], "target": target}
+complexity: {time: "O(10^4 · 4)", space: "O(10^4)"}
+hints:
+  1: |
+    There are only 10 000 codes. Treat each as a node, joined to the 8 codes
+    one move away. What finds the fewest moves in such a graph?
+  2: |
+    **BFS** from "0000", skipping dead ends (and returning −1 straight away if
+    "0000" itself is a dead end). The first time you dequeue the target, its
+    level is the answer.
+  3: |
+    In the example, 1000 and 0100 are blocked, so the first move must touch
+    the 3rd or 4th wheel; reaching 1100 then takes 4 moves (turn a third wheel
+    away and back).
+  4: |
+    ```
+    if "0000" in dead: return -1
+    BFS from "0000": for each wheel, ±1 (mod 10); skip seen and dead codes
+    return moves when target is popped, else -1
+    ```
+tests:
+  visible:
+    - input: {deadends: ["1000", "9000", "0100", "0900"], target: "1100"}
+      expected: 4
+    - input: {deadends: ["0001", "0009", "0010", "0090", "0100", "0900", "1000", "9000"], target: "5555"}
+      expected: -1
+  hidden:
+    - input: {deadends: ["1234"], target: "0000"}
+      expected: 0
+    - input: {deadends: ["0000"], target: "1111"}
+      expected: -1
+    - input: {deadends: ["5555"], target: "0001"}
+      expected: 1
+    - input: {deadends: ["5555"], target: "0009"}
+      expected: 1
+    - input: {deadends: ["4321"], target: "5555"}
+      expected: 20
+    - input: {deadends: ["0001", "0010", "0100"], target: "0011"}
+      expected: 4
+    - input: {deadends: ["1000", "0100", "0010", "0001"], target: "1001"}
+      expected: 4
+    - input: {deadends: ["8999", "9899", "9989", "9998", "1999", "9199", "9919", "9991"], target: "9999"}
+      expected: 4

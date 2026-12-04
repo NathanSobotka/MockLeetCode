@@ -1,0 +1,117 @@
+slug: island-perimeter
+title: Island Perimeter
+difficulty: easy
+source: classic
+leetcode: {number: 463, url: "https://leetcode.com/problems/island-perimeter/"}
+lists: []
+concepts: [graphs, arrays]
+description: |
+  `grid` contains exactly one island of `1` cells (connected horizontally or
+  vertically) surrounded by water `0`. Each cell is a 1 × 1 square. Return the
+  length of the island's boundary: every land-cell edge that touches water or
+  the edge of the grid.
+examples:
+  - input: {grid: [[0, 1, 1], [1, 1, 0], [0, 1, 0]]}
+    output: 12
+    explanation: "5 cells give 20 edges; 4 shared edges are each counted twice inside."
+  - input: {grid: [[0, 0], [0, 1]]}
+    output: 4
+constraints:
+  - "1 <= rows, cols <= 100; exactly one island"
+signature:
+  function: island_perimeter
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def island_perimeter(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def island_perimeter(self, grid: List[List[int]]) -> int:
+            cells = shared = 0
+            for r, row in enumerate(grid):
+                for c, v in enumerate(row):
+                    if v:
+                        cells += 1
+                        if r and grid[r - 1][c]:      # shared edge with the cell above
+                            shared += 1
+                        if c and row[c - 1]:          # shared edge with the cell to the left
+                            shared += 1
+            return 4 * cells - 2 * shared             # each shared edge removes 2 sides
+brute_force:
+  python: |
+    class Solution:
+        def island_perimeter(self, grid):
+            rows, cols = len(grid), len(grid[0])
+            total = 0
+            for r in range(rows):
+                for c in range(cols):
+                    if grid[r][c]:
+                        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                            if not (0 <= nr < rows and 0 <= nc < cols) or grid[nr][nc] == 0:
+                                total += 1
+            return total
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 4), "large": rng.randint(1, 30), "max": 100}[size]
+      cols = {"small": rng.randint(1, 4), "large": rng.randint(1, 30), "max": 100}[size]
+      grid = [[0] * cols for _ in range(rows)]
+      r, c = rng.randrange(rows), rng.randrange(cols)
+      grid[r][c] = 1
+      frontier = [(r, c)]
+      target = rng.randint(1, rows * cols)
+      count = 1
+      while count < target and frontier:           # grow one connected island
+          y, x = rng.choice(frontier)
+          ny, nx = rng.choice(((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)))
+          if 0 <= ny < rows and 0 <= nx < cols and not grid[ny][nx]:
+              grid[ny][nx] = 1; count += 1; frontier.append((ny, nx))
+          elif rng.random() < 0.05:
+              frontier.remove((y, x))
+      return {"grid": grid}
+complexity: {time: "O(rows · cols)", space: "O(1)"}
+hints:
+  1: |
+    Each land cell contributes 4 edges, minus the edges it shares with other
+    land cells. Do you even need a graph search?
+  2: |
+    No. Count land cells and count **shared edges** between neighbouring land
+    cells (look only up and left so each pair is counted once). Perimeter =
+    `4 · cells − 2 · shared`.
+  3: |
+    Example: 5 cells, shared edges (0,1)-(0,2), (0,1)-(1,1), (1,0)-(1,1), (1,1)-(2,1) = 4.
+    20 − 8 = 12.
+  4: |
+    ```
+    for each land cell: cells += 1
+        if cell above is land: shared += 1
+        if cell left is land: shared += 1
+    return 4 * cells - 2 * shared
+    ```
+tests:
+  visible:
+    - input: {grid: [[0, 1, 1], [1, 1, 0], [0, 1, 0]]}
+      expected: 12
+    - input: {grid: [[0, 0], [0, 1]]}
+      expected: 4
+  hidden:
+    - input: {grid: [[0], [1]]}
+      expected: 4
+    - input: {grid: [[1, 1]]}
+      expected: 6
+    - input: {grid: [[1, 1], [1, 1]]}
+      expected: 8
+    - input: {grid: [[1], [1], [1]]}
+      expected: 8
+    - input: {grid: [[1, 1, 1], [1, 0, 1], [1, 1, 1]]}
+      expected: 16
+    - input: {grid: [[0, 0, 0], [0, 1, 0], [0, 0, 0]]}
+      expected: 4
+    - input: {grid: [[1, 0, 0], [1, 1, 1], [0, 0, 1]]}
+      expected: 12
+    - input: {grid: [[0, 0, 1, 0], [1, 1, 1, 0], [1, 0, 1, 1], [1, 0, 0, 1]]}
+      expected: 20

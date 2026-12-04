@@ -1,0 +1,98 @@
+slug: find-right-interval
+title: Find Right Interval
+difficulty: medium
+source: classic
+leetcode: {number: 436, url: "https://leetcode.com/problems/find-right-interval/"}
+lists: []
+concepts: [intervals, binary-search]
+description: |
+  Every interval in `intervals` has a different start. The **right interval**
+  of interval `i` is the interval `j` with the smallest start such that
+  `start_j >= end_i` (`j` may equal `i`). Return, for each interval, the index
+  of its right interval, or `-1` if there is none.
+examples:
+  - input: {intervals: [[5, 7], [1, 3], [4, 6], [8, 9]]}
+    output: [3, 2, 3, -1]
+    explanation: "For [1, 3], the smallest start ≥ 3 is 4, at index 2."
+  - input: {intervals: [[2, 2]]}
+    output: [0]
+constraints:
+  - "1 <= len(intervals) <= 2 * 10^4"
+  - "-10^6 <= start <= end <= 10^6; starts are distinct"
+signature:
+  function: find_right_interval
+  params:
+    - {name: intervals, type: "list[list[int]]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def find_right_interval(self, intervals: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    import bisect
+
+    class Solution:
+        def find_right_interval(self, intervals: List[List[int]]) -> List[int]:
+            order = sorted(range(len(intervals)), key=lambda i: intervals[i][0])
+            starts = [intervals[i][0] for i in order]
+            out = []
+            for _, end in intervals:
+                k = bisect.bisect_left(starts, end)       # first start >= end
+                out.append(order[k] if k < len(starts) else -1)
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def find_right_interval(self, intervals):
+            out = []
+            for _, end in intervals:
+                cands = [(s, j) for j, (s, _) in enumerate(intervals) if s >= end]
+                out.append(min(cands)[1] if cands else -1)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 300), "max": 20000}[size]
+      top = 12 if size == "small" else 10**6
+      starts = rng.sample(range(-top, top + 1), n)
+      return {"intervals": [[s, rng.randint(s, min(top, s + (6 if size == "small" else top // 10)))] for s in starts]}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    For each interval you need "the smallest start that is at least my end".
+    What makes that kind of query fast?
+  2: |
+    Sort the starts (remembering original indexes) and **binary search** each
+    end with `bisect_left` for the first start ≥ end.
+  3: |
+    Starts sorted: 1 (idx 1), 4 (idx 2), 5 (idx 0), 8 (idx 3). [5,7]: first start
+    ≥ 7 is 8 → 3. [1,3] → 4 → 2. [4,6] → 8 → 3. [8,9] → none → −1.
+  4: |
+    ```
+    order = indexes sorted by start; starts = sorted starts
+    for each (s, e): k = bisect_left(starts, e); ans = order[k] if k < n else -1
+    ```
+tests:
+  visible:
+    - input: {intervals: [[5, 7], [1, 3], [4, 6], [8, 9]]}
+      expected: [3, 2, 3, -1]
+    - input: {intervals: [[2, 2]]}
+      expected: [0]
+  hidden:
+    - input: {intervals: [[7, 9]]}
+      expected: [-1]
+    - input: {intervals: [[2, 6], [3, 5]]}
+      expected: [-1, -1]
+    - input: {intervals: [[0, 1], [1, 2], [2, 3]]}
+      expected: [1, 2, -1]
+    - input: {intervals: [[-5, -1], [-1, 0], [0, 0]]}
+      expected: [1, 2, 2]
+    - input: {intervals: [[10, 20], [0, 5], [6, 9]]}
+      expected: [-1, 2, 0]
+    - input: {intervals: [[-1000000, 1000000], [1000000, 1000000]]}
+      expected: [1, 1]
+    - input: {intervals: [[3, 8], [9, 10], [7, 9], [1, 2], [2, 7]]}
+      expected: [1, -1, 1, 4, 2]
+    - input: {intervals: [[4, 5], [6, 7], [1, 10]]}
+      expected: [1, -1, -1]

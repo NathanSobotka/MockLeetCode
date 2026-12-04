@@ -1,0 +1,103 @@
+slug: longest-arithmetic-subsequence
+title: Longest Arithmetic Subsequence
+difficulty: medium
+source: classic
+leetcode: {number: 1027, url: "https://leetcode.com/problems/longest-arithmetic-subsequence/"}
+lists: []
+concepts: [dynamic-programming, hash-maps]
+description: |
+  Return the length of the longest **arithmetic** subsequence of `nums`: one
+  where the difference between consecutive chosen elements is always the
+  same (any difference, including 0 or negative).
+examples:
+  - input: {nums: [2, 8, 5, 11, 14, 4]}
+    output: 3
+    explanation: "8, 11, 14 (step 3) or 2, 8, 14 (step 6). 2, 5, 8 doesn't count: 8 comes before 5."
+  - input: {nums: [10, 1]}
+    output: 2
+constraints:
+  - "2 <= len(nums) <= 1000; 0 <= nums[i] <= 500"
+signature:
+  function: longest_arith_seq_length
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_arith_seq_length(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_arith_seq_length(self, nums: List[int]) -> int:
+            n = len(nums)
+            # runs[i][d]: longest arithmetic subsequence with step d ending at index i
+            runs = [dict() for _ in range(n)]
+            best = 2
+            for i in range(n):
+                for j in range(i):
+                    d = nums[i] - nums[j]
+                    length = runs[j].get(d, 1) + 1      # extend j's run (or start a pair)
+                    if length > runs[i].get(d, 0):
+                        runs[i][d] = length
+                        if length > best:
+                            best = length
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def longest_arith_seq_length(self, nums):
+            n, best = len(nums), 2
+            for i in range(n):
+                for j in range(i + 1, n):             # fix the first two elements
+                    d, last, length = nums[j] - nums[i], nums[j], 2
+                    for k in range(j + 1, n):         # greedily take the next matching value
+                        if nums[k] - last == d:
+                            last, length = nums[k], length + 1
+                    best = max(best, length)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 10), "large": rng.randint(2, 100), "max": 1000}[size]
+      top = rng.choice([5, 50, 500])
+      return {"nums": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n²)", space: "O(n²)"}
+hints:
+  1: |
+    A run is decided by its step and its last element. For every pair
+    (earlier j, later i), what step would i continue?
+  2: |
+    Keep a map per index: `runs[i][d]` = longest run with step d ending at i.
+    For each j < i: `runs[i][d] = runs[j].get(d, 1) + 1` with `d = nums[i] − nums[j]`.
+  3: |
+    [2, 8, 5, 11, 14, 4]: 8 → 11 → 14 has step 3, and 2 → 8 → 14 has step 6, both
+    length 3. Nothing reaches 4.
+  4: |
+    ```
+    for i: for j < i: d = nums[i] - nums[j]; runs[i][d] = max(runs[i].get(d, 0), runs[j].get(d, 1) + 1)
+    return the largest value seen
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 8, 5, 11, 14, 4]}
+      expected: 3
+    - input: {nums: [10, 1]}
+      expected: 2
+  hidden:
+    - input: {nums: [7, 7]}
+      expected: 2
+    - input: {nums: [7, 7, 7, 7]}
+      expected: 4
+    - input: {nums: [1, 2, 3, 4, 5]}
+      expected: 5
+    - input: {nums: [5, 4, 3, 2, 1]}
+      expected: 5
+    - input: {nums: [1, 5, 2, 9, 3, 13]}
+      expected: 4
+    - input: {nums: [0, 10, 5, 20, 15, 30]}
+      expected: 4
+    - input: {nums: [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]}
+      expected: 4
+    - input: {nums: [100, 0, 50, 75, 25, 0, 50, 100]}
+      expected: 3

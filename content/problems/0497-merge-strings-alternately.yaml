@@ -1,0 +1,90 @@
+slug: merge-strings-alternately
+title: Merge Strings Alternately
+difficulty: easy
+source: classic
+leetcode: {number: 1768, url: "https://leetcode.com/problems/merge-strings-alternately/"}
+lists: []
+concepts: [two-pointers, strings]
+description: |
+  Merge `word1` and `word2` by taking letters alternately, starting with
+  `word1`. When one word runs out, append the rest of the other.
+examples:
+  - input: {word1: "ace", word2: "bdfg"}
+    output: "abcdefg"
+  - input: {word1: "pq", word2: "r"}
+    output: "prq"
+constraints:
+  - "1 <= len(word1), len(word2) <= 100; lowercase letters"
+signature:
+  function: merge_alternately
+  params:
+    - {name: word1, type: str}
+    - {name: word2, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def merge_alternately(self, word1: str, word2: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def merge_alternately(self, word1: str, word2: str) -> str:
+            out = []
+            i = j = 0
+            while i < len(word1) or j < len(word2):
+                if i < len(word1):
+                    out.append(word1[i])
+                    i += 1
+                if j < len(word2):
+                    out.append(word2[j])
+                    j += 1
+            return "".join(out)
+brute_force:
+  python: |
+    from itertools import zip_longest
+
+    class Solution:
+        def merge_alternately(self, word1, word2):
+            return "".join(a + b for a, b in zip_longest(word1, word2, fillvalue=""))
+generator: |
+  def generate(rng, size):
+      top = {"small": 4, "large": 30, "max": 100}[size]
+      w = lambda: "".join(rng.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(rng.randint(1, top)))
+      return {"word1": w(), "word2": w()}
+complexity: {time: "O(n + m)", space: "O(n + m)"}
+hints:
+  1: |
+    Use one index per word. What should happen on each step of the loop?
+  2: |
+    Take the next letter of word1 (if any), then the next letter of word2 (if
+    any). Continue until both are used up.
+  3: |
+    "pq" + "r": p, r, then q (word2 is empty) → "prq".
+  4: |
+    ```
+    while i < len(w1) or j < len(w2): add w1[i] if any; add w2[j] if any
+    ```
+tests:
+  visible:
+    - input: {word1: "ace", word2: "bdfg"}
+      expected: "abcdefg"
+    - input: {word1: "pq", word2: "r"}
+      expected: "prq"
+  hidden:
+    - input: {word1: "a", word2: "b"}
+      expected: "ab"
+    - input: {word1: "a", word2: "bcd"}
+      expected: "abcd"
+    - input: {word1: "abc", word2: "d"}
+      expected: "adbc"
+    - input: {word1: "xyz", word2: "uvw"}
+      expected: "xuyvzw"
+    - input: {word1: "hello", word2: "world"}
+      expected: "hweolrllod"
+    - input: {word1: "aaaa", word2: "bb"}
+      expected: "ababaa"
+    - input: {word1: "m", word2: "nopqrs"}
+      expected: "mnopqrs"
+    - input: {word1: "cat", word2: "dog"}
+      expected: "cdaotg"

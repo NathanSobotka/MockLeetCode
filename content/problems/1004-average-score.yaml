@@ -1,0 +1,114 @@
+slug: average-score
+title: 'Debug: Average Score'
+difficulty: easy
+mode: debug
+concepts:
+- debug-python-gotchas
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `average` returns the mean of a non-empty list of quiz scores as a float, e.g. the
+    average of 7 and 8 is 7.5. Answers are compared to 6 decimal places.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    scores:
+    - 7
+    - 8
+  output: 7.5
+- input: &id002
+    scores:
+    - 10
+    - 10
+    - 10
+  output: 10.0
+constraints:
+- 1 <= len(scores) <= 1000
+- 0 <= scores[i] <= 100
+signature:
+  function: average
+  params:
+  - name: scores
+    type: list[int]
+  returns: float
+comparator:
+  type: float
+  tol: 1.0e-06
+starter_code:
+  python: |
+    class Solution:
+        def average(self, scores: List[int]) -> float:
+            total = sum(scores)
+            return total // len(scores)
+reference_solution:
+  python: |
+    class Solution:
+        def average(self, scores: List[int]) -> float:
+            total = sum(scores)
+            return total / len(scores)
+bug:
+  lines:
+  - 4
+  summary: '`//` is floor division, so 15 // 2 gives 7 instead of 7.5.'
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: 'Compare expected and actual: when are they equal, and when are they off by a fraction?'
+  2: Whole-number averages pass; .5 averages lose the fraction. Which operator drops fractions?
+  3: Line 4 uses `//`.
+  4: 'Use true division: `total / len(scores)`.'
+tests:
+  visible:
+  - input: *id001
+    expected: 7.5
+  - input: *id002
+    expected: 10.0
+  hidden:
+  - input:
+      scores:
+      - 1
+    expected: 1.0
+  - input:
+      scores:
+      - 1
+      - 2
+    expected: 1.5
+  - input:
+      scores:
+      - 0
+      - 0
+      - 1
+    expected: 0.3333333333333333
+  - input:
+      scores:
+      - 100
+      - 99
+    expected: 99.5
+  - input:
+      scores:
+      - 3
+      - 4
+      - 4
+    expected: 3.6666666666666665
+  - input:
+      scores:
+      - 5
+      - 6
+      - 7
+      - 8
+    expected: 6.5
+  - input:
+      scores:
+      - 9
+      - 1
+    expected: 5.0
+  - input:
+      scores:
+      - 2
+      - 3
+      - 3
+      - 3
+    expected: 2.75

@@ -1,0 +1,122 @@
+slug: capacity-to-ship-packages
+title: Capacity To Ship Packages Within D Days
+difficulty: medium
+source: classic
+leetcode: {number: 1011, url: "https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/"}
+lists: []
+concepts: [binary-search, greedy]
+description: |
+  Packages wait on a conveyor belt in a fixed order; `weights[i]` is the
+  weight of package `i`. Each day the ship is loaded with the next packages
+  **in order**, as many as fit without exceeding its weight capacity, and
+  then sails.
+
+  Return the **smallest capacity** that ships every package within `days`
+  days.
+examples:
+  - input: {weights: [3, 2, 2, 4, 1, 4], days: 3}
+    output: 6
+    explanation: "Day 1: 3+2 (5). Day 2: 2+4 (6). Day 3: 1+4 (5). Capacity 5 would need 4 days."
+  - input: {weights: [7, 1], days: 5}
+    output: 7
+    explanation: The ship must at least carry the heaviest package.
+constraints:
+  - "1 <= days <= len(weights) <= 5 * 10^4"
+  - "1 <= weights[i] <= 500"
+signature:
+  function: ship_within_days
+  params:
+    - {name: weights, type: "list[int]"}
+    - {name: days, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def ship_within_days(self, weights: List[int], days: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def ship_within_days(self, weights: List[int], days: int) -> int:
+            def days_needed(cap):
+                used, load = 1, 0
+                for w in weights:
+                    if load + w > cap:  # this package starts a new day
+                        used += 1
+                        load = 0
+                    load += w
+                return used
+
+            lo, hi = max(weights), sum(weights)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if days_needed(mid) <= days:
+                    hi = mid
+                else:
+                    lo = mid + 1
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def ship_within_days(self, weights, days):
+            cap = max(weights)
+            while True:
+                used, load = 1, 0
+                for w in weights:
+                    if load + w > cap:
+                        used, load = used + 1, 0
+                    load += w
+                if used <= days:
+                    return cap
+                cap += 1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 400), "max": 50000}[size]
+      top = 9 if size == "small" else 500
+      weights = [rng.randint(1, top) for _ in range(n)]
+      days = rng.randint(1, n) if size != "max" else 2
+      return {"weights": weights, "days": days}
+complexity: {time: "O(n log(sum))", space: "O(1)"}
+hints:
+  1: |
+    For a given capacity it's easy to count the days needed: load greedily
+    until the next package doesn't fit. How do capacity and days relate?
+  2: |
+    More capacity never needs more days, so **binary search the capacity**
+    between `max(weights)` (anything smaller can't carry the heaviest package)
+    and `sum(weights)` (one day).
+  3: |
+    [3, 2, 2, 4, 1, 4], 3 days: capacity 5 → [3,2] [2] [4,1] [4] = 4 days ✗.
+    Capacity 6 → [3,2] [2,4] [1,4] = 3 days ✓. Smallest is 6.
+  4: |
+    ```
+    days_needed(cap): greedy loading, count days
+    lo, hi = max(weights), sum(weights)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if days_needed(mid) <= days: hi = mid else: lo = mid + 1
+    return lo
+    ```
+tests:
+  visible:
+    - input: {weights: [3, 2, 2, 4, 1, 4], days: 3}
+      expected: 6
+    - input: {weights: [7, 1], days: 5}
+      expected: 7
+  hidden:
+    - input: {weights: [5], days: 1}
+      expected: 5
+    - input: {weights: [1, 1, 1, 1], days: 1}
+      expected: 4
+    - input: {weights: [1, 1, 1, 1], days: 4}
+      expected: 1
+    - input: {weights: [1, 1, 1, 1], days: 2}
+      expected: 2
+    - input: {weights: [10, 1, 1, 1, 10], days: 2}
+      expected: 12
+    - input: {weights: [500, 500, 500], days: 2}
+      expected: 1000
+    - input: {weights: [2, 9, 4, 8, 1, 3, 6], days: 4}
+      expected: 11
+    - input: {weights: [6, 5, 4, 3, 2, 1], days: 3}
+      expected: 9

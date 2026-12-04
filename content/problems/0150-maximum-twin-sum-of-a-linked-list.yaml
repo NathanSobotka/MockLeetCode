@@ -1,0 +1,107 @@
+slug: maximum-twin-sum-of-a-linked-list
+title: Maximum Twin Sum of a Linked List
+difficulty: medium
+source: classic
+leetcode: {number: 2130, url: "https://leetcode.com/problems/maximum-twin-sum-of-a-linked-list/"}
+lists: []
+concepts: [linked-lists, two-pointers, stacks]
+description: |
+  The linked list has an **even** length `n`. Node `i` (0-based) and node
+  `n − 1 − i` are **twins**: the first and last nodes, the second and
+  second-to-last, and so on. A twin sum is the sum of a twin pair's values.
+
+  Return the largest twin sum.
+examples:
+  - input: {head: [3, 9, 2, 6]}
+    output: 11
+    explanation: "The twins are (3, 6) with sum 9 and (9, 2) with sum 11."
+  - input: {head: [1, 100]}
+    output: 101
+constraints:
+  - "2 <= n <= 10^5, n is even"
+  - "1 <= val <= 10^5"
+signature:
+  function: pair_sum
+  params:
+    - {name: head, type: ListNode}
+  returns: int
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def pair_sum(self, head: Optional[ListNode]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def pair_sum(self, head: Optional[ListNode]) -> int:
+            slow = fast = head
+            prev = None
+            while fast and fast.next:      # reverse the first half while finding the middle
+                fast = fast.next.next
+                slow.next, prev, slow = prev, slow, slow.next
+            best = 0
+            while slow:                    # prev walks the first half backwards
+                best = max(best, prev.val + slow.val)
+                prev, slow = prev.next, slow.next
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def pair_sum(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            n = len(vals)
+            return max(vals[i] + vals[n - 1 - i] for i in range(n // 2))
+generator: |
+  def generate(rng, size):
+      half = {"small": rng.randint(1, 4), "large": rng.randint(1, 1000), "max": 50000}[size]
+      return {"head": [rng.randint(1, 10**5) for _ in range(2 * half)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    You need to pair the first half with the second half read backwards. Have
+    you seen a trick for walking half a singly linked list backwards?
+  2: |
+    Find the middle with slow/fast pointers and **reverse one half** (you can
+    reverse the first half on the way). Then walk both halves together summing
+    pairs.
+  3: |
+    [3, 9, 2, 6]: first half reversed is 9 → 3, second half is 2 → 6.
+    Pairs (9, 2) = 11 and (3, 6) = 9 → 11.
+  4: |
+    ```
+    slow = fast = head; prev = None
+    while fast and fast.next:
+        fast = fast.next.next
+        slow.next, prev, slow = prev, slow, slow.next
+    best = max over (prev, slow) pairs walking forward together
+    ```
+tests:
+  visible:
+    - input: {head: [3, 9, 2, 6]}
+      expected: 11
+    - input: {head: [1, 100]}
+      expected: 101
+  hidden:
+    - input: {head: [5, 5]}
+      expected: 10
+    - input: {head: [1, 1, 1, 1]}
+      expected: 2
+    - input: {head: [100000, 1, 1, 100000]}
+      expected: 200000
+    - input: {head: [1, 2, 3, 4, 5, 6]}
+      expected: 7
+    - input: {head: [6, 5, 4, 3, 2, 1]}
+      expected: 7
+    - input: {head: [10, 1, 50, 50, 1, 10]}
+      expected: 100
+    - input: {head: [7, 3, 8, 2, 9, 1, 4, 6]}
+      expected: 13
+    - input: {head: [2, 99999, 4, 1]}
+      expected: 100003

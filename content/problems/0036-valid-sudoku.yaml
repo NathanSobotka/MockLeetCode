@@ -1,0 +1,152 @@
+slug: valid-sudoku
+title: Valid Sudoku
+difficulty: medium
+source: classic
+leetcode: {number: 36, url: "https://leetcode.com/problems/valid-sudoku/"}
+lists: [neetcode150]
+concepts: [hash-maps, arrays]
+description: |
+  A 9×9 Sudoku board is given as a list of 9 rows. Each cell is a digit
+  `"1"`–`"9"` or `"."` for an empty cell.
+
+  Decide whether the **filled-in cells so far** break any Sudoku rule:
+  - no digit repeats within a row,
+  - no digit repeats within a column,
+  - no digit repeats within any of the nine 3×3 boxes.
+
+  Return `true` if no rule is broken. The board does **not** have to be
+  solvable; only the cells that are already filled count.
+examples:
+  - input:
+      board:
+        - ["1", ".", "3", ".", "5", ".", ".", "8", "."]
+        - [".", "5", ".", "7", ".", ".", "1", ".", "3"]
+        - ["7", ".", ".", "1", ".", "3", ".", "5", "."]
+        - [".", "3", ".", ".", "6", ".", "8", ".", "1"]
+        - ["5", ".", "7", ".", ".", "1", ".", "3", "."]
+        - [".", "9", ".", "2", ".", ".", "5", ".", "7"]
+        - ["3", ".", "5", ".", "7", ".", ".", "1", "."]
+        - [".", "7", ".", "9", ".", "2", ".", ".", "5"]
+        - ["9", ".", ".", ".", "4", ".", "6", ".", "8"]
+    output: true
+    explanation: Every filled digit is unique in its row, its column and its 3×3 box.
+  - input:
+      board:
+        - ["1", "8", "3", ".", "5", ".", ".", "8", "."]
+        - [".", "5", ".", "7", ".", ".", "1", ".", "3"]
+        - ["7", ".", ".", "1", ".", "3", ".", "5", "."]
+        - [".", "3", ".", ".", "6", ".", "8", ".", "1"]
+        - ["5", ".", "7", ".", ".", "1", ".", "3", "."]
+        - [".", "9", ".", "2", ".", ".", "5", ".", "7"]
+        - ["3", ".", "5", ".", "7", ".", ".", "1", "."]
+        - [".", "7", ".", "9", ".", "2", ".", ".", "5"]
+        - ["9", ".", ".", ".", "4", ".", "6", ".", "8"]
+    output: false
+    explanation: The first row now contains two 8s.
+constraints:
+  - "board has 9 rows of 9 cells"
+  - "each cell is a digit 1-9 or '.'"
+signature:
+  function: is_valid_sudoku
+  params:
+    - {name: board, type: "list[list[str]]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_valid_sudoku(self, board: List[List[str]]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_valid_sudoku(self, board: List[List[str]]) -> bool:
+            rows = [set() for _ in range(9)]
+            cols = [set() for _ in range(9)]
+            boxes = [set() for _ in range(9)]
+            for r in range(9):
+                for c in range(9):
+                    d = board[r][c]
+                    if d == ".":
+                        continue
+                    b = (r // 3) * 3 + c // 3
+                    if d in rows[r] or d in cols[c] or d in boxes[b]:
+                        return False
+                    rows[r].add(d)
+                    cols[c].add(d)
+                    boxes[b].add(d)
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def is_valid_sudoku(self, board):
+            def ok(cells):
+                digits = [x for x in cells if x != "."]
+                return len(digits) == len(set(digits))
+            for i in range(9):
+                if not ok(board[i]) or not ok([board[r][i] for r in range(9)]):
+                    return False
+            for br in range(0, 9, 3):
+                for bc in range(0, 9, 3):
+                    if not ok([board[br + r][bc + c] for r in range(3) for c in range(3)]):
+                        return False
+            return True
+generator: |
+  def generate(rng, size):
+      # start from a valid solved grid, blank out cells, then sometimes plant a clash
+      base = [[str((r * 3 + r // 3 + c) % 9 + 1) for c in range(9)] for r in range(9)]
+      digits = [str(d) for d in range(1, 10)]
+      perm = digits[:]
+      rng.shuffle(perm)
+      remap = dict(zip(digits, perm))
+      board = [[remap[x] for x in row] for row in base]
+      keep = rng.uniform(0.2, 0.7)
+      board = [[x if rng.random() < keep else "." for x in row] for row in board]
+      if rng.random() < 0.5:
+          r, c = rng.randrange(9), rng.randrange(9)
+          board[r][c] = rng.choice(digits)
+      return {"board": board}
+cross_check_trials: 300
+complexity: {time: "O(81) = O(1)", space: "O(81) = O(1)"}
+hints:
+  1: |
+    You need to know, for each row, column and box, which digits have already
+    appeared. What structure answers "have I seen this before?" quickly?
+  2: |
+    Keep 9 **sets** for rows, 9 for columns and 9 for boxes. Scan each filled
+    cell once and check all three sets before adding the digit.
+  3: |
+    The box of cell (r, c) is `(r // 3) * 3 + c // 3`. For example (4, 7) is in
+    box 1·3 + 2 = 5, the middle-right box.
+  4: |
+    ```
+    rows, cols, boxes = 9 empty sets each
+    for r, c over the board:
+        d = board[r][c]; if d == ".": continue
+        b = (r // 3) * 3 + c // 3
+        if d in rows[r] or cols[c] or boxes[b]: return false
+        add d to all three
+    return true
+    ```
+tests:
+  visible:
+    - input: {board: [["1",".","3",".","5",".",".","8","."],[".","5",".","7",".",".","1",".","3"],["7",".",".","1",".","3",".","5","."],[".","3",".",".","6",".","8",".","1"],["5",".","7",".",".","1",".","3","."],[".","9",".","2",".",".","5",".","7"],["3",".","5",".","7",".",".","1","."],[".","7",".","9",".","2",".",".","5"],["9",".",".",".","4",".","6",".","8"]]}
+      expected: true
+    - input: {board: [["1","8","3",".","5",".",".","8","."],[".","5",".","7",".",".","1",".","3"],["7",".",".","1",".","3",".","5","."],[".","3",".",".","6",".","8",".","1"],["5",".","7",".",".","1",".","3","."],[".","9",".","2",".",".","5",".","7"],["3",".","5",".","7",".",".","1","."],[".","7",".","9",".","2",".",".","5"],["9",".",".",".","4",".","6",".","8"]]}
+      expected: false
+  hidden:
+    - input: {board: [[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."]]}
+      expected: true
+    - input: {board: [["1",".",".",".",".",".",".",".","1"],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."]]}
+      expected: false
+    - input: {board: [["1",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],["1",".",".",".",".",".",".",".","."]]}
+      expected: false
+    - input: {board: [["1",".",".",".",".",".",".",".","."],[".",".","1",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."],[".",".",".",".",".",".",".",".","."]]}
+      expected: false
+    - input: {board: [["1",".",".",".",".",".",".",".","."],[".",".",".","1",".",".",".",".","."],[".",".",".",".",".",".","1",".","."],[".","1",".",".",".",".",".",".","."],[".",".",".",".","1",".",".",".","."],[".",".",".",".",".",".",".","1","."],[".",".","1",".",".",".",".",".","."],[".",".",".",".",".","1",".",".","."],[".",".",".",".",".",".",".",".","1"]]}
+      expected: true
+    - input: {board: [["1","2","3","4","5","6","7","8","9"],["4","5","6","7","8","9","1","2","3"],["7","8","9","1","2","3","4","5","6"],["2","3","4","5","6","7","8","9","1"],["5","6","7","8","9","1","2","3","4"],["8","9","1","2","3","4","5","6","7"],["3","4","5","6","7","8","9","1","2"],["6","7","8","9","1","2","3","4","5"],["9","1","2","3","4","5","6","7","8"]]}
+      expected: true
+    - input: {board: [["1","2","3","4","5","6","7","8","9"],["4","5","6","7","8","9","1","2","3"],["7","8","9","1","2","3","4","5","6"],["2","3","4","5","6","7","8","9","1"],["5","6","7","8","1","9","2","3","4"],["8","9","1","2","3","4","5","6","7"],["3","4","5","6","7","8","9","1","2"],["6","7","8","9","1","2","3","4","5"],["9","1","2","3","4","5","6","7","7"]]}
+      expected: false
+    - input: {board: [[".",".",".",".","5",".",".","1","."],[".","4",".","3",".",".",".",".","."],[".",".",".",".",".","3",".",".","1"],["8",".",".",".",".",".",".","2","."],[".",".","2",".","7",".",".",".","."],[".","1","5",".",".",".",".",".","."],[".",".",".",".",".","2",".",".","."],[".","2",".","9",".",".",".",".","."],[".",".","4",".",".",".",".",".","."]]}
+      expected: false

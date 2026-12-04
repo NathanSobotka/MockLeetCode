@@ -1,0 +1,136 @@
+slug: simplify-path
+title: Simplify Path
+difficulty: medium
+source: classic
+leetcode: {number: 71, url: "https://leetcode.com/problems/simplify-path/"}
+lists: []
+concepts: [stacks, strings]
+description: |
+  `path` is an absolute Unix-style file path (it starts with `/`). Return its
+  **canonical** form:
+
+  - `.` means "this directory" and is dropped.
+  - `..` means "the parent directory": it removes the previous directory, and
+    at the root it does nothing.
+  - Several slashes in a row act like one slash.
+  - Any other name, including ones like `...` or `.a`, is an ordinary directory name.
+
+  The result starts with a single `/`, separates names with single slashes,
+  and has no trailing slash (except the root itself, `/`).
+examples:
+  - input: {path: "/docs//notes/./draft/../final/"}
+    output: "/docs/notes/final"
+  - input: {path: "/../.."}
+    output: "/"
+    explanation: You can't go above the root.
+  - input: {path: "/x/.../y"}
+    output: "/x/.../y"
+constraints:
+  - "1 <= len(path) <= 3000"
+  - "path starts with '/' and contains letters, digits, '.', '/' and '_'"
+signature:
+  function: simplify_path
+  params:
+    - {name: path, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def simplify_path(self, path: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def simplify_path(self, path: str) -> str:
+            stack = []
+            for part in path.split("/"):
+                if part == "..":
+                    if stack:
+                        stack.pop()
+                elif part and part != ".":
+                    stack.append(part)
+            return "/" + "/".join(stack)
+brute_force:
+  python: |
+    class Solution:
+        def simplify_path(self, path):
+            # character-level rewriting until nothing changes
+            p = path
+            while "//" in p:
+                p = p.replace("//", "/")
+            p = p.rstrip("/") + "/"  # exactly one trailing slash
+            changed = True
+            while changed:
+                changed = False
+                parts = p.split("/")[1:-1]
+                for i, part in enumerate(parts):
+                    if part == ".":
+                        del parts[i]
+                        changed = True
+                        break
+                    if part == "..":
+                        if i > 0:
+                            del parts[i - 1:i + 1]
+                        else:
+                            del parts[i]
+                        changed = True
+                        break
+                p = "/" + "".join(x + "/" for x in parts)
+            return p[:-1] if len(p) > 1 else "/"
+generator: |
+  def generate(rng, size):
+      parts = {"small": rng.randint(0, 6), "large": rng.randint(0, 150), "max": 1000}[size]
+      names = ["a", "b", "src", "x_1", "...", ".hidden", "..", ".", "", "", ".."]
+      path = "/" + "/".join(rng.choice(names) for _ in range(parts))
+      if rng.random() < 0.3:
+          path += "/"
+      return {"path": path[:3000]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Split the path on `/`. Which pieces add a directory, which remove one, and
+    which do nothing?
+  2: |
+    Walk the pieces with a **stack** of directory names: skip empty pieces and
+    `.`, pop on `..` (if anything is there), push anything else. Join the stack
+    at the end.
+  3: |
+    "/docs//notes/./draft/../final/" splits into
+    ["", "docs", "", "notes", ".", "draft", "..", "final", ""].
+    Stack: docs → docs, notes → (skip .) → docs, notes, draft → pop → docs,
+    notes, final → "/docs/notes/final".
+  4: |
+    ```
+    stack = []
+    for part in path.split("/"):
+        if part == "..": pop if stack
+        elif part not in ("", "."): push part
+    return "/" + "/".join(stack)
+    ```
+tests:
+  visible:
+    - input: {path: "/docs//notes/./draft/../final/"}
+      expected: "/docs/notes/final"
+    - input: {path: "/../.."}
+      expected: "/"
+    - input: {path: "/x/.../y"}
+      expected: "/x/.../y"
+  hidden:
+    - input: {path: "/"}
+      expected: "/"
+    - input: {path: "//"}
+      expected: "/"
+    - input: {path: "/a/./b/./c/"}
+      expected: "/a/b/c"
+    - input: {path: "/a/b/../../c"}
+      expected: "/c"
+    - input: {path: "/a/b/../../../../c"}
+      expected: "/c"
+    - input: {path: "/.hidden/..."}
+      expected: "/.hidden/..."
+    - input: {path: "/.."}
+      expected: "/"
+    - input: {path: "/usr//local/../share///man/."}
+      expected: "/usr/share/man"
+    - input: {path: "/a..b/c../..d"}
+      expected: "/a..b/c../..d"

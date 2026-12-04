@@ -1,0 +1,178 @@
+slug: design-front-middle-back-queue
+title: Design Front Middle Back Queue
+difficulty: medium
+source: classic
+leetcode: {number: 1670, url: "https://leetcode.com/problems/design-front-middle-back-queue/"}
+lists: []
+concepts: [queues, linked-lists]
+kind: class
+description: |
+  Implement `FrontMiddleBackQueue`, a queue you can push to and pop from at
+  the front, the back **and the middle**:
+
+  - `push_front(val)`, `push_middle(val)`, `push_back(val)` add an item.
+  - `pop_front()`, `pop_middle()`, `pop_back()` remove and return an item, or
+    return `-1` if the queue is empty.
+
+  When there are two middle positions, use the **frontmost** one. Pushing
+  into the middle of `[1, 2, 3]` gives `[1, x, 2, 3]`; popping the middle of
+  `[1, 2, 3, 4]` removes `2`.
+examples:
+  - input:
+      operations: [FrontMiddleBackQueue, push_front, push_back, push_middle, push_middle, pop_middle, pop_front, pop_back, pop_middle, pop_front]
+      arguments: [[], [1], [3], [2], [9], [], [], [], [], []]
+    output: [null, null, null, null, null, 9, 1, 3, 2, -1]
+    explanation: "The queue goes [1] → [1, 3] → [1, 2, 3] → [1, 9, 2, 3]; then pops 9, 1, 3, 2."
+constraints:
+  - "1 <= val <= 10^9; at most 1000 calls"
+signature:
+  class_name: FrontMiddleBackQueue
+  returns: "list"
+starter_code:
+  python: |
+    class FrontMiddleBackQueue:
+        def __init__(self):
+            pass
+
+        def push_front(self, val: int) -> None:
+            pass
+
+        def push_middle(self, val: int) -> None:
+            pass
+
+        def push_back(self, val: int) -> None:
+            pass
+
+        def pop_front(self) -> int:
+            pass
+
+        def pop_middle(self) -> int:
+            pass
+
+        def pop_back(self) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class FrontMiddleBackQueue:
+        # two halves: len(left) == len(right) or len(left) == len(right) - 1,
+        # so the middle is always at the seam between them
+        def __init__(self):
+            self.left, self.right = deque(), deque()
+
+        def _balance(self):
+            if len(self.left) > len(self.right):
+                self.right.appendleft(self.left.pop())
+            elif len(self.right) > len(self.left) + 1:
+                self.left.append(self.right.popleft())
+
+        def push_front(self, val):
+            self.left.appendleft(val)
+            self._balance()
+
+        def push_middle(self, val):
+            if len(self.left) < len(self.right):
+                self.left.append(val)            # odd total: the new item becomes the left half's end
+            else:
+                self.right.appendleft(val)
+            self._balance()
+
+        def push_back(self, val):
+            self.right.append(val)
+            self._balance()
+
+        def pop_front(self):
+            if not self.right:
+                return -1
+            val = self.left.popleft() if self.left else self.right.popleft()
+            self._balance()
+            return val
+
+        def pop_middle(self):
+            if not self.right:
+                return -1
+            # even total: frontmost middle = end of left; odd total: start of right
+            val = self.left.pop() if len(self.left) == len(self.right) else self.right.popleft()
+            self._balance()
+            return val
+
+        def pop_back(self):
+            if not self.right:
+                return -1
+            val = self.right.pop()
+            self._balance()
+            return val
+brute_force:
+  python: |
+    class FrontMiddleBackQueue:
+        def __init__(self):
+            self.items = []
+
+        def push_front(self, val):
+            self.items.insert(0, val)
+
+        def push_middle(self, val):
+            self.items.insert(len(self.items) // 2, val)
+
+        def push_back(self, val):
+            self.items.append(val)
+
+        def pop_front(self):
+            return self.items.pop(0) if self.items else -1
+
+        def pop_middle(self):
+            return self.items.pop((len(self.items) - 1) // 2) if self.items else -1
+
+        def pop_back(self):
+            return self.items.pop() if self.items else -1
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 12), "large": rng.randint(1, 200), "max": 999}[size]
+      names = ["push_front", "push_middle", "push_back", "pop_front", "pop_middle", "pop_back"]
+      ops, args = ["FrontMiddleBackQueue"], [[]]
+      for _ in range(calls):
+          op = rng.choice(names + names[:3])
+          ops.append(op)
+          args.append([rng.randint(1, 10**9 if size == "max" else 9)] if op.startswith("push") else [])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(1) per operation", space: "O(n)"}
+hints:
+  1: |
+    A single list makes middle operations O(n). What if the middle were always
+    at the end of one container and the start of another?
+  2: |
+    Split the items into two deques, `left` and `right`, with `len(right)` equal to
+    `len(left)` or one more. After every operation, move one item across the seam
+    if the sizes drift. The front is `left[0]` (or `right[0]`), the back is
+    `right[-1]`.
+  3: |
+    The frontmost middle is the end of `left` when the total is even, and the
+    start of `right` when it is odd. Pushing into the middle goes to the end of
+    `left` when `left` is shorter, otherwise to the start of `right`.
+  4: |
+    ```
+    keep len(left) <= len(right) <= len(left) + 1 via a _balance() helper
+    pop_middle: left.pop() if equal sizes else right.popleft()
+    ```
+tests:
+  visible:
+    - input: {operations: [FrontMiddleBackQueue, push_front, push_back, push_middle, push_middle, pop_middle, pop_front, pop_back, pop_middle, pop_front], arguments: [[], [1], [3], [2], [9], [], [], [], [], []]}
+      expected: [null, null, null, null, null, 9, 1, 3, 2, -1]
+  hidden:
+    - input: {operations: [FrontMiddleBackQueue, pop_front, pop_middle, pop_back], arguments: [[], [], [], []]}
+      expected: [null, -1, -1, -1]
+    - input: {operations: [FrontMiddleBackQueue, push_middle, pop_front], arguments: [[], [5], []]}
+      expected: [null, null, 5]
+    - input: {operations: [FrontMiddleBackQueue, push_middle, pop_back], arguments: [[], [5], []]}
+      expected: [null, null, 5]
+    - input: {operations: [FrontMiddleBackQueue, push_back, push_back, push_back, push_back, pop_middle, pop_middle], arguments: [[], [1], [2], [3], [4], [], []]}
+      expected: [null, null, null, null, null, 2, 3]
+    - input: {operations: [FrontMiddleBackQueue, push_middle, push_middle, push_middle, pop_front, pop_front, pop_front], arguments: [[], [1], [2], [3], [], [], []]}
+      expected: [null, null, null, null, 2, 3, 1]
+    - input: {operations: [FrontMiddleBackQueue, push_front, push_front, push_middle, pop_back, pop_middle, pop_front], arguments: [[], [1], [2], [3], [], [], []]}
+      expected: [null, null, null, null, 1, 2, 3]
+    - input: {operations: [FrontMiddleBackQueue, push_back, push_middle, push_front, push_middle, pop_middle, pop_middle, pop_middle, pop_middle], arguments: [[], [4], [5], [6], [7], [], [], [], []]}
+      expected: [null, null, null, null, null, 7, 5, 6, 4]
+    - input: {operations: [FrontMiddleBackQueue, push_front, pop_middle, push_back, push_middle, pop_front, pop_back], arguments: [[], [8], [], [3], [6], [], []]}
+      expected: [null, null, 8, null, null, 6, 3]

@@ -1,0 +1,114 @@
+slug: game-of-life
+title: Game of Life
+difficulty: medium
+source: classic
+leetcode: {number: 289, url: "https://leetcode.com/problems/game-of-life/"}
+lists: []
+concepts: [arrays]
+description: |
+  `board` is a grid of cells, `1` alive and `0` dead. Each cell has up to 8
+  neighbours (including diagonals). One step of Conway's Game of Life applies
+  these rules to **every cell at the same time**:
+
+  - a live cell with 2 or 3 live neighbours stays alive; otherwise it dies
+  - a dead cell with exactly 3 live neighbours becomes alive
+
+  Update `board` **in place** to the next state.
+examples:
+  - input: {board: [[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 0, 0], [0, 0, 0, 0]]}
+    output: [[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 0, 0, 0]]
+    explanation: "The empty corner cell of the L has 3 live neighbours, so it is born."
+  - input: {board: [[0, 1, 0], [0, 1, 0], [0, 1, 0]]}
+    output: [[0, 0, 0], [1, 1, 1], [0, 0, 0]]
+    explanation: "A vertical bar of three flips to horizontal."
+constraints:
+  - "1 <= rows, cols <= 25"
+signature:
+  function: game_of_life
+  params:
+    - {name: board, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+  mutates: board
+starter_code:
+  python: |
+    class Solution:
+        def game_of_life(self, board: List[List[int]]) -> None:
+            """Modify board in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def game_of_life(self, board: List[List[int]]) -> None:
+            R, C = len(board), len(board[0])
+            # bit 0 = current state, bit 1 = next state; reading `& 1` always sees the old value
+            for r in range(R):
+                for c in range(C):
+                    live = 0
+                    for i in range(max(0, r - 1), min(R, r + 2)):
+                        for j in range(max(0, c - 1), min(C, c + 2)):
+                            if (i, j) != (r, c):
+                                live += board[i][j] & 1
+                    if live == 3 or (live == 2 and board[r][c] & 1):
+                        board[r][c] |= 2
+            for r in range(R):
+                for c in range(C):
+                    board[r][c] >>= 1             # shift the next state into place
+brute_force:
+  python: |
+    class Solution:
+        def game_of_life(self, board):
+            old = [row[:] for row in board]       # plain copy of the old board
+            R, C = len(old), len(old[0])
+            for r in range(R):
+                for c in range(C):
+                    n = sum(old[i][j] for i in range(r - 1, r + 2) for j in range(c - 1, c + 2)
+                            if 0 <= i < R and 0 <= j < C and (i, j) != (r, c))
+                    board[r][c] = 1 if n == 3 or (n == 2 and old[r][c]) else 0
+generator: |
+  def generate(rng, size):
+      R = {"small": rng.randint(1, 4), "large": rng.randint(1, 15), "max": 25}[size]
+      C = {"small": rng.randint(1, 4), "large": rng.randint(1, 15), "max": 25}[size]
+      p = rng.choice([0.2, 0.4, 0.6])
+      return {"board": [[1 if rng.random() < p else 0 for _ in range(C)] for _ in range(R)]}
+complexity: {time: "O(rows · cols)", space: "O(1)"}
+hints:
+  1: |
+    If you update cells one by one, later cells see neighbours that have already
+    changed. How can a cell keep both its old and new state?
+  2: |
+    Use spare bits: keep the current state in bit 0 and write the next state into
+    bit 1 (`board[r][c] |= 2`). Count neighbours with `& 1`, so they always read the
+    old state. Finally shift every cell right by one.
+  3: |
+    (Copying the board is the simple O(rows · cols)-memory alternative.) The
+    vertical bar's middle cell keeps 2 neighbours and survives; the cells to its
+    left and right have 3 neighbours and are born.
+  4: |
+    ```
+    for each cell: live = sum(neighbour & 1)
+        if live == 3 or (live == 2 and cell & 1): cell |= 2
+    for each cell: cell >>= 1
+    ```
+tests:
+  visible:
+    - input: {board: [[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 0, 0], [0, 0, 0, 0]]}
+      expected: [[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 0, 0, 0]]
+    - input: {board: [[0, 1, 0], [0, 1, 0], [0, 1, 0]]}
+      expected: [[0, 0, 0], [1, 1, 1], [0, 0, 0]]
+  hidden:
+    - input: {board: [[1]]}
+      expected: [[0]]
+    - input: {board: [[0]]}
+      expected: [[0]]
+    - input: {board: [[1, 1], [1, 1]]}
+      expected: [[1, 1], [1, 1]]
+    - input: {board: [[1, 1, 1]]}
+      expected: [[0, 1, 0]]
+    - input: {board: [[1, 1, 1], [1, 1, 1], [1, 1, 1]]}
+      expected: [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
+    - input: {board: [[1, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1], [0, 0, 1, 1]]}
+      expected: [[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 1, 1], [0, 0, 1, 1]]
+    - input: {board: [[1, 0, 1], [0, 0, 0], [1, 0, 1]]}
+      expected: [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+    - input: {board: [[0, 0, 0, 0, 0], [0, 0, 1, 0, 0], [0, 1, 1, 1, 0], [0, 0, 1, 0, 0], [0, 0, 0, 0, 0]]}
+      expected: [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 0, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]]

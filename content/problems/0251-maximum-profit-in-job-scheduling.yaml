@@ -1,0 +1,110 @@
+slug: maximum-profit-in-job-scheduling
+title: Maximum Profit in Job Scheduling
+difficulty: hard
+source: classic
+leetcode: {number: 1235, url: "https://leetcode.com/problems/maximum-profit-in-job-scheduling/"}
+lists: []
+concepts: [intervals, dynamic-programming, binary-search]
+description: |
+  Job `i` runs from `start_time[i]` to `end_time[i]` and pays `profit[i]`.
+  Choose jobs that don't overlap (a job may start exactly when another ends)
+  to maximise the total profit. Return that maximum.
+examples:
+  - input: {start_time: [1, 2, 4, 6], end_time: [3, 5, 7, 9], profit: [20, 30, 35, 15]}
+    output: 55
+    explanation: "Jobs [1,3] and [4,7]: 20 + 35."
+  - input: {start_time: [1], end_time: [2], profit: [5]}
+    output: 5
+constraints:
+  - "1 <= n <= 5 * 10^4"
+  - "1 <= start_time[i] < end_time[i] <= 10^9; 1 <= profit[i] <= 10^4"
+signature:
+  function: job_scheduling
+  params:
+    - {name: start_time, type: "list[int]"}
+    - {name: end_time, type: "list[int]"}
+    - {name: profit, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def job_scheduling(self, start_time: List[int], end_time: List[int], profit: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    import bisect
+
+    class Solution:
+        def job_scheduling(self, start_time: List[int], end_time: List[int], profit: List[int]) -> int:
+            jobs = sorted(zip(end_time, start_time, profit))
+            ends = [0]          # ends[k], best[k]: best profit from jobs finishing by ends[k]
+            best = [0]
+            for e, s, p in jobs:
+                k = bisect.bisect_right(ends, s) - 1      # latest recorded finish <= this start
+                take = best[k] + p
+                if take > best[-1]:                      # only record improvements
+                    ends.append(e)
+                    best.append(take)
+            return best[-1]
+brute_force:
+  python: |
+    class Solution:
+        def job_scheduling(self, start_time, end_time, profit):
+            jobs = sorted(zip(end_time, start_time, profit))
+            dp = []                                   # dp[i] = best schedule ending with job i
+            for i, (e, s, p) in enumerate(jobs):
+                dp.append(p + max([dp[j] for j in range(i) if jobs[j][0] <= s] or [0]))
+            return max(dp)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 300), "max": 50000}[size]
+      top = 20 if size == "small" else 10**9
+      st, en, pr = [], [], []
+      for _ in range(n):
+          s = rng.randint(1, top - 1)
+          st.append(s); en.append(rng.randint(s + 1, min(top, s + (6 if size == "small" else top // 20))))
+          pr.append(rng.randint(1, 10 if size == "small" else 10**4))
+      return {"start_time": st, "end_time": en, "profit": pr}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    Sort jobs by end time. For each job, you either skip it, or take it plus
+    the best you could earn from jobs finishing by its start.
+  2: |
+    DP over jobs sorted by end: `best(i) = max(best(i − 1), profit_i +
+    best(latest job ending ≤ start_i))`. Find that latest job with **binary
+    search** on end times.
+  3: |
+    Sorted by end: [1,3] 20, [2,5] 30, [4,7] 35, [6,9] 15. best: 20, 30,
+    max(30, 35 + 20) = 55, max(55, 15 + 30) = 55.
+  4: |
+    ```
+    jobs sorted by end; ends = [0]; best = [0]
+    for e, s, p in jobs:
+        k = bisect_right(ends, s) - 1
+        if best[k] + p > best[-1]: ends.append(e); best.append(best[k] + p)
+    return best[-1]
+    ```
+tests:
+  visible:
+    - input: {start_time: [1, 2, 4, 6], end_time: [3, 5, 7, 9], profit: [20, 30, 35, 15]}
+      expected: 55
+    - input: {start_time: [1], end_time: [2], profit: [5]}
+      expected: 5
+  hidden:
+    - input: {start_time: [1, 1], end_time: [2, 3], profit: [5, 4]}
+      expected: 5
+    - input: {start_time: [1, 2], end_time: [2, 3], profit: [5, 4]}
+      expected: 9
+    - input: {start_time: [1, 1, 1], end_time: [10, 10, 10], profit: [3, 9, 6]}
+      expected: 9
+    - input: {start_time: [1, 5, 2], end_time: [10, 6, 4], profit: [10, 7, 7]}
+      expected: 14
+    - input: {start_time: [1, 3, 5, 7], end_time: [3, 5, 7, 9], profit: [1, 1, 1, 1]}
+      expected: 4
+    - input: {start_time: [1, 999999999], end_time: [1000000000, 1000000000], profit: [10000, 1]}
+      expected: 10000
+    - input: {start_time: [2, 3, 6, 1, 8], end_time: [5, 7, 9, 4, 10], profit: [8, 12, 5, 6, 4]}
+      expected: 16
+    - input: {start_time: [4, 1, 3, 7], end_time: [8, 4, 6, 9], profit: [9, 3, 5, 4]}
+      expected: 12

@@ -1,0 +1,136 @@
+slug: time-based-key-value-store
+title: Time Based Key-Value Store
+difficulty: medium
+source: classic
+leetcode: {number: 981, url: "https://leetcode.com/problems/time-based-key-value-store/"}
+lists: [neetcode150]
+concepts: [binary-search, hash-maps]
+kind: class
+description: |
+  Build a key-value store that remembers every value a key has had over time.
+
+  Implement `TimeMap`:
+  - `TimeMap()` starts empty.
+  - `set(key, value, timestamp)` records that `key` had `value` from time
+    `timestamp` on.
+  - `get(key, timestamp)` returns the value of `key` at time `timestamp`:
+    the value whose set-time is the **largest one ≤ `timestamp`**, or `""` if
+    there is none.
+
+  Timestamps passed to `set` are strictly increasing across all calls.
+examples:
+  - input:
+      operations: [TimeMap, set, get, get, set, get, get]
+      arguments: [[], [color, red, 2], [color, 1], [color, 5], [color, blue, 7], [color, 7], [color, 6]]
+    output: [null, null, "", red, null, blue, red]
+    explanation: "Before time 2 there is no value. From 7 on it's blue; at 6 it's still red."
+constraints:
+  - "keys and values are lowercase letters, length 1..100"
+  - "1 <= timestamp <= 10^7"
+  - "at most 2 * 10^5 calls"
+signature:
+  class_name: TimeMap
+  returns: "list"
+starter_code:
+  python: |
+    class TimeMap:
+        def __init__(self):
+            pass
+
+        def set(self, key: str, value: str, timestamp: int) -> None:
+            pass
+
+        def get(self, key: str, timestamp: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class TimeMap:
+        def __init__(self):
+            self.history = {}  # key -> list of (timestamp, value), timestamps increasing
+
+        def set(self, key: str, value: str, timestamp: int) -> None:
+            self.history.setdefault(key, []).append((timestamp, value))
+
+        def get(self, key: str, timestamp: int) -> str:
+            entries = self.history.get(key, [])
+            lo, hi = 0, len(entries) - 1
+            answer = ""
+            while lo <= hi:  # last entry with time <= timestamp
+                mid = (lo + hi) // 2
+                if entries[mid][0] <= timestamp:
+                    answer = entries[mid][1]
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+            return answer
+brute_force:
+  python: |
+    class TimeMap:
+        def __init__(self):
+            self.log = []
+
+        def set(self, key, value, timestamp):
+            self.log.append((key, value, timestamp))
+
+        def get(self, key, timestamp):
+            best_t, best_v = -1, ""
+            for k, v, t in self.log:
+                if k == key and t <= timestamp and t > best_t:
+                    best_t, best_v = t, v
+            return best_v
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 10), "large": rng.randint(1, 2000), "max": 100000}[size]
+      keys = ["a", "bb", "key"] if size != "max" else ["k"]
+      ops, args, t = ["TimeMap"], [[]], 0
+      for i in range(calls):
+          if (size == "max" and i < calls // 2) or (size != "max" and rng.random() < 0.5):
+              t += rng.randint(1, 5)
+              ops.append("set"); args.append([rng.choice(keys), rng.choice(["x", "yy", "zzz"]), t])
+          else:
+              ops.append("get"); args.append([rng.choice(keys + ["none"]), rng.randint(1, t + 5)])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(1) set, O(log n) get", space: "O(n)"}
+hints:
+  1: |
+    For each key, the values arrive in time order. Given a query time, which
+    entry do you want, and how do you find it fast in a sorted list?
+  2: |
+    Map each key to a **list of (timestamp, value)**; it's automatically
+    sorted because timestamps increase. For `get`, **binary search** for the
+    last entry whose timestamp is ≤ the query.
+  3: |
+    color → [(2, red), (7, blue)]. get(color, 6): mid entry (2, red) ≤ 6 →
+    remember red, search right. (7, blue) > 6 → search left. Answer red.
+    get(color, 1): nothing ≤ 1 → "".
+  4: |
+    ```
+    set: history[key].append((timestamp, value))
+    get: entries = history[key] or []
+         lo, hi = 0, len-1; ans = ""
+         while lo <= hi:
+             mid = ...; if entries[mid].time <= t: ans = entries[mid].value; lo = mid+1
+             else: hi = mid-1
+         return ans
+    ```
+tests:
+  visible:
+    - input: {operations: [TimeMap, set, get, get, set, get, get], arguments: [[], [color, red, 2], [color, 1], [color, 5], [color, blue, 7], [color, 7], [color, 6]]}
+      expected: [null, null, "", "red", null, "blue", "red"]
+  hidden:
+    - input: {operations: [TimeMap, get], arguments: [[], [x, 10]]}
+      expected: [null, ""]
+    - input: {operations: [TimeMap, set, get], arguments: [[], [x, v, 5], [x, 5]]}
+      expected: [null, null, "v"]
+    - input: {operations: [TimeMap, set, get], arguments: [[], [x, v, 5], [x, 4]]}
+      expected: [null, null, ""]
+    - input: {operations: [TimeMap, set, set, get, get], arguments: [[], [a, one, 1], [b, two, 2], [a, 3], [b, 1]]}
+      expected: [null, null, null, "one", ""]
+    - input: {operations: [TimeMap, set, set, set, get, get, get], arguments: [[], [k, p, 10], [k, q, 20], [k, r, 30], [k, 25], [k, 30], [k, 10000000]]}
+      expected: [null, null, null, null, "q", "r", "r"]
+    - input: {operations: [TimeMap, set, set, get, get], arguments: [[], [k, same, 1], [k, same, 2], [k, 2], [z, 2]]}
+      expected: [null, null, null, "same", ""]
+    - input: {operations: [TimeMap, set, get, set, get, get], arguments: [[], [m, aa, 3], [m, 9], [m, bb, 10], [m, 9], [m, 11]]}
+      expected: [null, null, "aa", null, "aa", "bb"]
+    - input: {operations: [TimeMap, set, set, set, set, get], arguments: [[], [a, w, 1], [a, x, 2], [a, y, 3], [a, z, 4], [a, 3]]}
+      expected: [null, null, null, null, null, "y"]

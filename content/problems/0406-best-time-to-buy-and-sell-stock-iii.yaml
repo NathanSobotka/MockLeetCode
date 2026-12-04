@@ -1,0 +1,109 @@
+slug: best-time-to-buy-and-sell-stock-iii
+title: Best Time to Buy and Sell Stock III
+difficulty: hard
+source: classic
+leetcode: {number: 123, url: "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  `prices[i]` is a stock's price on day `i`. You may complete **at most two**
+  transactions (a buy followed later by a sell), and you can't hold more than
+  one share at a time, so you must sell before buying again. Return the
+  largest total profit.
+examples:
+  - input: {prices: [2, 5, 1, 7, 3, 9]}
+    output: 12
+    explanation: "Buy at 1, sell at 7; buy at 3, sell at 9."
+  - input: {prices: [9, 7, 4, 1]}
+    output: 0
+    explanation: "Prices only fall: don't trade."
+constraints:
+  - "1 <= len(prices) <= 10^5; 0 <= prices[i] <= 10^5"
+signature:
+  function: max_profit
+  params:
+    - {name: prices, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int]) -> int:
+            # best cash in each of four states, after the days seen so far
+            buy1 = buy2 = float("-inf")    # holding the 1st / 2nd share
+            sell1 = sell2 = 0              # finished 1 / 2 transactions
+            for p in prices:
+                buy1 = max(buy1, -p)
+                sell1 = max(sell1, buy1 + p)
+                buy2 = max(buy2, sell1 - p)     # second buy is paid from the first profit
+                sell2 = max(sell2, buy2 + p)
+            return sell2
+brute_force:
+  python: |
+    class Solution:
+        def max_profit(self, prices):
+            n = len(prices)
+            # best single trade inside prices[:i] and inside prices[i:], tried for every split i
+            left = [0] * (n + 1)
+            low = float("inf")
+            for i, p in enumerate(prices):
+                low = min(low, p)
+                left[i + 1] = max(left[i], p - low)
+            best, high = 0, float("-inf")
+            right = 0
+            for i in range(n - 1, -1, -1):
+                high = max(high, prices[i])
+                right = max(right, high - prices[i])
+                best = max(best, left[i] + right)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = 10 if size == "small" else 100000
+      return {"prices": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Describe where you can be at the end of a day: before any trade, holding
+    the first share, done with one trade, holding the second, done with two.
+  2: |
+    Track the best cash for each state. Each day: `buy1 = max(buy1, −p)`,
+    `sell1 = max(sell1, buy1 + p)`, `buy2 = max(buy2, sell1 − p)`,
+    `sell2 = max(sell2, buy2 + p)`. (Another way: best single trade on the left of
+    each split plus best on the right.)
+  3: |
+    [2, 5, 1, 7, 3, 9]: one trade alone gives at most 8 (1 → 9), but two trades
+    1 → 7 and 3 → 9 give 6 + 6 = 12.
+  4: |
+    ```
+    buy1 = buy2 = -inf; sell1 = sell2 = 0
+    for p: update buy1, sell1, buy2, sell2 in that order
+    return sell2
+    ```
+tests:
+  visible:
+    - input: {prices: [2, 5, 1, 7, 3, 9]}
+      expected: 12
+    - input: {prices: [9, 7, 4, 1]}
+      expected: 0
+  hidden:
+    - input: {prices: [5]}
+      expected: 0
+    - input: {prices: [1, 2]}
+      expected: 1
+    - input: {prices: [1, 2, 3, 4, 5, 6]}
+      expected: 5
+    - input: {prices: [3, 3, 3]}
+      expected: 0
+    - input: {prices: [1, 5, 2, 8, 3, 10]}
+      expected: 14
+    - input: {prices: [6, 1, 3, 2, 4, 7]}
+      expected: 7
+    - input: {prices: [2, 1, 4, 5, 2, 9, 7]}
+      expected: 11
+    - input: {prices: [8, 2, 10, 1, 1, 4, 0, 6]}
+      expected: 14

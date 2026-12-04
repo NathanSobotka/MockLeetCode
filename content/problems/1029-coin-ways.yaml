@@ -1,0 +1,137 @@
+slug: coin-ways
+title: 'Debug: Coin Ways'
+difficulty: hard
+mode: debug
+concepts:
+- debug-state
+- dynamic-programming
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `ways` returns how many different combinations of `coins` (unlimited of each, order
+    doesn't matter) add up to `amount`. Every call must be independent of earlier calls.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    coins:
+    - 1
+    - 2
+    - 5
+    amount: 5
+  output: 4
+- input: &id002
+    coins:
+    - 2
+    amount: 3
+  output: 0
+constraints: []
+signature:
+  function: ways
+  params:
+  - name: coins
+    type: list[int]
+  - name: amount
+    type: int
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def ways(self, coins: List[int], amount: int) -> int:
+            return self._count(coins, amount, 0)
+
+        def _count(self, coins, amount, i, memo={}):
+            if amount == 0:
+                return 1
+            if amount < 0 or i == len(coins):
+                return 0
+            key = (amount, i)
+            if key not in memo:
+                memo[key] = self._count(coins, amount - coins[i], i, memo) + self._count(coins, amount, i + 1, memo)
+            return memo[key]
+reference_solution:
+  python: |
+    class Solution:
+        def ways(self, coins: List[int], amount: int) -> int:
+            return self._count(coins, amount, 0, {})
+
+        def _count(self, coins, amount, i, memo={}):
+            if amount == 0:
+                return 1
+            if amount < 0 or i == len(coins):
+                return 0
+            key = (amount, i)
+            if key not in memo:
+                memo[key] = self._count(coins, amount - coins[i], i, memo) + self._count(coins, amount, i + 1, memo)
+            return memo[key]
+bug:
+  lines:
+  - 3
+  - 5
+  summary: '`memo={}` is created once and shared by every call, so answers cached for one coin list are reused for
+    a different coin list.'
+complexity:
+  time: O(amount·k)
+  space: O(amount·k)
+hints:
+  1: Each test passes when run alone (try it with Run and custom input), but fails after other tests.
+  2: What survives from one call of `ways` to the next?
+  3: 'Line 5: the default `memo={}` is evaluated once, when the method is defined. The key (amount, i) doesn''t
+    say which coins.'
+  4: 'Pass a fresh memo per call: `self._count(coins, amount, 0, {})` (or use `memo=None`).'
+tests:
+  visible:
+  - input: *id001
+    expected: 4
+  - input: *id002
+    expected: 0
+  hidden:
+  - input:
+      coins:
+      - 3
+      amount: 0
+    expected: 1
+  - input:
+      coins:
+      - 1
+      amount: 7
+    expected: 1
+  - input:
+      coins:
+      - 2
+      - 3
+      amount: 7
+    expected: 1
+  - input:
+      coins:
+      - 5
+      - 10
+      amount: 3
+    expected: 0
+  - input:
+      coins:
+      - 1
+      - 2
+      amount: 4
+    expected: 3
+  - input:
+      coins:
+      - 3
+      - 4
+      - 7
+      amount: 14
+    expected: 3
+  - input:
+      coins:
+      - 10
+      - 1
+      amount: 12
+    expected: 2
+  - input:
+      coins:
+      - 2
+      - 5
+      - 3
+      - 6
+      amount: 10
+    expected: 5

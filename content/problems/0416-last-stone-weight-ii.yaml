@@ -1,0 +1,107 @@
+slug: last-stone-weight-ii
+title: Last Stone Weight II
+difficulty: medium
+source: classic
+leetcode: {number: 1049, url: "https://leetcode.com/problems/last-stone-weight-ii/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Each turn you smash **any** two stones together: equal stones both vanish;
+  otherwise the lighter one vanishes and the heavier one shrinks by the
+  lighter one's weight. Continue until at most one stone remains. Return the
+  smallest possible weight of that last stone (0 if none remain).
+examples:
+  - input: {stones: [5, 3, 8, 2]}
+    output: 2
+    explanation: "Split into {5, 3} and {8, 2}: the totals 8 and 10 differ by 2."
+  - input: {stones: [7]}
+    output: 7
+constraints:
+  - "1 <= len(stones) <= 30; 1 <= stones[i] <= 100"
+signature:
+  function: last_stone_weight_ii
+  params:
+    - {name: stones, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def last_stone_weight_ii(self, stones: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def last_stone_weight_ii(self, stones: List[int]) -> int:
+            # every smashing order puts + or − in front of each weight; the best answer
+            # is the smallest |group A − group B| over all ways to split the stones
+            total = sum(stones)
+            reachable = 1                     # bit s set: some subset sums to s
+            for w in stones:
+                reachable |= reachable << w
+            for s in range(total // 2, -1, -1):
+                if reachable >> s & 1:
+                    return total - 2 * s
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def last_stone_weight_ii(self, stones):
+            @lru_cache(maxsize=None)
+            def smash(pile):                  # actually play every pair choice
+                if len(pile) <= 1:
+                    return pile[0] if pile else 0
+                best = float("inf")
+                for i in range(len(pile)):
+                    for j in range(i + 1, len(pile)):
+                        rest = list(pile[:i] + pile[i + 1:j] + pile[j + 1:])
+                        if pile[i] != pile[j]:
+                            rest.append(abs(pile[i] - pile[j]))
+                        best = min(best, smash(tuple(sorted(rest))))
+                return best
+            return smash(tuple(sorted(stones)))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 7), "max": 30}[size]
+      return {"stones": [rng.randint(1, 100 if size != "small" else 12) for _ in range(n)]}
+complexity: {time: "O(n · total)", space: "O(total)"}
+hints:
+  1: |
+    Follow the arithmetic of one game: the final stone is a sum of the original
+    weights, each with a + or − sign. Which sign patterns are possible?
+  2: |
+    Every split into two groups is achievable, and the result is |sum A − sum B|.
+    So find the subset sum closest to `total / 2` (a 0/1 knapsack / subset-sum
+    over reachable sums).
+  3: |
+    [5, 3, 8, 2], total 18: the reachable subset sum closest to 9 from below is 8
+    (5 + 3, or 8 alone) → 18 − 16 = 2.
+  4: |
+    ```
+    reachable = {0}; for w: reachable |= {s + w for s in reachable}
+    s = largest reachable <= total // 2
+    return total - 2 * s
+    ```
+tests:
+  visible:
+    - input: {stones: [5, 3, 8, 2]}
+      expected: 2
+    - input: {stones: [7]}
+      expected: 7
+  hidden:
+    - input: {stones: [4, 4]}
+      expected: 0
+    - input: {stones: [1, 2]}
+      expected: 1
+    - input: {stones: [1, 1, 1]}
+      expected: 1
+    - input: {stones: [10, 3, 3, 3]}
+      expected: 1
+    - input: {stones: [9, 6, 5, 4]}
+      expected: 2
+    - input: {stones: [100, 1, 1, 1]}
+      expected: 97
+    - input: {stones: [6, 2, 5, 4, 7]}
+      expected: 0
+    - input: {stones: [13, 2, 9, 11, 4, 7]}
+      expected: 2

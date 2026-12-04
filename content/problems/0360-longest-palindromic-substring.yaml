@@ -1,0 +1,106 @@
+slug: longest-palindromic-substring
+title: Longest Palindromic Substring
+difficulty: medium
+source: classic
+leetcode: {number: 5, url: "https://leetcode.com/problems/longest-palindromic-substring/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming, strings, two-pointers]
+description: |
+  Return the longest substring of `s` that reads the same forwards and
+  backwards. If several have the maximum length, return the one that starts
+  **earliest**.
+examples:
+  - input: {s: "xabacd"}
+    output: "aba"
+  - input: {s: "tt"}
+    output: "tt"
+constraints:
+  - "1 <= len(s) <= 1000; letters and digits"
+signature:
+  function: longest_palindrome
+  params:
+    - {name: s, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def longest_palindrome(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_palindrome(self, s: str) -> str:
+            best_start, best_len = 0, 1
+
+            def grow(lo, hi):
+                while lo >= 0 and hi < len(s) and s[lo] == s[hi]:
+                    lo -= 1
+                    hi += 1
+                return lo + 1, hi - lo - 1           # start and length after over-stepping
+
+            for centre in range(len(s)):             # odd centres (a letter) and even ones (a gap)
+                for start, length in (grow(centre, centre), grow(centre, centre + 1)):
+                    if length > best_len or (length == best_len and start < best_start):
+                        best_start, best_len = start, length
+            return s[best_start:best_start + best_len]
+brute_force:
+  python: |
+    class Solution:
+        def longest_palindrome(self, s):
+            n = len(s)
+            # dp[i][j]: s[i..j] is a palindrome; scan lengths from long to short, starts left to right
+            dp = [[False] * n for _ in range(n)]
+            for i in range(n - 1, -1, -1):
+                for j in range(i, n):
+                    dp[i][j] = s[i] == s[j] and (j - i < 2 or dp[i + 1][j - 1])
+            for length in range(n, 0, -1):
+                for i in range(n - length + 1):
+                    if dp[i][i + length - 1]:
+                        return s[i:i + length]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 100), "max": 1000}[size]
+      pool = rng.choice(["ab", "abc", "abcdefghij"]) if size != "max" else "a"
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n²)", space: "O(1)"}
+hints:
+  1: |
+    Every palindrome has a centre. Starting from a centre, how would you find
+    the longest palindrome around it?
+  2: |
+    **Expand around the centre**: for each of the 2n − 1 centres (each letter,
+    and each gap between letters for even lengths), extend outwards while the
+    ends match. Keep the longest; break ties by the earlier start. (A DP table
+    `pal[i][j]` also works in O(n²) time and space.)
+  3: |
+    "xabacd": centre at the 'b' expands to "aba" (then x ≠ c stops it). Nothing
+    longer exists.
+  4: |
+    ```
+    for c in range(n): try grow(c, c) and grow(c, c + 1)
+        grow: while ends match, step out; return the palindrome's start and length
+    keep the longest (earliest start on ties)
+    ```
+tests:
+  visible:
+    - input: {s: "xabacd"}
+      expected: "aba"
+    - input: {s: "tt"}
+      expected: "tt"
+  hidden:
+    - input: {s: "q"}
+      expected: "q"
+    - input: {s: "pq"}
+      expected: "p"
+    - input: {s: "aaaa"}
+      expected: "aaaa"
+    - input: {s: "abcba"}
+      expected: "abcba"
+    - input: {s: "abacdfgdcaba"}
+      expected: "aba"
+    - input: {s: "forgeeksskeegfor"}
+      expected: "geeksskeeg"
+    - input: {s: "1221x323"}
+      expected: "1221"
+    - input: {s: "abcdefg"}
+      expected: "a"

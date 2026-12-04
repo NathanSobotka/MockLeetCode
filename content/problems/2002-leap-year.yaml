@@ -1,0 +1,95 @@
+slug: leap-year
+title: 'Refactor: Leap Year'
+difficulty: easy
+mode: refactor
+concepts:
+- refactor-naming
+- refactor-guard-clauses
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns True if `year` is a leap year: divisible by 4, except century years, which
+    must also be divisible by 400.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    year: 2024
+  output: true
+- input: &id002
+    year: 1900
+  output: false
+constraints: []
+signature:
+  function: is_leap
+  params:
+  - name: year
+    type: int
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_leap(self, year: int) -> bool:
+            f = False
+            if year % 4 == 0:
+                if year % 100 == 0:
+                    if year % 400 == 0:
+                        f = True
+                    else:
+                        f = False
+                else:
+                    f = True
+            else:
+                f = False
+            if f == True:
+                return True
+            else:
+                return False
+reference_solution:
+  python: |
+    class Solution:
+        def is_leap(self, year: int) -> bool:
+            divisible = lambda divisor: year % divisor == 0
+            return divisible(4) and (not divisible(100) or divisible(400))
+refactor_goals:
+- Return the condition directly instead of setting a flag
+- Remove the nested if/else pyramid
+complexity:
+  time: O(1)
+  space: O(1)
+hints:
+  1: The function computes a True/False answer. Do you need a variable and an if to return it?
+  2: '`if f == True: return True else: return False` is just `return f`.'
+  3: 'Write the rule as one boolean expression: divisible by 4 and (not by 100, or by 400).'
+  4: '`return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)`.'
+tests:
+  visible:
+  - input: *id001
+    expected: true
+  - input: *id002
+    expected: false
+  hidden:
+  - input:
+      year: 2000
+    expected: true
+  - input:
+      year: 2023
+    expected: false
+  - input:
+      year: 2100
+    expected: false
+  - input:
+      year: 2400
+    expected: true
+  - input:
+      year: 4
+    expected: true
+  - input:
+      year: 1
+    expected: false
+  - input:
+      year: 1600
+    expected: true
+  - input:
+      year: 1996
+    expected: true

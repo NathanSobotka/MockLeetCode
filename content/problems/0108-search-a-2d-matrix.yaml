@@ -1,0 +1,109 @@
+slug: search-a-2d-matrix
+title: Search a 2D Matrix
+difficulty: medium
+source: classic
+leetcode: {number: 74, url: "https://leetcode.com/problems/search-a-2d-matrix/"}
+lists: [neetcode150]
+concepts: [binary-search, arrays]
+description: |
+  `matrix` is an `m × n` grid of integers in which:
+  - each row is sorted in increasing order, and
+  - the first value of each row is larger than the last value of the row
+    above it.
+
+  Return `true` if `target` is in the grid. Aim for O(log(m·n)).
+examples:
+  - input: {matrix: [[2, 4, 9], [12, 15, 20], [31, 40, 41]], target: 15}
+    output: true
+  - input: {matrix: [[2, 4, 9], [12, 15, 20], [31, 40, 41]], target: 10}
+    output: false
+constraints:
+  - "1 <= m, n <= 100"
+  - "-10^4 <= matrix[i][j], target <= 10^4"
+signature:
+  function: search_matrix
+  params:
+    - {name: matrix, type: "list[list[int]]"}
+    - {name: target, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def search_matrix(self, matrix: List[List[int]], target: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def search_matrix(self, matrix: List[List[int]], target: int) -> bool:
+            m, n = len(matrix), len(matrix[0])
+            lo, hi = 0, m * n - 1  # treat the grid as one sorted list of m*n values
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                value = matrix[mid // n][mid % n]
+                if value == target:
+                    return True
+                if value < target:
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def search_matrix(self, matrix, target):
+            return any(target in row for row in matrix)
+generator: |
+  def generate(rng, size):
+      top = {"small": 3, "large": 30, "max": 100}[size]
+      m = rng.randint(1, top) if size != "max" else top
+      n = rng.randint(1, top) if size != "max" else top
+      values = sorted(rng.sample(range(-10**4, 10**4 + 1), m * n))
+      grid = [values[r * n:(r + 1) * n] for r in range(m)]
+      target = rng.choice(values) if rng.random() < 0.5 else rng.randint(-10**4, 10**4)
+      return {"matrix": grid, "target": target}
+complexity: {time: "O(log(m·n))", space: "O(1)"}
+hints:
+  1: |
+    If you read the grid row by row, left to right, what do the values look
+    like?
+  2: |
+    The grid is really one **sorted list** of `m·n` values laid out in rows.
+    Binary search over positions `0..m·n−1`, converting position `p` to the cell
+    `(p // n, p % n)`.
+  3: |
+    3×3 grid, target 15: lo 0, hi 8, mid 4 → cell (1, 1) = 15 → found.
+    For target 10: mid 4 → 15 > 10 → hi 3. mid 1 → (0,1) = 4 → lo 2. mid 2 → 9 →
+    lo 3. mid 3 → 12 → hi 2. lo > hi → false.
+  4: |
+    ```
+    lo, hi = 0, m*n - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        v = matrix[mid // n][mid % n]
+        if v == target: return true
+        if v < target: lo = mid + 1 else: hi = mid - 1
+    return false
+    ```
+tests:
+  visible:
+    - input: {matrix: [[2, 4, 9], [12, 15, 20], [31, 40, 41]], target: 15}
+      expected: true
+    - input: {matrix: [[2, 4, 9], [12, 15, 20], [31, 40, 41]], target: 10}
+      expected: false
+  hidden:
+    - input: {matrix: [[5]], target: 5}
+      expected: true
+    - input: {matrix: [[5]], target: -5}
+      expected: false
+    - input: {matrix: [[1, 3, 5, 7]], target: 7}
+      expected: true
+    - input: {matrix: [[1], [3], [5]], target: 4}
+      expected: false
+    - input: {matrix: [[1, 2], [3, 4]], target: 1}
+      expected: true
+    - input: {matrix: [[1, 2], [3, 4]], target: 4}
+      expected: true
+    - input: {matrix: [[-10, -8], [-3, 0], [6, 10000]], target: 10000}
+      expected: true
+    - input: {matrix: [[2, 4, 9], [12, 15, 20], [31, 40, 41]], target: 42}
+      expected: false

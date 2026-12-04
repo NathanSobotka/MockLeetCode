@@ -1,0 +1,104 @@
+slug: partition-equal-subset-sum
+title: Partition Equal Subset Sum
+difficulty: medium
+source: classic
+leetcode: {number: 416, url: "https://leetcode.com/problems/partition-equal-subset-sum/"}
+lists: [neetcode150]
+concepts: [dynamic-programming]
+description: |
+  Return `true` if `nums` can be split into two groups (every number in
+  exactly one group) with equal sums.
+examples:
+  - input: {nums: [3, 1, 4, 2]}
+    output: true
+    explanation: "{3, 2} and {1, 4} both sum to 5."
+  - input: {nums: [2, 3, 7]}
+    output: false
+constraints:
+  - "1 <= len(nums) <= 200; 1 <= nums[i] <= 100"
+signature:
+  function: can_partition
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def can_partition(self, nums: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def can_partition(self, nums: List[int]) -> bool:
+            total = sum(nums)
+            if total % 2:
+                return False
+            half = total // 2
+            reachable = [True] + [False] * half      # reachable[s]: some subset sums to s
+            for x in nums:
+                for s in range(half, x - 1, -1):      # backwards so each number is used once
+                    if reachable[s - x]:
+                        reachable[s] = True
+                if reachable[half]:
+                    return True
+            return reachable[half]
+brute_force:
+  python: |
+    class Solution:
+        def can_partition(self, nums):
+            total = sum(nums)
+            if total % 2:
+                return False
+            sums = {0}                                # every reachable subset sum
+            for x in nums:
+                sums |= {s + x for s in sums}
+            return total // 2 in sums
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 60), "max": 200}[size]
+      top = {"small": 10, "large": 100, "max": 100}[size]
+      nums = [rng.randint(1, top) for _ in range(n)]
+      if size == "max":
+          nums = [rng.choice([2, 4, 6, 100]) for _ in range(n - 1)] + [1]   # odd-ish trap: total parity
+      return {"nums": nums}
+complexity: {time: "O(n · sum)", space: "O(sum)"}
+hints:
+  1: |
+    If the total is odd, it's impossible. Otherwise, what single question
+    about subsets do you need to answer?
+  2: |
+    Is there a subset summing to `total / 2`? That's a **0/1 knapsack**: keep a
+    boolean array of reachable sums and, for each number, update it from high
+    sums down to low so the number isn't reused.
+  3: |
+    [3, 1, 4, 2], half 5: reachable {0} → {0, 3} → {0, 1, 3, 4} → {…, 5, …} ✓.
+  4: |
+    ```
+    if total odd: False
+    reach = [True] + [False] * half
+    for x in nums: for s in half..x: reach[s] |= reach[s - x]
+    return reach[half]
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 1, 4, 2]}
+      expected: true
+    - input: {nums: [2, 3, 7]}
+      expected: false
+  hidden:
+    - input: {nums: [1]}
+      expected: false
+    - input: {nums: [4, 4]}
+      expected: true
+    - input: {nums: [4, 5]}
+      expected: false
+    - input: {nums: [1, 1, 1, 1, 1, 1]}
+      expected: true
+    - input: {nums: [100, 1, 1, 1, 97]}
+      expected: true
+    - input: {nums: [2, 2, 3, 5]}
+      expected: false
+    - input: {nums: [6, 9, 7, 8, 4, 2]}
+      expected: true
+    - input: {nums: [100, 100, 100, 100, 100, 100, 100, 100, 100, 99, 1]}
+      expected: true

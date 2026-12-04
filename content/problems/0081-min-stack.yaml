@@ -1,0 +1,148 @@
+slug: min-stack
+title: Min Stack
+difficulty: medium
+source: classic
+leetcode: {number: 155, url: "https://leetcode.com/problems/min-stack/"}
+lists: [neetcode150]
+concepts: [stacks]
+kind: class
+description: |
+  Design a stack that, besides the usual operations, can report its
+  **smallest** value instantly. Implement `MinStack`:
+
+  - `MinStack()` creates an empty stack.
+  - `push(val)` puts `val` on top.
+  - `pop()` removes the top value.
+  - `top()` returns the top value.
+  - `get_min()` returns the smallest value currently in the stack.
+
+  **Every operation must run in O(1) time.** `pop`, `top` and `get_min` are
+  only called when the stack is not empty.
+
+  Each test is a list of operation names with their arguments. The expected
+  output lists what each call returns (`null` for the constructor, `push` and
+  `pop`).
+examples:
+  - input:
+      operations: [MinStack, push, push, push, get_min, pop, top, get_min]
+      arguments: [[], [4], [1], [7], [], [], [], []]
+    output: [null, null, null, null, 1, null, 1, 1]
+    explanation: "After pushing 4, 1, 7 the minimum is 1. Popping 7 leaves 1 on top, and the minimum is still 1."
+constraints:
+  - "-2^31 <= val <= 2^31 - 1"
+  - "at most 30000 calls in total"
+signature:
+  class_name: MinStack
+  returns: "list"
+starter_code:
+  python: |
+    class MinStack:
+        def __init__(self):
+            pass
+
+        def push(self, val: int) -> None:
+            pass
+
+        def pop(self) -> None:
+            pass
+
+        def top(self) -> int:
+            pass
+
+        def get_min(self) -> int:
+            pass
+reference_solution:
+  python: |
+    class MinStack:
+        def __init__(self):
+            self.items = []  # pairs (value, minimum of the stack up to and including it)
+
+        def push(self, val: int) -> None:
+            low = min(val, self.items[-1][1]) if self.items else val
+            self.items.append((val, low))
+
+        def pop(self) -> None:
+            self.items.pop()
+
+        def top(self) -> int:
+            return self.items[-1][0]
+
+        def get_min(self) -> int:
+            return self.items[-1][1]
+brute_force:
+  python: |
+    class MinStack:
+        def __init__(self):
+            self.items = []
+
+        def push(self, val):
+            self.items.append(val)
+
+        def pop(self):
+            self.items.pop()
+
+        def top(self):
+            return self.items[-1]
+
+        def get_min(self):
+            return min(self.items)
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 10), "large": rng.randint(1, 2000), "max": 30000}[size]
+      span = 5 if size == "small" else 2**31 - 1
+      ops, args, depth = ["MinStack"], [[]], 0
+      for i in range(calls):
+          if size == "max":
+              # build a tall stack, then hammer get_min: slow if the minimum is recomputed
+              choice = "push" if i < calls // 2 else "get_min"
+          else:
+              choice = "push" if depth == 0 else rng.choice(["push", "push", "pop", "top", "get_min"])
+          if choice == "push":
+              ops.append("push"); args.append([rng.randint(-span, span)]); depth += 1
+          else:
+              ops.append(choice); args.append([])
+              if choice == "pop":
+                  depth -= 1
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(1) per operation", space: "O(n)"}
+hints:
+  1: |
+    Recomputing the minimum after every pop is slow. When you push a value,
+    what do you already know about the minimum *below* it?
+  2: |
+    Store, next to each value, the **minimum of the stack at the moment it was
+    pushed**. Popping then automatically restores the previous minimum.
+  3: |
+    push 4 → (4, 4). push 1 → (1, min(1, 4) = 1). push 7 → (7, 1).
+    get_min reads the top pair's minimum: 1. pop removes (7, 1); the top is now
+    (1, 1), so top = 1 and get_min = 1.
+  4: |
+    ```
+    push(val):  low = min(val, top pair's min) if stack else val; push (val, low)
+    pop():      remove top pair
+    top():      top pair's value
+    get_min():  top pair's min
+    ```
+tests:
+  visible:
+    - input: {operations: [MinStack, push, push, push, get_min, pop, top, get_min], arguments: [[], [4], [1], [7], [], [], [], []]}
+      expected: [null, null, null, null, 1, null, 1, 1]
+    - input: {operations: [MinStack, push, get_min, top], arguments: [[], [-9], [], []]}
+      expected: [null, null, -9, -9]
+  hidden:
+    - input: {operations: [MinStack, push, push, get_min, pop, get_min], arguments: [[], [3], [3], [], [], []]}
+      expected: [null, null, null, 3, null, 3]
+    - input: {operations: [MinStack, push, push, push, get_min, pop, get_min, pop, get_min], arguments: [[], [5], [2], [8], [], [], [], [], []]}
+      expected: [null, null, null, null, 2, null, 2, null, 5]
+    - input: {operations: [MinStack, push, push, push, pop, pop, get_min, top], arguments: [[], [1], [2], [3], [], [], [], []]}
+      expected: [null, null, null, null, null, null, 1, 1]
+    - input: {operations: [MinStack, push, push, push, get_min, pop, get_min], arguments: [[], [6], [4], [2], [], [], []]}
+      expected: [null, null, null, null, 2, null, 4]
+    - input: {operations: [MinStack, push, push, get_min, top], arguments: [[], [2147483647], [-2147483648], [], []]}
+      expected: [null, null, null, -2147483648, -2147483648]
+    - input: {operations: [MinStack, push, pop, push, get_min], arguments: [[], [0], [], [10], []]}
+      expected: [null, null, null, null, 10]
+    - input: {operations: [MinStack, push, push, push, push, get_min, pop, pop, get_min, top], arguments: [[], [0], [-1], [-1], [3], [], [], [], [], []]}
+      expected: [null, null, null, null, null, -1, null, null, -1, -1]
+    - input: {operations: [MinStack, push, push, push, get_min, pop, pop, get_min], arguments: [[], [7], [7], [9], [], [], [], []]}
+      expected: [null, null, null, null, 7, null, null, 7]

@@ -1,0 +1,110 @@
+slug: order-total
+title: 'Debug: Order Total'
+difficulty: easy
+mode: debug
+concepts:
+- debug-python-gotchas
+- strings
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  Prices arrive from a form as strings like `"12"`. `order_total` returns the sum of all
+    prices as an integer.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    prices:
+    - '12'
+    - '3'
+  output: 15
+- input: &id002
+    prices:
+    - '5'
+  output: 5
+constraints: []
+signature:
+  function: order_total
+  params:
+  - name: prices
+    type: list[str]
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def order_total(self, prices: List[str]) -> int:
+            total = ""
+            for p in prices:
+                total += p
+            return int(total) if total else 0
+reference_solution:
+  python: |
+    class Solution:
+        def order_total(self, prices: List[str]) -> int:
+            total = 0
+            for p in prices:
+                total += int(p)
+            return total
+bug:
+  lines:
+  - 3
+  - 5
+  - 6
+  summary: Adding strings concatenates them ("12" + "3" == "123") instead of adding numbers.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: The results are far too large. Look at how the digits of the answer relate to the input.
+  2: The answer looks like the prices glued together. What does `+` do with two strings?
+  3: Lines 3-6 build a string. Convert each price before adding.
+  4: Start with `total = 0`, add `int(p)`, and return `total`.
+tests:
+  visible:
+  - input: *id001
+    expected: 15
+  - input: *id002
+    expected: 5
+  hidden:
+  - input:
+      prices: []
+    expected: 0
+  - input:
+      prices:
+      - '0'
+    expected: 0
+  - input:
+      prices:
+      - '1'
+      - '1'
+      - '1'
+    expected: 3
+  - input:
+      prices:
+      - '100'
+      - '250'
+    expected: 350
+  - input:
+      prices:
+      - '9'
+      - '90'
+      - '900'
+    expected: 999
+  - input:
+      prices:
+      - '7'
+      - '0'
+      - '3'
+    expected: 10
+  - input:
+      prices:
+      - '42'
+      - '8'
+    expected: 50
+  - input:
+      prices:
+      - '10'
+      - '20'
+      - '30'
+      - '40'
+    expected: 100

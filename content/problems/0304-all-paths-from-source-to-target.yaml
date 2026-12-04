@@ -1,0 +1,111 @@
+slug: all-paths-from-source-to-target
+title: All Paths From Source to Target
+difficulty: medium
+source: classic
+leetcode: {number: 797, url: "https://leetcode.com/problems/all-paths-from-source-to-target/"}
+lists: []
+concepts: [graphs, backtracking]
+description: |
+  `graph` is a directed acyclic graph with nodes `0 … n−1`; `graph[i]` lists
+  the nodes you can go to from node `i`. Return every path from node `0` to
+  node `n − 1`, each as a list of nodes. The paths may be listed in any order.
+examples:
+  - input: {graph: [[1, 3], [2], [3], []]}
+    output: [[0, 1, 2, 3], [0, 3]]
+  - input: {graph: [[1], []]}
+    output: [[0, 1]]
+constraints:
+  - "2 <= n <= 15; the graph has no cycles or self-loops"
+signature:
+  function: all_paths_source_target
+  params:
+    - {name: graph, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def all_paths_source_target(self, graph: List[List[int]]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def all_paths_source_target(self, graph: List[List[int]]) -> List[List[int]]:
+            target = len(graph) - 1
+            paths, path = [], [0]
+
+            def walk(node):
+                if node == target:
+                    paths.append(path[:])          # copy: `path` keeps changing
+                    return
+                for nxt in graph[node]:            # no cycles, so no visited set is needed
+                    path.append(nxt)
+                    walk(nxt)
+                    path.pop()
+
+            walk(0)
+            return paths
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def all_paths_source_target(self, graph):
+            target = len(graph) - 1
+            out, q = [], deque([[0]])
+            while q:                               # BFS over partial paths
+                p = q.popleft()
+                if p[-1] == target:
+                    out.append(p)
+                    continue
+                for nxt in graph[p[-1]]:
+                    q.append(p + [nxt])
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 5), "large": rng.randint(2, 9), "max": 15}[size]
+      p = rng.choice([0.3, 0.5, 0.8]) if size != "max" else 0.7
+      graph = [[j for j in range(i + 1, n) if rng.random() < p] for i in range(n)]
+      graph[n - 1] = []
+      return {"graph": graph}
+complexity: {time: "O(2^n · n) in the worst case", space: "O(n) besides the output"}
+hints:
+  1: |
+    The graph has no cycles, so a path can never revisit a node. How would you
+    list every path with a depth-first search?
+  2: |
+    **Backtracking DFS** from node 0: keep the current path, append a neighbour,
+    recurse, then pop it. When you reach `n − 1`, save a **copy** of the path.
+    No visited set is needed in a DAG.
+  3: |
+    From 0: go to 1 → 2 → 3 ✓ (save 0,1,2,3). Back to 0, go to 3 ✓ (save 0,3).
+  4: |
+    ```
+    path = [0]
+    def walk(v):
+        if v == target: paths.append(path[:]); return
+        for w in graph[v]: path.append(w); walk(w); path.pop()
+    ```
+tests:
+  visible:
+    - input: {graph: [[1, 3], [2], [3], []]}
+      expected: [[0, 3], [0, 1, 2, 3]]
+    - input: {graph: [[1], []]}
+      expected: [[0, 1]]
+  hidden:
+    - input: {graph: [[], []]}
+      expected: []
+    - input: {graph: [[1, 2], [2], []]}
+      expected: [[0, 2], [0, 1, 2]]
+    - input: {graph: [[2], [2], []]}
+      expected: [[0, 2]]
+    - input: {graph: [[1, 2, 3], [3], [3], []]}
+      expected: [[0, 3], [0, 1, 3], [0, 2, 3]]
+    - input: {graph: [[1], [2], [3], [4], []]}
+      expected: [[0, 1, 2, 3, 4]]
+    - input: {graph: [[1, 2], [3], [3], [4], []]}
+      expected: [[0, 1, 3, 4], [0, 2, 3, 4]]
+    - input: {graph: [[1, 2, 3, 4], [2, 3, 4], [3, 4], [4], []]}
+      expected: [[0, 4], [0, 1, 4], [0, 2, 4], [0, 3, 4], [0, 1, 2, 4], [0, 1, 3, 4], [0, 2, 3, 4], [0, 1, 2, 3, 4]]
+    - input: {graph: [[3, 2], [4], [1, 4], [1, 2, 4], []]}
+      expected: [[0, 3, 4], [0, 2, 4], [0, 3, 1, 4], [0, 3, 2, 4], [0, 2, 1, 4], [0, 3, 2, 1, 4]]

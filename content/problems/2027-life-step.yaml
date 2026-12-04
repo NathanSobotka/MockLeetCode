@@ -1,0 +1,276 @@
+slug: life-step
+title: 'Refactor: Life Step'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-duplication
+- refactor-extract-function
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** computes one step of a cellular automaton on a grid of 0s and 1s: a live cell (1) with 2
+    or 3 live neighbours (of its 8) stays alive, a dead cell with exactly 3 becomes alive, and
+    every other cell is dead in the next step. Cells outside the grid count as dead.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    grid:
+    - - 0
+      - 1
+      - 0
+    - - 0
+      - 1
+      - 0
+    - - 0
+      - 1
+      - 0
+  output: &id002
+  - - 0
+    - 0
+    - 0
+  - - 1
+    - 1
+    - 1
+  - - 0
+    - 0
+    - 0
+- input: &id003
+    grid:
+    - - 1
+      - 1
+    - - 1
+      - 0
+  output: &id004
+  - - 1
+    - 1
+  - - 1
+    - 1
+constraints: []
+signature:
+  function: step
+  params:
+  - name: grid
+    type: list[list[int]]
+  returns: list[list[int]]
+starter_code:
+  python: |
+    class Solution:
+        def step(self, grid: List[List[int]]) -> List[List[int]]:
+            h = len(grid)
+            w = len(grid[0]) if h else 0
+            r = []
+            for i in range(h):
+                row = []
+                for j in range(w):
+                    c = 0
+                    if i > 0 and j > 0 and grid[i - 1][j - 1] == 1:
+                        c = c + 1
+                    if i > 0 and grid[i - 1][j] == 1:
+                        c = c + 1
+                    if i > 0 and j < w - 1 and grid[i - 1][j + 1] == 1:
+                        c = c + 1
+                    if j > 0 and grid[i][j - 1] == 1:
+                        c = c + 1
+                    if j < w - 1 and grid[i][j + 1] == 1:
+                        c = c + 1
+                    if i < h - 1 and j > 0 and grid[i + 1][j - 1] == 1:
+                        c = c + 1
+                    if i < h - 1 and grid[i + 1][j] == 1:
+                        c = c + 1
+                    if i < h - 1 and j < w - 1 and grid[i + 1][j + 1] == 1:
+                        c = c + 1
+                    if grid[i][j] == 1:
+                        if c == 2 or c == 3:
+                            row.append(1)
+                        else:
+                            row.append(0)
+                    else:
+                        if c == 3:
+                            row.append(1)
+                        else:
+                            row.append(0)
+                r.append(row)
+            return r
+reference_solution:
+  python: |
+    OFFSETS = [(d_row, d_col) for d_row in (-1, 0, 1) for d_col in (-1, 0, 1) if (d_row, d_col) != (0, 0)]
+
+
+    def live_neighbours(grid, row, col):
+        rows, cols = len(grid), len(grid[0])
+        return sum(
+            grid[row + d_row][col + d_col]
+            for d_row, d_col in OFFSETS
+            if 0 <= row + d_row < rows and 0 <= col + d_col < cols
+        )
+
+
+    def next_state(alive: int, neighbours: int) -> int:
+        return 1 if neighbours == 3 or (alive and neighbours == 2) else 0
+
+
+    class Solution:
+        def step(self, grid: List[List[int]]) -> List[List[int]]:
+            return [
+                [next_state(cell, live_neighbours(grid, row_index, col_index)) for col_index, cell in enumerate(row)]
+                for row_index, row in enumerate(grid)
+            ]
+refactor_goals:
+- Loop over the 8 neighbour offsets instead of 8 copied ifs
+- The survival rule in one small function
+- Descriptive names
+complexity:
+  time: O(rows*cols)
+  space: O(rows*cols)
+hints:
+  1: Eight ifs differ only in the direction they look. What if the directions were data?
+  2: A list of (row offset, column offset) pairs; one bounds check covers all eight.
+  3: 'Extract `live_neighbours(grid, row, col)` and `next_state(alive, neighbours)`; the rule is: 3 neighbours,
+    or alive with 2.'
+  4: step() becomes a nested comprehension calling the two helpers.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      grid: []
+    expected: []
+  - input:
+      grid:
+      - - 1
+    expected:
+    - - 0
+  - input:
+      grid:
+      - - 0
+    expected:
+    - - 0
+  - input:
+      grid:
+      - - 1
+        - 1
+        - 1
+    expected:
+    - - 0
+      - 1
+      - 0
+  - input:
+      grid:
+      - - 1
+      - - 1
+      - - 1
+    expected:
+    - - 0
+    - - 1
+    - - 0
+  - input:
+      grid:
+      - - 1
+        - 1
+      - - 1
+        - 1
+    expected:
+    - - 1
+      - 1
+    - - 1
+      - 1
+  - input:
+      grid:
+      - - 0
+        - 0
+        - 0
+        - 0
+      - - 0
+        - 1
+        - 1
+        - 0
+      - - 0
+        - 1
+        - 1
+        - 0
+      - - 0
+        - 0
+        - 0
+        - 0
+    expected:
+    - - 0
+      - 0
+      - 0
+      - 0
+    - - 0
+      - 1
+      - 1
+      - 0
+    - - 0
+      - 1
+      - 1
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 0
+  - input:
+      grid:
+      - - 0
+        - 1
+        - 0
+        - 0
+      - - 0
+        - 0
+        - 1
+        - 0
+      - - 1
+        - 1
+        - 1
+        - 0
+      - - 0
+        - 0
+        - 0
+        - 0
+    expected:
+    - - 0
+      - 0
+      - 0
+      - 0
+    - - 1
+      - 0
+      - 1
+      - 0
+    - - 0
+      - 1
+      - 1
+      - 0
+    - - 0
+      - 1
+      - 0
+      - 0
+  - input:
+      grid:
+      - - 1
+        - 0
+        - 1
+      - - 0
+        - 1
+        - 0
+      - - 1
+        - 0
+        - 1
+    expected:
+    - - 0
+      - 1
+      - 0
+    - - 1
+      - 0
+      - 1
+    - - 0
+      - 1
+      - 0
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 5), "large": rng.randint(20, 60), "max": 150}[size]
+      cols = {"small": rng.randint(1, 5), "large": rng.randint(20, 60), "max": 150}[size]
+      return {"grid": [[rng.randint(0, 1) for _ in range(cols)] for _ in range(rows)]}

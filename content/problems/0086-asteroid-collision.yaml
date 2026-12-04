@@ -1,0 +1,134 @@
+slug: asteroid-collision
+title: Asteroid Collision
+difficulty: medium
+source: classic
+leetcode: {number: 735, url: "https://leetcode.com/problems/asteroid-collision/"}
+lists: []
+concepts: [stacks, arrays]
+description: |
+  Asteroids fly along a line. For each value in `asteroids`, the absolute
+  value is the asteroid's size and the sign is its direction: positive moves
+  right, negative moves left. All move at the same speed.
+
+  When a right-mover meets a left-mover, the smaller one explodes; if they
+  are the same size, both explode. Asteroids moving the same way never meet.
+
+  Return the asteroids that remain after all collisions, in their original
+  left-to-right order.
+examples:
+  - input: {asteroids: [4, 9, -6]}
+    output: [4, 9]
+    explanation: -6 hits 9 and explodes.
+  - input: {asteroids: [3, 2, -5, 1]}
+    output: [-5, 1]
+    explanation: "-5 destroys 2, then 3. 1 moves right, away from everything."
+  - input: {asteroids: [7, -7]}
+    output: []
+constraints:
+  - "2 <= len(asteroids) <= 10^4"
+  - "-1000 <= asteroids[i] <= 1000, asteroids[i] != 0"
+signature:
+  function: asteroid_collision
+  params:
+    - {name: asteroids, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def asteroid_collision(self, asteroids: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def asteroid_collision(self, asteroids: List[int]) -> List[int]:
+            stack = []  # survivors so far
+            for a in asteroids:
+                alive = True
+                while alive and a < 0 and stack and stack[-1] > 0:
+                    if stack[-1] < -a:
+                        stack.pop()           # the right-mover explodes; keep going
+                    elif stack[-1] == -a:
+                        stack.pop()           # both explode
+                        alive = False
+                    else:
+                        alive = False         # the left-mover explodes
+                if alive:
+                    stack.append(a)
+            return stack
+brute_force:
+  python: |
+    class Solution:
+        def asteroid_collision(self, asteroids):
+            row = list(asteroids)
+            changed = True
+            while changed:
+                changed = False
+                for i in range(len(row) - 1):
+                    if row[i] > 0 and row[i + 1] < 0:  # a neighbouring pair heading at each other
+                        a, b = row[i], -row[i + 1]
+                        if a > b:
+                            del row[i + 1]
+                        elif a < b:
+                            del row[i]
+                        else:
+                            del row[i:i + 2]
+                        changed = True
+                        break
+            return row
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 800), "max": 10000}[size]
+      top = 5 if size == "small" else 1000
+      if size == "max":
+          return {"asteroids": [rng.randint(1, 999) for _ in range(n - 1)] + [-1000]}
+      return {"asteroids": [rng.choice([1, -1]) * rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Process the asteroids from left to right. A new left-mover can only hit the
+    right-movers that are still alive just before it. Which one does it meet
+    first?
+  2: |
+    Keep the survivors on a **stack**. When a left-mover arrives and the top of
+    the stack is a right-mover, they collide: pop smaller right-movers and keep
+    fighting until the left-mover dies or nothing is left to hit.
+  3: |
+    [3, 2, −5, 1]: stack [3, 2]. −5 vs 2 → 2 pops. −5 vs 3 → 3 pops. Stack
+    empty → push −5. 1 → push. Result [−5, 1].
+  4: |
+    ```
+    stack = []
+    for a in asteroids:
+        alive = true
+        while alive and a < 0 and stack and stack.top > 0:
+            if stack.top < -a: pop
+            elif stack.top == -a: pop; alive = false
+            else: alive = false
+        if alive: push a
+    return stack
+    ```
+tests:
+  visible:
+    - input: {asteroids: [4, 9, -6]}
+      expected: [4, 9]
+    - input: {asteroids: [3, 2, -5, 1]}
+      expected: [-5, 1]
+    - input: {asteroids: [7, -7]}
+      expected: []
+  hidden:
+    - input: {asteroids: [-1, 1]}
+      expected: [-1, 1]
+    - input: {asteroids: [-2, -3, 4, 5]}
+      expected: [-2, -3, 4, 5]
+    - input: {asteroids: [5, -1, -2, -3]}
+      expected: [5]
+    - input: {asteroids: [1, 2, 3, -10]}
+      expected: [-10]
+    - input: {asteroids: [1, -1, 2, -2, 3, -3]}
+      expected: []
+    - input: {asteroids: [6, 2, -2, -4, 8, -9]}
+      expected: [-9]
+    - input: {asteroids: [1000, -999, -1000]}
+      expected: []
+    - input: {asteroids: [-5, 3, -3, 5]}
+      expected: [-5, 5]

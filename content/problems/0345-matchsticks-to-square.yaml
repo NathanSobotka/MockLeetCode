@@ -1,0 +1,130 @@
+slug: matchsticks-to-square
+title: Matchsticks to Square
+difficulty: medium
+source: classic
+leetcode: {number: 473, url: "https://leetcode.com/problems/matchsticks-to-square/"}
+lists: []
+concepts: [backtracking, dynamic-programming]
+description: |
+  `matchsticks[i]` is the length of a stick. Using **every** stick exactly
+  once and without breaking any, can you form a square? Return `true` or
+  `false`.
+examples:
+  - input: {matchsticks: [2, 3, 1, 2, 4, 2, 2]}
+    output: true
+    explanation: "Total 16, side 4: {4}, {3, 1}, {2, 2}, {2, 2}."
+  - input: {matchsticks: [6, 2, 2, 2, 4]}
+    output: false
+    explanation: "Side would be 4, but the 6 is longer than a side."
+constraints:
+  - "1 <= len(matchsticks) <= 15; 1 <= matchsticks[i] <= 10^8"
+signature:
+  function: makesquare
+  params:
+    - {name: matchsticks, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def makesquare(self, matchsticks: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def makesquare(self, matchsticks: List[int]) -> bool:
+            total = sum(matchsticks)
+            if len(matchsticks) < 4 or total % 4:
+                return False
+            side = total // 4
+            sticks = sorted(matchsticks, reverse=True)   # long sticks first: fail fast
+            if sticks[0] > side:
+                return False
+            sides = [0] * 4
+
+            def place(i):
+                if i == len(sticks):
+                    return True
+                tried = set()
+                for s in range(4):
+                    if sides[s] + sticks[i] <= side and sides[s] not in tried:
+                        tried.add(sides[s])              # sides with equal length are interchangeable
+                        sides[s] += sticks[i]
+                        if place(i + 1):
+                            return True
+                        sides[s] -= sticks[i]
+                return False
+
+            return place(0)
+brute_force:
+  python: |
+    class Solution:
+        def makesquare(self, matchsticks):
+            total, n = sum(matchsticks), len(matchsticks)
+            if n < 4 or total % 4:
+                return False
+            side = total // 4
+            dp = [-1] * (1 << n)                          # dp[mask] = length of the side being built
+            dp[0] = 0
+            for mask in range(1 << n):
+                if dp[mask] < 0:
+                    continue
+                for i in range(n):
+                    if not mask >> i & 1 and dp[mask] + matchsticks[i] <= side:
+                        dp[mask | 1 << i] = (dp[mask] + matchsticks[i]) % side
+            return dp[(1 << n) - 1] == 0
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(4, 11), "max": 15}[size]
+      if rng.random() < 0.5 and n >= 4:              # build a real square, then cut sides into sticks
+          side = rng.randint(n // 4 + 1, 40)
+          sticks = []
+          for s in range(4):
+              parts = n // 4 + (1 if s < n % 4 else 0)
+              cuts = sorted(rng.sample(range(1, side), min(parts - 1, side - 1)))
+              sticks += [b - a for a, b in zip([0] + cuts, cuts + [side])]
+          rng.shuffle(sticks)
+          return {"matchsticks": sticks}
+      top = 10 if size != "max" else 10**8
+      return {"matchsticks": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(4^n) worst case, far less with pruning", space: "O(n)"}
+hints:
+  1: |
+    What must each side's length be? Which inputs can you reject without any
+    search?
+  2: |
+    Each side is `total / 4`. Reject if the total isn't divisible by 4 or a stick
+    is longer than a side. Then **backtrack**: put sticks (longest first) on one
+    of four sides without overflowing. Skip sides whose current length you
+    already tried for this stick.
+  3: |
+    [2, 3, 1, 2, 4, 2, 2]: side 4. Sorted 4, 3, 2, 2, 2, 2, 1: 4 → A; 3 → B; 2 → C;
+    2 → C (4); 2 → D; 2 → D (4); 1 → B (4) ✓.
+  4: |
+    ```
+    side = total // 4 (reject early cases); sort descending
+    def place(i): if i == n: True
+        for each side with a new length: if fits: add; if place(i+1): True; remove
+    ```
+tests:
+  visible:
+    - input: {matchsticks: [2, 3, 1, 2, 4, 2, 2]}
+      expected: true
+    - input: {matchsticks: [6, 2, 2, 2, 4]}
+      expected: false
+  hidden:
+    - input: {matchsticks: [5]}
+      expected: false
+    - input: {matchsticks: [1, 1, 1]}
+      expected: false
+    - input: {matchsticks: [7, 7, 7, 7]}
+      expected: true
+    - input: {matchsticks: [1, 1, 1, 1, 1, 1, 1, 1]}
+      expected: true
+    - input: {matchsticks: [5, 5, 5, 3, 2, 4]}
+      expected: false
+    - input: {matchsticks: [4, 4, 4, 3, 1, 2, 2]}
+      expected: false
+    - input: {matchsticks: [10, 6, 5, 5, 5, 3, 3, 3, 2, 2, 2, 2, 1, 1]}
+      expected: false
+    - input: {matchsticks: [100000000, 100000000, 100000000, 100000000]}
+      expected: true

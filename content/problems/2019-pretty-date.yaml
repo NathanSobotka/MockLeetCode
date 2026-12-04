@@ -1,0 +1,119 @@
+slug: pretty-date
+title: 'Refactor: Pretty Date'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-data-driven
+- refactor-naming
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** turns an ISO date "YYYY-MM-DD" into "Month D, YYYY" (e.g. "2024-03-07" -> "March 7, 2024").
+    Months outside 1-12 give "invalid".
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    iso: '2024-03-07'
+  output: March 7, 2024
+- input: &id002
+    iso: '1999-12-31'
+  output: December 31, 1999
+constraints: []
+signature:
+  function: pretty
+  params:
+  - name: iso
+    type: str
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def pretty(self, iso: str) -> str:
+            p = iso.split("-")
+            y = p[0]
+            m = int(p[1])
+            d = int(p[2])
+            if m == 1:
+                s = "January"
+            elif m == 2:
+                s = "February"
+            elif m == 3:
+                s = "March"
+            elif m == 4:
+                s = "April"
+            elif m == 5:
+                s = "May"
+            elif m == 6:
+                s = "June"
+            elif m == 7:
+                s = "July"
+            elif m == 8:
+                s = "August"
+            elif m == 9:
+                s = "September"
+            elif m == 10:
+                s = "October"
+            elif m == 11:
+                s = "November"
+            elif m == 12:
+                s = "December"
+            else:
+                return "invalid"
+            return s + " " + str(d) + ", " + y
+reference_solution:
+  python: |
+    MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+              "August", "September", "October", "November", "December"]
+
+
+    class Solution:
+        def pretty(self, iso: str) -> str:
+            year, month, day = iso.split("-")
+            month_number = int(month)
+            if not 1 <= month_number <= len(MONTHS):
+                return "invalid"
+            return f"{MONTHS[month_number - 1]} {int(day)}, {year}"
+refactor_goals:
+- Month names as a list, indexed by month number
+- Unpack the parts with names
+- An f-string for the result
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Twelve branches map a number to a name. What data structure maps an index to a value?
+  2: 'A list of month names: `MONTHS[m - 1]`.'
+  3: '`year, month, day = iso.split(''-'')`; check the range once with a guard clause.'
+  4: 'Guard `if not 1 <= month <= 12: return ''invalid''`, then `f''{MONTHS[month - 1]} {int(day)}, {year}''`.'
+tests:
+  visible:
+  - input: *id001
+    expected: March 7, 2024
+  - input: *id002
+    expected: December 31, 1999
+  hidden:
+  - input:
+      iso: '2000-01-01'
+    expected: January 1, 2000
+  - input:
+      iso: '2020-02-29'
+    expected: February 29, 2020
+  - input:
+      iso: '2021-13-01'
+    expected: invalid
+  - input:
+      iso: '2021-00-10'
+    expected: invalid
+  - input:
+      iso: '1066-10-14'
+    expected: October 14, 1066
+  - input:
+      iso: '2023-06-15'
+    expected: June 15, 2023
+  - input:
+      iso: '2023-09-09'
+    expected: September 9, 2023
+  - input:
+      iso: '0001-11-30'
+    expected: November 30, 0001

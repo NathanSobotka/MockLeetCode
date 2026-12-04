@@ -1,0 +1,104 @@
+slug: remove-element
+title: Remove Element
+difficulty: easy
+source: classic
+leetcode: {number: 27, url: "https://leetcode.com/problems/remove-element/"}
+lists: []
+concepts: [two-pointers, arrays]
+description: |
+  Remove every occurrence of `val` from `nums` **in place**: afterwards, the
+  first `k` slots of `nums` must hold exactly the values that are not equal
+  to `val` (where `k` is how many there are), **in any order**. Slots after
+  position `k − 1` don't matter.
+
+  Return nothing; the tests read `nums` afterwards. Use O(1) extra space.
+examples:
+  - input: {nums: [6, 2, 6, 3], val: 6}
+    output: [2, 3, 6, 3]
+    explanation: "k = 2: the first two slots must be 2 and 3 in some order."
+  - input: {nums: [1, 1], val: 1}
+    output: [1, 1]
+    explanation: "k = 0: nothing is kept, so anything in nums is fine."
+constraints:
+  - "0 <= len(nums) <= 50000"
+  - "0 <= nums[i], val <= 100"
+signature:
+  function: remove_element
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: val, type: int}
+  returns: "list[int]"
+  mutates: nums
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        keep = sorted(x for x in input["nums"] if x != input["val"])
+        return (isinstance(actual, list) and len(actual) == len(input["nums"])
+                and sorted(actual[:len(keep)]) == keep)
+starter_code:
+  python: |
+    class Solution:
+        def remove_element(self, nums: List[int], val: int) -> None:
+            """Modify nums in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_element(self, nums: List[int], val: int) -> None:
+            write = 0
+            for x in nums:
+                if x != val:
+                    nums[write] = x
+                    write += 1
+brute_force:
+  python: |
+    class Solution:
+        def remove_element(self, nums, val):
+            kept = [x for x in nums if x != val]
+            nums[:len(kept)] = kept
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 3000), "max": 50000}[size]
+      top = 4 if size == "small" else 100
+      return {"nums": [rng.randint(0, top) for _ in range(n)], "val": rng.randint(0, top)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    You need to pack the values you're keeping into the front. Where should the
+    next kept value go?
+  2: |
+    **Two pointers**: walk through `nums` with one, and keep a `write` index for
+    the next slot of the kept prefix.
+  3: |
+    [6, 2, 6, 3], val 6: 6 skip; 2 → nums[0], write 1; 6 skip; 3 → nums[1],
+    write 2. First two slots: [2, 3].
+  4: |
+    ```
+    write = 0
+    for x in nums:
+        if x != val: nums[write] = x; write++
+    ```
+tests:
+  visible:
+    - input: {nums: [6, 2, 6, 3], val: 6}
+      expected: [2, 3, 6, 3]
+    - input: {nums: [1, 1], val: 1}
+      expected: [1, 1]
+  hidden:
+    - input: {nums: [], val: 0}
+      expected: []
+    - input: {nums: [4], val: 4}
+      expected: [4]
+    - input: {nums: [4], val: 5}
+      expected: [4]
+    - input: {nums: [1, 2, 3], val: 9}
+      expected: [1, 2, 3]
+    - input: {nums: [0, 0, 1, 0, 2], val: 0}
+      expected: [1, 2, 1, 0, 2]
+    - input: {nums: [100, 99, 100, 98], val: 100}
+      expected: [99, 98, 100, 98]
+    - input: {nums: [7, 7, 7, 8], val: 8}
+      expected: [7, 7, 7, 8]
+    - input: {nums: [5, 6, 5, 6, 5, 6], val: 5}
+      expected: [6, 6, 6, 6, 5, 6]

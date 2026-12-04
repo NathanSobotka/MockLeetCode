@@ -1,0 +1,102 @@
+slug: count-binary-substrings
+title: Count Binary Substrings
+difficulty: easy
+source: classic
+leetcode: {number: 696, url: "https://leetcode.com/problems/count-binary-substrings/"}
+lists: []
+concepts: [strings, two-pointers]
+description: |
+  Count the non-empty substrings of the binary string `s` that have the same
+  number of `0`s and `1`s, **and** where all the `0`s are together and all the
+  `1`s are together (like `"0011"` or `"10"`, but not `"0101"`). Substrings at
+  different positions count separately.
+examples:
+  - input: {s: "0011100"}
+    output: 4
+    explanation: "\"01\", \"0011\", \"10\", \"1100\"."
+  - input: {s: "01"}
+    output: 1
+constraints:
+  - "1 <= len(s) <= 10^5; s has only 0 and 1"
+signature:
+  function: count_binary_substrings
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_binary_substrings(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_binary_substrings(self, s: str) -> int:
+            total, prev_run, cur_run = 0, 0, 1
+            for i in range(1, len(s)):
+                if s[i] == s[i - 1]:
+                    cur_run += 1
+                else:
+                    total += min(prev_run, cur_run)   # pairs across the boundary of two runs
+                    prev_run, cur_run = cur_run, 1
+            return total + min(prev_run, cur_run)
+brute_force:
+  python: |
+    class Solution:
+        def count_binary_substrings(self, s):
+            n, count = len(s), 0
+            for i in range(n):
+                for j in range(i + 2, n + 1, 2):        # only even lengths can balance
+                    t = s[i:j]
+                    h = len(t) // 2
+                    if t[:h] == t[0] * h and t[h:] == t[h] * h and t[0] != t[h]:
+                        count += 1
+            return count
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 200), "max": 100000}[size]
+      out, ch = [], rng.choice("01")
+      while len(out) < n:
+          out.extend(ch * rng.randint(1, 4))
+          ch = "1" if ch == "0" else "0"
+      return {"s": "".join(out[:n])}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Every valid substring sits across the border between a run of 0s and a run
+    of 1s (or the other way round). How many sit across one particular border?
+  2: |
+    If the two runs have lengths a and b, there are `min(a, b)` valid substrings
+    across their border ("01", "0011", …). Sum that over neighbouring runs; only the
+    previous and current run lengths need to be remembered.
+  3: |
+    "0011100": runs 2, 3, 2 → min(2, 3) + min(3, 2) = 4.
+  4: |
+    ```
+    prev, cur = 0, 1
+    for i in 1..: if same as before: cur += 1 else: total += min(prev, cur); prev, cur = cur, 1
+    return total + min(prev, cur)
+    ```
+tests:
+  visible:
+    - input: {s: "0011100"}
+      expected: 4
+    - input: {s: "01"}
+      expected: 1
+  hidden:
+    - input: {s: "0"}
+      expected: 0
+    - input: {s: "000"}
+      expected: 0
+    - input: {s: "10"}
+      expected: 1
+    - input: {s: "0101"}
+      expected: 3
+    - input: {s: "000111"}
+      expected: 3
+    - input: {s: "1100011"}
+      expected: 4
+    - input: {s: "0001101"}
+      expected: 4
+    - input: {s: "111000011100"}
+      expected: 8

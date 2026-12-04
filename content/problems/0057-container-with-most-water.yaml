@@ -1,0 +1,107 @@
+slug: container-with-most-water
+title: Container With Most Water
+difficulty: medium
+source: classic
+leetcode: {number: 11, url: "https://leetcode.com/problems/container-with-most-water/"}
+lists: [blind75, neetcode150]
+concepts: [two-pointers, greedy]
+description: |
+  `height[i]` is the height of a vertical wall standing at position `i` on a
+  line. Pick **two** walls; together with the ground they form a container.
+  The water it holds is
+
+  `(distance between the walls) × (height of the shorter wall)`.
+
+  Return the most water any pair of walls can hold.
+examples:
+  - input: {height: [2, 5, 1, 4, 6, 1]}
+    output: 15
+    explanation: "Walls at positions 1 and 4: distance 3 × shorter height 5 = 15."
+  - input: {height: [3, 3]}
+    output: 3
+constraints:
+  - "2 <= len(height) <= 100000"
+  - "0 <= height[i] <= 10^4"
+signature:
+  function: max_area
+  params:
+    - {name: height, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_area(self, height: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_area(self, height: List[int]) -> int:
+            lo, hi = 0, len(height) - 1
+            best = 0
+            while lo < hi:
+                best = max(best, (hi - lo) * min(height[lo], height[hi]))
+                # the shorter wall limits every narrower container it's part of, so drop it
+                if height[lo] < height[hi]:
+                    lo += 1
+                else:
+                    hi -= 1
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def max_area(self, height):
+            best = 0
+            for i in range(len(height)):
+                for j in range(i + 1, len(height)):
+                    best = max(best, (j - i) * min(height[i], height[j]))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 2000), "max": 100000}[size]
+      top = 8 if size == "small" else 10**4
+      return {"height": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Start with the widest container: the first and last walls. If you move one
+    of the two walls inwards, the width shrinks. Which wall could possibly
+    lead to more water?
+  2: |
+    **Two pointers** at both ends. The shorter wall can never do better with
+    any wall closer to it (width shrinks, height can't exceed it), so always
+    move the **shorter** one inwards.
+  3: |
+    [2, 5, 1, 4, 6, 1]: (0,5) → 5·1 = 5, move right (1 < 2). (0,4) → 4·2 = 8,
+    move left. (1,4) → 3·5 = 15, move left. (2,4) → 2·1 = 2, move left.
+    (3,4) → 1·4 = 4. Best 15.
+  4: |
+    ```
+    lo, hi = 0, n-1; best = 0
+    while lo < hi:
+        best = max(best, (hi-lo) * min(h[lo], h[hi]))
+        if h[lo] < h[hi]: lo++ else: hi--
+    return best
+    ```
+tests:
+  visible:
+    - input: {height: [2, 5, 1, 4, 6, 1]}
+      expected: 15
+    - input: {height: [3, 3]}
+      expected: 3
+  hidden:
+    - input: {height: [0, 0]}
+      expected: 0
+    - input: {height: [0, 7]}
+      expected: 0
+    - input: {height: [1, 2, 3, 4, 5]}
+      expected: 6
+    - input: {height: [5, 4, 3, 2, 1]}
+      expected: 6
+    - input: {height: [4, 1, 1, 1, 4]}
+      expected: 16
+    - input: {height: [1, 10, 10, 1]}
+      expected: 10
+    - input: {height: [10000, 1, 10000]}
+      expected: 20000
+    - input: {height: [3, 9, 2, 8, 5, 7, 1]}
+      expected: 28

@@ -1,0 +1,111 @@
+slug: remove-duplicates-from-sorted-array-ii
+title: Remove Duplicates from Sorted Array II
+difficulty: medium
+source: classic
+leetcode: {number: 80, url: "https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/"}
+lists: []
+concepts: [two-pointers, arrays]
+description: |
+  `nums` is sorted in non-decreasing order. Rearrange it **in place** so that
+  each distinct value appears **at most twice** in the first `k` slots, still
+  sorted, where `k` is the resulting length. Slots after position `k − 1`
+  don't matter.
+
+  Return nothing; the tests read `nums` afterwards and check its first `k`
+  slots. Use O(1) extra space.
+examples:
+  - input: {nums: [4, 4, 4, 6, 7, 7, 7, 7]}
+    output: [4, 4, 6, 7, 7, 7, 7, 7]
+    explanation: "k = 5: the first five slots are [4, 4, 6, 7, 7]."
+  - input: {nums: [1, 2, 2]}
+    output: [1, 2, 2]
+constraints:
+  - "1 <= len(nums) <= 30000"
+  - "-10^4 <= nums[i] <= 10^4, sorted"
+signature:
+  function: remove_duplicates
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+  mutates: nums
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        want = []
+        for x in input["nums"]:
+            if want[-2:] != [x, x]:
+                want.append(x)
+        return (isinstance(actual, list) and len(actual) == len(input["nums"])
+                and actual[:len(want)] == want)
+starter_code:
+  python: |
+    class Solution:
+        def remove_duplicates(self, nums: List[int]) -> None:
+            """Modify nums in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_duplicates(self, nums: List[int]) -> None:
+            write = 0
+            for x in nums:
+                # keep x unless the last two kept values are both x already
+                if write < 2 or nums[write - 2] != x:
+                    nums[write] = x
+                    write += 1
+brute_force:
+  python: |
+    class Solution:
+        def remove_duplicates(self, nums):
+            kept = []
+            for value in sorted(set(nums)):
+                kept += [value] * min(2, nums.count(value))
+            nums[:len(kept)] = kept
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 30000}[size]
+      span = 3 if size == "small" else 10**4
+      return {"nums": sorted(rng.randint(-span, span) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    When you're about to keep a value, what do you need to look at to know
+    whether it would be a third copy?
+  2: |
+    **Two pointers** again: `write` marks the end of the kept prefix. Keep `x`
+    if fewer than 2 values are kept so far, or if `nums[write − 2] != x`
+    (because the prefix is sorted, that check alone detects a third copy).
+  3: |
+    [4, 4, 4, 6, …]: keep 4 (write 1), keep 4 (write 2). Third 4: nums[0] is 4,
+    so skip. 6: nums[0] is 4 ≠ 6 → keep (write 3). And so on.
+  4: |
+    ```
+    write = 0
+    for x in nums:
+        if write < 2 or nums[write-2] != x:
+            nums[write] = x; write++
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 4, 4, 6, 7, 7, 7, 7]}
+      expected: [4, 4, 6, 7, 7, 7, 7, 7]
+    - input: {nums: [1, 2, 2]}
+      expected: [1, 2, 2]
+  hidden:
+    - input: {nums: [5]}
+      expected: [5]
+    - input: {nums: [5, 5]}
+      expected: [5, 5]
+    - input: {nums: [5, 5, 5]}
+      expected: [5, 5, 5]
+    - input: {nums: [-1, -1, -1, 0, 0, 0, 1, 1, 1]}
+      expected: [-1, -1, 0, 0, 1, 1, 1, 1, 1]
+    - input: {nums: [1, 2, 3, 4]}
+      expected: [1, 2, 3, 4]
+    - input: {nums: [2, 2, 2, 2, 2, 2, 3]}
+      expected: [2, 2, 3, 2, 2, 2, 3]
+    - input: {nums: [-10000, -10000, -10000, 10000]}
+      expected: [-10000, -10000, 10000, 10000]
+    - input: {nums: [0, 1, 1, 1, 2, 3, 3, 3, 3]}
+      expected: [0, 1, 1, 2, 3, 3, 3, 3, 3]

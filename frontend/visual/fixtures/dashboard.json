@@ -1,0 +1,26 @@
+{
+  "today": "2026-12-03", "timezone": "UTC",
+  "resume": {"id": 15, "number": 15, "slug": "next-taller-building", "title": "Next Taller Building", "difficulty": "medium", "concept": {"slug": "stacks", "name": "Stacks"}},
+  "up_next": [
+    {"id": 15, "number": 15, "slug": "next-taller-building", "title": "Next Taller Building", "difficulty": "medium", "concept": {"slug": "stacks", "name": "Stacks"}},
+    {"id": 16, "number": 16, "slug": "drop-kth-car-from-end", "title": "Drop Kth Car From End", "difficulty": "medium", "concept": {"slug": "linked-lists", "name": "Linked Lists"}},
+    {"id": 30, "number": 30, "slug": "largest-skyline-rectangle", "title": "Largest Skyline Rectangle", "difficulty": "hard", "concept": {"slug": "stacks", "name": "Stacks"}}
+  ],
+  "acceptance": {"submits": 41, "accepted": 28, "pct": 68},
+  "sessions_total": 26,
+  "week_minutes": [
+    {"date": "2026-11-27", "minutes": 35}, {"date": "2026-11-28", "minutes": 50}, {"date": "2026-11-29", "minutes": 20},
+    {"date": "2026-11-30", "minutes": 65}, {"date": "2026-12-01", "minutes": 80}, {"date": "2026-12-02", "minutes": 40},
+    {"date": "2026-12-03", "minutes": 55}
+  ],
+  "due_reviews": [
+    {"review_item_id": 1, "item_type": "problem", "slug": "balanced-brackets", "title": "Balanced Brackets", "difficulty": "easy", "reason": "scheduled", "last_struggle": 40, "interval_days": 3, "due_day": "2026-12-01", "days_overdue": 2},
+    {"review_item_id": 2, "item_type": "problem", "slug": "pair-to-target", "title": "Pair to Target", "difficulty": "easy", "reason": "scheduled", "last_struggle": 20, "interval_days": 7, "due_day": "2026-12-03", "days_overdue": 0},
+    {"review_item_id": 3, "item_type": "problem", "slug": "anagram-buckets", "title": "Anagram Buckets", "difficulty": "medium", "reason": "scheduled", "last_struggle": 30, "interval_days": 7, "due_day": "2026-12-03", "days_overdue": 0}
+  ],
+  "recommended": null, "weak_concepts": [], "concepts_started": 5, "concepts_mastered": 1, "concepts_total": 16,
+  "goal": {"daily": 2, "solved_today": 0, "minutes_today": 55},
+  "streak": {"current": 6, "longest": 9},
+  "progress": {"solved": 14, "total": 30, "attempted": 3, "mastered": 1,
+    "by_difficulty": {"easy": {"solved": 7, "total": 12}, "medium": {"solved": 6, "total": 12}, "hard": {"solved": 1, "total": 6}}}
+}

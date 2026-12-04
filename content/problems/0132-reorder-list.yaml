@@ -1,0 +1,125 @@
+slug: reorder-list
+title: Reorder List
+difficulty: medium
+source: classic
+leetcode: {number: 143, url: "https://leetcode.com/problems/reorder-list/"}
+lists: [blind75, neetcode150]
+concepts: [linked-lists, two-pointers]
+description: |
+  Given a linked list `a0 → a1 → … → a(n−1)`, rearrange its nodes **in place**
+  into the order
+
+  `a0 → a(n−1) → a1 → a(n−2) → a2 → …`
+
+  i.e. alternate between the front and the back. Change links only, not
+  node values. The function returns nothing; the list starting at `head` is
+  checked afterwards.
+examples:
+  - input: {head: [10, 20, 30, 40, 50]}
+    output: [10, 50, 20, 40, 30]
+  - input: {head: [1, 2, 3, 4]}
+    output: [1, 4, 2, 3]
+constraints:
+  - "1 <= number of nodes <= 5 * 10^4"
+  - "1 <= val <= 1000"
+signature:
+  function: reorder_list
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+  mutates: head
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def reorder_list(self, head: Optional[ListNode]) -> None:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def reorder_list(self, head: Optional[ListNode]) -> None:
+            # 1. find the middle (slow ends at the end of the first half)
+            slow = fast = head
+            while fast.next and fast.next.next:
+                slow, fast = slow.next, fast.next.next
+            # 2. reverse the second half
+            prev, cur = None, slow.next
+            slow.next = None
+            while cur:
+                cur.next, prev, cur = prev, cur, cur.next
+            # 3. weave the two halves together
+            first, second = head, prev
+            while second:
+                n1, n2 = first.next, second.next
+                first.next, second.next = second, n1
+                first, second = n1, n2
+brute_force:
+  python: |
+    class Solution:
+        def reorder_list(self, head):
+            nodes = []
+            while head:
+                nodes.append(head)
+                head = head.next
+            i, j, order = 0, len(nodes) - 1, []
+            while i <= j:
+                order.append(nodes[i])
+                if i != j:
+                    order.append(nodes[j])
+                i, j = i + 1, j - 1
+            for a, b in zip(order, order[1:]):
+                a.next = b
+            order[-1].next = None
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 50000}[size]
+      return {"head": [rng.randint(1, 1000) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    The new order alternates between the first half (forwards) and the second
+    half (**backwards**). Which three simpler list operations does that
+    suggest?
+  2: |
+    (1) Find the middle with slow/fast pointers. (2) Reverse the second half.
+    (3) Merge the two halves by alternating nodes.
+  3: |
+    [10, 20, 30, 40, 50] → halves [10, 20, 30] and [40, 50] → reverse second →
+    [50, 40] → weave: 10, 50, 20, 40, 30.
+    Remember to cut the first half off (`slow.next = None`) or you'll create
+    a cycle.
+  4: |
+    ```
+    slow/fast to middle; second = reverse(slow.next); slow.next = None
+    first = head
+    while second:
+        n1, n2 = first.next, second.next
+        first.next = second; second.next = n1
+        first, second = n1, n2
+    ```
+tests:
+  visible:
+    - input: {head: [10, 20, 30, 40, 50]}
+      expected: [10, 50, 20, 40, 30]
+    - input: {head: [1, 2, 3, 4]}
+      expected: [1, 4, 2, 3]
+  hidden:
+    - input: {head: [7]}
+      expected: [7]
+    - input: {head: [7, 8]}
+      expected: [7, 8]
+    - input: {head: [7, 8, 9]}
+      expected: [7, 9, 8]
+    - input: {head: [5, 5, 5, 5, 5, 5]}
+      expected: [5, 5, 5, 5, 5, 5]
+    - input: {head: [1, 2, 3, 4, 5, 6, 7]}
+      expected: [1, 7, 2, 6, 3, 5, 4]
+    - input: {head: [9, 8, 7, 6, 5, 4]}
+      expected: [9, 4, 8, 5, 7, 6]
+    - input: {head: [1000, 1, 1000, 1]}
+      expected: [1000, 1, 1, 1000]
+    - input: {head: [3, 14, 15, 92, 65, 35, 89, 79]}
+      expected: [3, 79, 14, 89, 15, 35, 92, 65]

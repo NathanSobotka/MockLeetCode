@@ -1,0 +1,117 @@
+slug: lemonade-change
+title: Lemonade Change
+difficulty: easy
+source: classic
+leetcode: {number: 860, url: "https://leetcode.com/problems/lemonade-change/"}
+lists: []
+concepts: [greedy, arrays]
+description: |
+  A lemonade costs $5. Customers arrive in order, each paying with one bill
+  from `bills` ($5, $10 or $20), and must get correct change. You start with
+  no money. Return `true` if you can give every customer the right change.
+examples:
+  - input: {bills: [5, 5, 10, 20, 5]}
+    output: true
+    explanation: "The $20 gets a $10 and a $5 back."
+  - input: {bills: [5, 10, 10]}
+    output: false
+    explanation: "The second $10 needs a $5, and there is none left."
+constraints:
+  - "1 <= len(bills) <= 10^5; each bill is 5, 10 or 20"
+signature:
+  function: lemonade_change
+  params:
+    - {name: bills, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def lemonade_change(self, bills: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def lemonade_change(self, bills: List[int]) -> bool:
+            fives = tens = 0
+            for bill in bills:
+                if bill == 5:
+                    fives += 1
+                elif bill == 10:
+                    if not fives:
+                        return False
+                    fives -= 1; tens += 1
+                elif tens and fives:          # $15 change: prefer a ten, since fives are more flexible
+                    tens -= 1; fives -= 1
+                elif fives >= 3:
+                    fives -= 3
+                else:
+                    return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def lemonade_change(self, bills):
+            states = {(0, 0)}                   # every reachable (fives, tens), trying all ways to pay change
+            for bill in bills:
+                nxt = set()
+                for f, t in states:
+                    if bill == 5:
+                        nxt.add((f + 1, t))
+                    elif bill == 10:
+                        if f:
+                            nxt.add((f - 1, t + 1))
+                    else:
+                        if f and t:
+                            nxt.add((f - 1, t - 1))
+                        if f >= 3:
+                            nxt.add((f - 3, t))
+                states = nxt
+                if not states:
+                    return False
+            return True
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 60), "max": 100000}[size]
+      if size == "max":
+          return {"bills": [5, 5, 5] + [rng.choice([5, 5, 10]) for _ in range(n - 3)]}
+      return {"bills": [rng.choice([5, 5, 5, 10, 10, 20]) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Only the count of $5 and $10 bills you hold matters ($20s are never given
+    as change).
+  2: |
+    $5: keep it. $10: give back a $5. $20: give back $15, preferring **$10 + $5**
+    over three $5s, because $5 bills can make change for both $10 and $20.
+  3: |
+    [5, 5, 10, 20, 5]: fives 1, 2. $10 → fives 1, tens 1. $20 → use ten + five →
+    fives 0, tens 0. $5 → fives 1. Never stuck → true.
+  4: |
+    ```
+    5 → fives++
+    10 → need a five
+    20 → if tens and fives: use both; elif fives >= 3: use three; else fail
+    ```
+tests:
+  visible:
+    - input: {bills: [5, 5, 10, 20, 5]}
+      expected: true
+    - input: {bills: [5, 10, 10]}
+      expected: false
+  hidden:
+    - input: {bills: [5]}
+      expected: true
+    - input: {bills: [10]}
+      expected: false
+    - input: {bills: [20]}
+      expected: false
+    - input: {bills: [5, 5, 5, 20]}
+      expected: true
+    - input: {bills: [5, 10, 20]}
+      expected: false
+    - input: {bills: [5, 10, 5, 5, 20, 10]}
+      expected: true
+    - input: {bills: [5, 5, 5, 10, 20, 20]}
+      expected: false
+    - input: {bills: [5, 10, 5, 10, 5, 20, 20]}
+      expected: false

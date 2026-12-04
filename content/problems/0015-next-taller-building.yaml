@@ -1,0 +1,114 @@
+slug: next-taller-building
+title: Next Taller Building
+difficulty: medium
+concepts: [stacks, arrays]
+description: |
+  Buildings stand in a row from west to east, and `heights[i]` is the height
+  of building `i`. A drone parked on top of each building wants to know how
+  far east it must fly to reach a building that is **strictly taller** than
+  its own.
+
+  Return a list where entry `i` is the distance (number of positions) from
+  building `i` to the nearest strictly taller building to its east, or `0` if
+  there is none.
+examples:
+  - input: {heights: [3, 1, 4, 2, 2, 5]}
+    output: [2, 1, 3, 2, 1, 0]
+    explanation: "Building 0 (height 3) first sees a taller one at index 2 (height 4): distance 2."
+  - input: {heights: [6, 5, 4]}
+    output: [0, 0, 0]
+constraints:
+  - "0 <= len(heights) <= 100000"
+  - "1 <= heights[i] <= 1000000000"
+signature:
+  function: distance_to_taller
+  params:
+    - {name: heights, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def distance_to_taller(self, heights: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def distance_to_taller(self, heights: List[int]) -> List[int]:
+            answer = [0] * len(heights)
+            stack = []  # indexes still waiting for a taller building
+            for i, h in enumerate(heights):
+                while stack and heights[stack[-1]] < h:
+                    j = stack.pop()
+                    answer[j] = i - j
+                stack.append(i)
+            return answer
+brute_force:
+  python: |
+    class Solution:
+        def distance_to_taller(self, heights):
+            n = len(heights)
+            out = []
+            for i in range(n):
+                d = 0
+                for j in range(i + 1, n):
+                    if heights[j] > heights[i]:
+                        d = j - i
+                        break
+                out.append(d)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 9), "large": rng.randint(0, 3000), "max": 100000}[size]
+      hi = 6 if size == "small" else 10**9
+      if size == "max":
+          # Mostly decreasing: makes a naive scan quadratic.
+          return {"heights": sorted((rng.randint(1, hi) for _ in range(n)), reverse=True)}
+      return {"heights": [rng.randint(1, hi) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Picture walking east. When you reach a tall building, which earlier
+    buildings get their answer at that moment?
+  2: |
+    Use a **monotonic stack** of indexes whose answer isn't known yet. Their
+    heights are non-increasing from bottom to top.
+  3: |
+    heights = [3, 1, 4]. i=0: stack [0]. i=1 (1): not taller than 3, stack [0, 1].
+    i=2 (4): taller than heights[1]=1 -> answer[1] = 2-1 = 1, pop.
+    Taller than heights[0]=3 -> answer[0] = 2-0 = 2, pop. Push 2.
+    End: index 2 stays 0. Answer [2, 1, 0].
+  4: |
+    ```
+    answer = [0] * n; stack = []
+    for i, h in heights:
+        while stack and heights[top] < h:
+            j = pop
+            answer[j] = i - j
+        push i
+    return answer
+    ```
+tests:
+  visible:
+    - input: {heights: [3, 1, 4, 2, 2, 5]}
+      expected: [2, 1, 3, 2, 1, 0]
+    - input: {heights: [6, 5, 4]}
+      expected: [0, 0, 0]
+    - input: {heights: []}
+      expected: []
+  hidden:
+    - input: {heights: [7]}
+      expected: [0]
+    - input: {heights: [1, 2, 3, 4]}
+      expected: [1, 1, 1, 0]
+    - input: {heights: [2, 2, 2]}
+      expected: [0, 0, 0]
+    - input: {heights: [5, 1, 1, 1, 6]}
+      expected: [4, 3, 2, 1, 0]
+    - input: {heights: [1, 5, 1, 5, 1]}
+      expected: [1, 0, 1, 0, 0]
+    - input: {heights: [4, 3, 2, 1, 10]}
+      expected: [4, 3, 2, 1, 0]
+    - input: {heights: [1000000000, 1, 1000000000]}
+      expected: [0, 1, 0]
+    - input: {heights: [2, 9, 3, 8, 4, 7]}
+      expected: [1, 0, 1, 0, 1, 0]

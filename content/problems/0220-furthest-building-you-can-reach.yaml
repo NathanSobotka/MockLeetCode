@@ -1,0 +1,120 @@
+slug: furthest-building-you-can-reach
+title: Furthest Building You Can Reach
+difficulty: medium
+source: classic
+leetcode: {number: 1642, url: "https://leetcode.com/problems/furthest-building-you-can-reach/"}
+lists: []
+concepts: [heaps, greedy]
+description: |
+  You walk from building 0 toward the end of `heights`. Moving to the next
+  building is free if it's not taller. If it's taller by `d`, you must use
+  either **one ladder** (any height) or **`d` bricks**. You have `bricks`
+  bricks and `ladders` ladders.
+
+  Return the furthest building index you can reach, using them optimally.
+examples:
+  - input: {heights: [3, 7, 2, 6, 5, 9, 12], bricks: 4, ladders: 1}
+    output: 4
+    explanation: "Ladder for 3→7, all 4 bricks for 2→6, free to 5 (index 4). The climb 5→9 can't be paid."
+  - input: {heights: [5, 4, 3], bricks: 0, ladders: 0}
+    output: 2
+constraints:
+  - "1 <= len(heights) <= 10^5"
+  - "1 <= heights[i] <= 10^6; 0 <= bricks <= 10^9; 0 <= ladders <= len(heights)"
+signature:
+  function: furthest_building
+  params:
+    - {name: heights, type: "list[int]"}
+    - {name: bricks, type: int}
+    - {name: ladders, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def furthest_building(self, heights: List[int], bricks: int, ladders: int) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def furthest_building(self, heights: List[int], bricks: int, ladders: int) -> int:
+            climbs = []   # min-heap of the climbs currently covered by ladders
+            for i in range(len(heights) - 1):
+                d = heights[i + 1] - heights[i]
+                if d <= 0:
+                    continue
+                heapq.heappush(climbs, d)          # tentatively use a ladder
+                if len(climbs) > ladders:          # too many: pay for the smallest climb in bricks
+                    bricks -= heapq.heappop(climbs)
+                    if bricks < 0:
+                        return i
+            return len(heights) - 1
+brute_force:
+  python: |
+    class Solution:
+        def furthest_building(self, heights, bricks, ladders):
+            # reaching index j is possible iff the climbs up to j, minus the `ladders`
+            # largest ones, fit into the bricks
+            best = 0
+            for j in range(1, len(heights)):
+                climbs = sorted(max(0, heights[i + 1] - heights[i]) for i in range(j))
+                paid = sum(climbs[:max(0, len(climbs) - ladders)])
+                if paid <= bricks:
+                    best = j
+                else:
+                    break
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = 10 if size == "small" else 10**6
+      heights = [rng.randint(1, top) for _ in range(n)]
+      return {"heights": heights, "bricks": rng.randint(0, 3 * top if size != "max" else 10**9),
+              "ladders": rng.randint(0, n)}
+complexity: {time: "O(n log L)", space: "O(L)"}
+hints:
+  1: |
+    A ladder covers any climb, so it's most valuable on the **biggest** climbs.
+    But you don't know the future climbs. How can you decide as you go?
+  2: |
+    Tentatively use a ladder on every climb, keeping those climbs in a
+    **min-heap**. When you've used more ladders than you have, take back the
+    **smallest** ladder climb and pay for it in bricks instead. If the bricks go
+    negative, you can't pass this step.
+  3: |
+    [3, 7, 2, 6, 5, 9, 12], 4 bricks, 1 ladder: climb 4 (3→7) → heap {4}. Climb 4
+    (2→6) → heap {4, 4}, too many → pay 4 bricks (0 left). Climb 4 (5→9) → pop 4,
+    bricks −4 → stop at index 4.
+  4: |
+    ```
+    for i: d = h[i+1] - h[i]; if d <= 0: continue
+        push(d)
+        if len(heap) > ladders:
+            bricks -= pop()
+            if bricks < 0: return i
+    return n - 1
+    ```
+tests:
+  visible:
+    - input: {heights: [3, 7, 2, 6, 5, 9, 12], bricks: 4, ladders: 1}
+      expected: 4
+    - input: {heights: [5, 4, 3], bricks: 0, ladders: 0}
+      expected: 2
+  hidden:
+    - input: {heights: [1], bricks: 0, ladders: 0}
+      expected: 0
+    - input: {heights: [1, 2], bricks: 0, ladders: 0}
+      expected: 0
+    - input: {heights: [1, 2], bricks: 1, ladders: 0}
+      expected: 1
+    - input: {heights: [1, 2], bricks: 0, ladders: 1}
+      expected: 1
+    - input: {heights: [1, 5, 1, 2, 3, 4, 10000], bricks: 4, ladders: 1}
+      expected: 5
+    - input: {heights: [1, 1000000], bricks: 999999, ladders: 0}
+      expected: 1
+    - input: {heights: [2, 8, 3, 9, 4, 10], bricks: 11, ladders: 1}
+      expected: 4
+    - input: {heights: [10, 9, 8, 20, 1, 50, 51], bricks: 13, ladders: 1}
+      expected: 6

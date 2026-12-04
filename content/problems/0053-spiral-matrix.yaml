@@ -1,0 +1,120 @@
+slug: spiral-matrix
+title: Spiral Matrix
+difficulty: medium
+source: classic
+leetcode: {number: 54, url: "https://leetcode.com/problems/spiral-matrix/"}
+lists: [blind75, neetcode150]
+concepts: [arrays]
+description: |
+  Given an `m × n` grid of integers, return all of its values in **clockwise
+  spiral order**: start at the top-left, go right along the top row, down the
+  right column, left along the bottom row, up the left column, then repeat
+  for the next ring inwards.
+examples:
+  - input: {matrix: [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]}
+    output: [1, 2, 3, 6, 9, 12, 11, 10, 7, 4, 5, 8]
+  - input: {matrix: [[3, 1, 4]]}
+    output: [3, 1, 4]
+constraints:
+  - "1 <= m, n <= 100"
+  - "-1000 <= matrix[i][j] <= 1000"
+signature:
+  function: spiral_order
+  params:
+    - {name: matrix, type: "list[list[int]]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def spiral_order(self, matrix: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def spiral_order(self, matrix: List[List[int]]) -> List[int]:
+            out = []
+            top, bottom = 0, len(matrix) - 1
+            left, right = 0, len(matrix[0]) - 1
+            while top <= bottom and left <= right:
+                for c in range(left, right + 1):
+                    out.append(matrix[top][c])
+                for r in range(top + 1, bottom + 1):
+                    out.append(matrix[r][right])
+                if top < bottom:  # a bottom row distinct from the top row
+                    for c in range(right - 1, left - 1, -1):
+                        out.append(matrix[bottom][c])
+                if left < right:  # a left column distinct from the right column
+                    for r in range(bottom - 1, top, -1):
+                        out.append(matrix[r][left])
+                top, bottom, left, right = top + 1, bottom - 1, left + 1, right - 1
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def spiral_order(self, matrix):
+            # walk and turn right whenever the next cell is off the grid or already visited
+            m, n = len(matrix), len(matrix[0])
+            seen = [[False] * n for _ in range(m)]
+            dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+            r = c = d = 0
+            out = []
+            for _ in range(m * n):
+                out.append(matrix[r][c])
+                seen[r][c] = True
+                nr, nc = r + dirs[d][0], c + dirs[d][1]
+                if not (0 <= nr < m and 0 <= nc < n) or seen[nr][nc]:
+                    d = (d + 1) % 4
+                    nr, nc = r + dirs[d][0], c + dirs[d][1]
+                r, c = nr, nc
+            return out
+generator: |
+  def generate(rng, size):
+      top = {"small": 4, "large": 40, "max": 100}[size]
+      m = rng.randint(1, top) if size != "max" else top
+      n = rng.randint(1, top) if size != "max" else top
+      return {"matrix": [[rng.randint(-1000, 1000) for _ in range(n)] for _ in range(m)]}
+complexity: {time: "O(m·n)", space: "O(1) extra (besides the output)"}
+hints:
+  1: |
+    Think of the grid as rings, like an onion. How would you describe the
+    current ring with four numbers?
+  2: |
+    Keep four boundaries: `top`, `bottom`, `left`, `right`. Walk the ring (top
+    row, right column, bottom row reversed, left column reversed), then shrink
+    all four boundaries inwards.
+  3: |
+    The tricky cases are a single remaining row or column. With rows 1..1 left,
+    the "bottom row" is the same as the top row, so skip it when
+    `top == bottom`; likewise skip the left column when `left == right`.
+  4: |
+    ```
+    while top <= bottom and left <= right:
+        top row: left..right
+        right column: top+1..bottom
+        if top < bottom: bottom row: right-1..left
+        if left < right: left column: bottom-1..top+1
+        top++, bottom--, left++, right--
+    ```
+tests:
+  visible:
+    - input: {matrix: [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]}
+      expected: [1, 2, 3, 6, 9, 12, 11, 10, 7, 4, 5, 8]
+    - input: {matrix: [[3, 1, 4]]}
+      expected: [3, 1, 4]
+  hidden:
+    - input: {matrix: [[7]]}
+      expected: [7]
+    - input: {matrix: [[1], [2], [3]]}
+      expected: [1, 2, 3]
+    - input: {matrix: [[1, 2], [3, 4]]}
+      expected: [1, 2, 4, 3]
+    - input: {matrix: [[1, 2, 3, 4], [5, 6, 7, 8]]}
+      expected: [1, 2, 3, 4, 8, 7, 6, 5]
+    - input: {matrix: [[1, 2], [3, 4], [5, 6]]}
+      expected: [1, 2, 4, 6, 5, 3]
+    - input: {matrix: [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16]]}
+      expected: [1, 2, 3, 4, 8, 12, 16, 15, 14, 13, 9, 5, 6, 7, 11, 10]
+    - input: {matrix: [[-1, -2, -3], [-4, -5, -6], [-7, -8, -9]]}
+      expected: [-1, -2, -3, -6, -9, -8, -7, -4, -5]
+    - input: {matrix: [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12, 13, 14, 15]]}
+      expected: [1, 2, 3, 4, 5, 10, 15, 14, 13, 12, 11, 6, 7, 8, 9]

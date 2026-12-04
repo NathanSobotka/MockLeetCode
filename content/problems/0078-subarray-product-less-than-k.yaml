@@ -1,0 +1,117 @@
+slug: subarray-product-less-than-k
+title: Subarray Product Less Than K
+difficulty: medium
+source: classic
+leetcode: {number: 713, url: "https://leetcode.com/problems/subarray-product-less-than-k/"}
+lists: []
+concepts: [sliding-window, arrays]
+description: |
+  `nums` contains positive integers. Count the contiguous, non-empty
+  stretches of `nums` whose **product** is **strictly less than** `k`.
+examples:
+  - input: {nums: [3, 2, 6], k: 10}
+    output: 4
+    explanation: "[3], [2], [6] and [3, 2] (product 6). [2, 6] is 12, too big."
+  - input: {nums: [4, 5], k: 1}
+    output: 0
+    explanation: Every product is at least 1, so none is below 1.
+constraints:
+  - "1 <= len(nums) <= 30000"
+  - "1 <= nums[i] <= 1000"
+  - "0 <= k <= 10^6"
+signature:
+  function: num_subarray_product_less_than_k
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_subarray_product_less_than_k(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def num_subarray_product_less_than_k(self, nums: List[int], k: int) -> int:
+            if k <= 1:
+                return 0
+            start = 0
+            product = 1
+            count = 0
+            for i, x in enumerate(nums):
+                product *= x
+                while product >= k:
+                    product //= nums[start]
+                    start += 1
+                count += i - start + 1  # every stretch ending at i and starting in [start, i]
+            return count
+brute_force:
+  python: |
+    class Solution:
+        def num_subarray_product_less_than_k(self, nums, k):
+            count = 0
+            for i in range(len(nums)):
+                p = 1
+                for j in range(i, len(nums)):
+                    p *= nums[j]
+                    if p >= k:
+                        break
+                    count += 1
+            return count
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 30000}[size]
+      if size == "max":
+          return {"nums": [1] * n, "k": 2}  # every stretch qualifies: the naive count is ~n²/2
+      top = rng.choice([2, 5, 1000])
+      return {"nums": [rng.randint(1, top) for _ in range(n)], "k": rng.randint(0, 10**6 if size == "large" else 60)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    All values are positive, so a longer stretch never has a smaller product.
+    What does that tell you about the qualifying stretches that end at a given
+    position?
+  2: |
+    **Sliding window**: extend the right end, and while the product is `≥ k`,
+    divide out the leftmost value and move the left end. Then every stretch
+    ending at `i` and starting inside the window qualifies: that's
+    `i − start + 1` of them.
+  3: |
+    [3, 2, 6], k = 10: i 0 → [3] → +1. i 1 → [3,2] (6) → +2. i 2 → 36 ≥ 10 →
+    drop 3 → 12 → drop 2 → [6] → +1. Total 4.
+    With `k <= 1` nothing qualifies; return 0 up front, or the shrink loop runs
+    past the right end.
+  4: |
+    ```
+    if k <= 1: return 0
+    start = 0; product = 1; count = 0
+    for i, x in nums:
+        product *= x
+        while product >= k: product /= nums[start]; start++
+        count += i - start + 1
+    return count
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 2, 6], k: 10}
+      expected: 4
+    - input: {nums: [4, 5], k: 1}
+      expected: 0
+  hidden:
+    - input: {nums: [1], k: 0}
+      expected: 0
+    - input: {nums: [1], k: 2}
+      expected: 1
+    - input: {nums: [5], k: 5}
+      expected: 0
+    - input: {nums: [1, 1, 1], k: 2}
+      expected: 6
+    - input: {nums: [2, 3, 4], k: 100}
+      expected: 6
+    - input: {nums: [1000, 1000, 1000], k: 1000000}
+      expected: 3
+    - input: {nums: [7, 1, 1, 7], k: 8}
+      expected: 9
+    - input: {nums: [4, 3, 1, 2, 5], k: 13}
+      expected: 12

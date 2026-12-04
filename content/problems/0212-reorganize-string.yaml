@@ -1,0 +1,122 @@
+slug: reorganize-string
+title: Reorganize String
+difficulty: medium
+source: classic
+leetcode: {number: 767, url: "https://leetcode.com/problems/reorganize-string/"}
+lists: []
+concepts: [heaps, greedy, strings]
+description: |
+  Rearrange the letters of `s` so that no two **adjacent** letters are the
+  same. Return any such arrangement, or `""` if it's impossible.
+examples:
+  - input: {s: "mmo"}
+    output: "mom"
+  - input: {s: "zzzy"}
+    output: ""
+    explanation: Three z's need at least two separators.
+constraints:
+  - "1 <= len(s) <= 500, lowercase letters"
+signature:
+  function: reorganize_string
+  params:
+    - {name: s, type: str}
+  returns: str
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        s = input["s"]
+        if expected == "":
+            return actual == ""
+        return (isinstance(actual, str) and sorted(actual) == sorted(s)
+                and all(a != b for a, b in zip(actual, actual[1:])))
+starter_code:
+  python: |
+    class Solution:
+        def reorganize_string(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    import heapq
+    from collections import Counter
+
+    class Solution:
+        def reorganize_string(self, s: str) -> str:
+            heap = [(-c, ch) for ch, c in Counter(s).items()]
+            heapq.heapify(heap)
+            out = []
+            held = None                    # the letter just used: kept out of the heap for one step
+            while heap:
+                c, ch = heapq.heappop(heap)   # most frequent letter that differs from the last one
+                out.append(ch)
+                if held:
+                    heapq.heappush(heap, held)
+                held = (c + 1, ch) if c + 1 < 0 else None
+            return "".join(out) if not held else ""
+brute_force:
+  python: |
+    class Solution:
+        def reorganize_string(self, s):
+            # Possible iff the most common letter fits in every other slot; then fill even
+            # positions first with letters sorted by frequency.
+            counts = {}
+            for ch in s:
+                counts[ch] = counts.get(ch, 0) + 1
+            if max(counts.values()) > (len(s) + 1) // 2:
+                return ""
+            order = sorted(s, key=lambda ch: (-counts[ch], ch))
+            out = [""] * len(s)
+            slots = list(range(0, len(s), 2)) + list(range(1, len(s), 2))
+            for i, ch in zip(slots, order):
+                out[i] = ch
+            return "".join(out)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 100), "max": 500}[size]
+      letters = "ab" if size == "small" else "abcdefghij"[:rng.randint(1, 10)]
+      return {"s": "".join(rng.choice(letters) for _ in range(n))}
+complexity: {time: "O(n log 26)", space: "O(26)"}
+hints:
+  1: |
+    When is it impossible? Think about the most common letter and how many
+    other letters you need to separate its copies.
+  2: |
+    Impossible exactly when some letter appears more than `(n + 1) // 2` times.
+    Otherwise build greedily: always place the **most frequent remaining**
+    letter that isn't the one just placed (a max-heap, holding the last letter
+    back for one step).
+  3: |
+    "aaabc": counts a3, b1, c1. Place a, then b (a is held back), then a, then c,
+    then a → "abaca".
+  4: |
+    ```
+    heap = [(-count, ch)]; held = None
+    while heap:
+        c, ch = pop(); out.append(ch)
+        if held: push(held)
+        held = (c + 1, ch) if c + 1 < 0 else None
+    return "" if held else "".join(out)
+    ```
+tests:
+  visible:
+    - input: {s: "mmo"}
+      expected: "mom"
+    - input: {s: "zzzy"}
+      expected: ""
+  hidden:
+    - input: {s: "a"}
+      expected: "a"
+    - input: {s: "aa"}
+      expected: ""
+    - input: {s: "ab"}
+      expected: "ab"
+    - input: {s: "ddc"}
+      expected: "dcd"
+    - input: {s: "aaabbb"}
+      expected: "ababab"
+    - input: {s: "aaaabbc"}
+      expected: "ababaca"
+    - input: {s: "aaaabc"}
+      expected: ""
+    - input: {s: "kkkllmmn"}
+      expected: "klkmkmln"

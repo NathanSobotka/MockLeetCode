@@ -1,0 +1,117 @@
+slug: magnetic-force-between-two-balls
+title: Magnetic Force Between Two Balls
+difficulty: medium
+source: classic
+leetcode: {number: 1552, url: "https://leetcode.com/problems/magnetic-force-between-two-balls/"}
+lists: []
+concepts: [binary-search, greedy]
+description: |
+  There are baskets at the distinct positions in `position` (not necessarily
+  sorted). Put `m` balls into `m` different baskets so that the **smallest
+  distance** between any two balls is as large as possible. Return that
+  smallest distance.
+examples:
+  - input: {position: [1, 3, 6, 10, 11], m: 3}
+    output: 5
+    explanation: "Balls at 1, 6 and 11: gaps 5 and 5."
+  - input: {position: [8, 2], m: 2}
+    output: 6
+constraints:
+  - "2 <= len(position) <= 10^5"
+  - "1 <= position[i] <= 10^9, all distinct"
+  - "2 <= m <= len(position)"
+signature:
+  function: max_distance
+  params:
+    - {name: position, type: "list[int]"}
+    - {name: m, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_distance(self, position: List[int], m: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_distance(self, position: List[int], m: int) -> int:
+            pos = sorted(position)
+
+            def fits(gap):
+                """Greedy: drop a ball in the first basket at least `gap` past the last one."""
+                count, last = 1, pos[0]
+                for p in pos[1:]:
+                    if p - last >= gap:
+                        count += 1
+                        last = p
+                return count >= m
+
+            lo, hi = 1, pos[-1] - pos[0]
+            while lo < hi:
+                mid = (lo + hi + 1) // 2   # looking for the LAST gap that fits
+                if fits(mid):
+                    lo = mid
+                else:
+                    hi = mid - 1
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def max_distance(self, position, m):
+            from itertools import combinations
+            best = 0
+            for combo in combinations(sorted(position), m):
+                best = max(best, min(b - a for a, b in zip(combo, combo[1:])))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 2000), "max": 100000}[size]
+      top = 30 if size == "small" else 10**9
+      position = rng.sample(range(1, top + 1), n)
+      return {"position": position, "m": rng.randint(2, n)}
+complexity: {time: "O(n log n + n log(range))", space: "O(n)"}
+hints:
+  1: |
+    Ask a yes/no question instead: can m balls be placed with every gap at
+    least `d`? If the answer is yes for d, is it yes for every smaller d?
+  2: |
+    Sort the positions. To test `d`, place balls greedily: the first basket,
+    then the next basket at least `d` past the previous ball, and so on.
+    **Binary search** for the largest `d` that fits.
+  3: |
+    [1, 3, 6, 10, 11], m = 3: d = 5 → 1, 6, 11 ✓. d = 6 → 1, 10, then nothing
+    ≥ 16 ✗. Answer 5.
+    You want the *last* true value, so round mid **up** and use `lo = mid`.
+  4: |
+    ```
+    sort pos
+    fits(d): greedy count >= m
+    lo, hi = 1, pos[-1] - pos[0]
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if fits(mid): lo = mid else: hi = mid - 1
+    return lo
+    ```
+tests:
+  visible:
+    - input: {position: [1, 3, 6, 10, 11], m: 3}
+      expected: 5
+    - input: {position: [8, 2], m: 2}
+      expected: 6
+  hidden:
+    - input: {position: [1, 2], m: 2}
+      expected: 1
+    - input: {position: [1, 2, 3, 4], m: 4}
+      expected: 1
+    - input: {position: [1, 2, 3, 4], m: 3}
+      expected: 1
+    - input: {position: [1, 1000000000], m: 2}
+      expected: 999999999
+    - input: {position: [9, 1, 5, 3, 7], m: 3}
+      expected: 4
+    - input: {position: [4, 17, 2, 30, 25, 11], m: 4}
+      expected: 6
+    - input: {position: [100, 1, 50, 51, 99], m: 3}
+      expected: 49
+    - input: {position: [10, 20, 30, 40, 50, 60], m: 2}
+      expected: 50

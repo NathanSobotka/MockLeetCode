@@ -1,0 +1,100 @@
+slug: maximum-units-on-a-truck
+title: Maximum Units on a Truck
+difficulty: easy
+source: classic
+leetcode: {number: 1710, url: "https://leetcode.com/problems/maximum-units-on-a-truck/"}
+lists: []
+concepts: [greedy, arrays]
+description: |
+  `box_types[i] = [count, units]`: there are `count` boxes of type `i`, each
+  holding `units` units. A truck carries at most `truck_size` boxes. Return
+  the maximum number of units it can carry.
+examples:
+  - input: {box_types: [[2, 5], [4, 2], [3, 7]], truck_size: 5}
+    output: 31
+    explanation: "Three boxes of 7 and two boxes of 5: 21 + 10."
+  - input: {box_types: [[1, 9]], truck_size: 4}
+    output: 9
+constraints:
+  - "1 <= len(box_types) <= 1000"
+  - "1 <= count, units <= 1000; 1 <= truck_size <= 10^6"
+signature:
+  function: maximum_units
+  params:
+    - {name: box_types, type: "list[list[int]]"}
+    - {name: truck_size, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def maximum_units(self, box_types: List[List[int]], truck_size: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def maximum_units(self, box_types: List[List[int]], truck_size: int) -> int:
+            total = 0
+            for count, units in sorted(box_types, key=lambda b: -b[1]):   # richest boxes first
+                take = min(count, truck_size)
+                total += take * units
+                truck_size -= take
+                if truck_size == 0:
+                    break
+            return total
+brute_force:
+  python: |
+    class Solution:
+        def maximum_units(self, box_types, truck_size):
+            # 0/1 knapsack over individual boxes (every box weighs 1)
+            boxes = [u for c, u in box_types for _ in range(c)]
+            cap = min(truck_size, len(boxes))
+            dp = [0] * (cap + 1)
+            for u in boxes:
+                for w in range(cap, 0, -1):
+                    dp[w] = max(dp[w], dp[w - 1] + u)
+            return dp[cap]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 20), "max": 1000}[size]
+      top = 5 if size == "small" else (30 if size == "large" else 1000)
+      return {"box_types": [[rng.randint(1, top), rng.randint(1, top)] for _ in range(n)],
+              "truck_size": rng.randint(1, 15 if size == "small" else (300 if size == "large" else 10**6))}
+complexity: {time: "O(n log n)", space: "O(n) for sorting"}
+hints:
+  1: |
+    Every box takes the same space on the truck. Which boxes would you load
+    first?
+  2: |
+    The ones with the **most units per box**. Sort types by units descending
+    and take as many of each as still fit.
+  3: |
+    Truck 5: type (3 boxes × 7) → take 3 → 21, 2 slots left. Type (2 × 5) → take 2
+    → 10. Total 31.
+  4: |
+    ```
+    for count, units in sorted by units desc:
+        take = min(count, space); total += take * units; space -= take
+    ```
+tests:
+  visible:
+    - input: {box_types: [[2, 5], [4, 2], [3, 7]], truck_size: 5}
+      expected: 31
+    - input: {box_types: [[1, 9]], truck_size: 4}
+      expected: 9
+  hidden:
+    - input: {box_types: [[1, 1]], truck_size: 1}
+      expected: 1
+    - input: {box_types: [[5, 1]], truck_size: 3}
+      expected: 3
+    - input: {box_types: [[1, 3], [1, 3], [1, 3]], truck_size: 2}
+      expected: 6
+    - input: {box_types: [[1000, 1000]], truck_size: 1000000}
+      expected: 1000000
+    - input: {box_types: [[2, 1], [2, 2], [2, 3]], truck_size: 3}
+      expected: 8
+    - input: {box_types: [[4, 6], [1, 8], [3, 6]], truck_size: 6}
+      expected: 38
+    - input: {box_types: [[3, 2], [3, 9], [1, 4], [2, 7]], truck_size: 7}
+      expected: 47
+    - input: {box_types: [[6, 3], [1, 10]], truck_size: 7}
+      expected: 28

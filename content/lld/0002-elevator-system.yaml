@@ -1,0 +1,155 @@
+slug: elevator-system
+title: Elevator Bank Controller
+difficulty: medium
+target_minutes: 50
+prompt: |
+  Design the control software for a bank of elevators in an office building.
+
+  People press an up or down button on a floor (a hall call) and, once inside, press the
+  floor they want (a car call). The building has several elevator cars that share the hall
+  calls. Each car has a door, a current floor, and a direction. The controller decides which
+  car answers each hall call and in what order a car visits its stops.
+
+  Focus on the classes, their state, and the scheduling decisions. Start by asking clarifying questions.
+
+stages:
+  clarify:
+    goal: "Clarify building size, number of cars, what 'good service' means (waiting time vs energy), and special modes."
+    interviewer_focus:
+      - Does the student separate hall calls (floor + direction) from car calls (destination)?
+      - Do they ask about capacity/weight limits, emergency stop, maintenance mode, fire service?
+      - Do they ask what the scheduling goal is (minimise wait, travel time, or energy)?
+      - Do they clarify whether one controller or each car decides?
+  classes:
+    goal: "Identify the main classes: the controller, cars, requests, buttons and the scheduling policy."
+    interviewer_focus:
+      - ElevatorController (dispatcher), ElevatorCar, Door, Request (hall vs car), Floor/Button panels
+      - Car state (idle, moving up, moving down, doors open, out of service) modelled explicitly
+      - Dispatch policy separated from the controller
+      - Each car keeps its own stop list rather than the controller micromanaging floors
+  relationships:
+    goal: "Describe how a hall call becomes a stop on a specific car, and how a car moves through its stops."
+    interviewer_focus:
+      - Flow from button press -> controller -> chosen car -> stop queue
+      - The SCAN/LOOK idea (keep going in one direction while stops remain ahead)
+      - How the car reports position and state changes back to the controller
+      - Who owns the door timing and when the next stop is chosen
+  patterns:
+    goal: "Apply patterns that keep the scheduling and the car behaviour easy to change and to test."
+    interviewer_focus:
+      - State pattern (or an explicit state machine) for the car
+      - Strategy for dispatching (nearest car, least loaded, zone based)
+      - Observer for displays and buttons reacting to car movement
+      - Simulated clock / ticks so the logic is testable without real time
+  new_requirement:
+    goal: "Extend the design to the new requirement without breaking normal service."
+    interviewer_focus:
+      - Can the student add a VIP/express mode and destination dispatch with new classes?
+      - How do special modes override normal dispatch without a pile of if-statements?
+      - What happens to requests already assigned when a car is taken out of service?
+      - Does the student reconsider fairness and starvation?
+
+rubric:
+  requirements:
+    strong: Distinguishes hall and car calls, asks about the optimisation goal, capacity, out-of-service and emergency modes, and states assumptions.
+    weak: Treats every request the same, ignores direction, or never asks what makes scheduling good.
+  class_design:
+    strong: Controller, Car, Door, Request types and a dispatch policy with clear ownership; car state is explicit.
+    weak: Everything in one Elevator class; state tracked through loose booleans.
+  solid:
+    strong: Dispatch is a strategy; car behaviour per state is separated (state pattern); displays observe instead of being called directly.
+    weak: Scheduling logic mixed into the car or controller with large conditionals per mode.
+  extensibility:
+    strong: New dispatch algorithms, modes (VIP, fire service) and more cars can be added without rewriting existing classes.
+    weak: Adding a mode means editing the movement loop in several places.
+  edge_cases:
+    strong: Covers requests for the current floor, opposite-direction calls, overloaded car, door obstruction, starvation of far floors, and a car failing mid-trip.
+    weak: Only a single request on an idle elevator is considered.
+
+hints:
+  1: When someone presses a button on floor 7, what information does the system actually get, and how is that different from pressing 7 inside a car?
+  2: Let each car own an ordered set of stops and keep moving in one direction while there are stops ahead; the controller only decides which car takes a new hall call.
+  3: "Controller.on_hall_call(floor, dir): score each available car (distance, same direction and the call is ahead, load) via a DispatchStrategy and add a stop to the best car. Each Car runs a state machine: Idle -> MovingUp/Down -> DoorsOpen -> ... On each tick it moves one floor, opens doors at stops, and reverses only when no stops remain ahead (LOOK)."
+  4: |
+    on_hall_call(floor, dir):
+      car = strategy.choose(cars, floor, dir)   # ignore out-of-service cars
+      car.add_stop(floor)
+    car.tick():
+      if state == DOORS_OPEN: if door.timer_done(): state = choose_direction()
+      elif stops_ahead(direction): move_one_floor(); if floor in stops: open_doors(); stops.remove(floor)
+      elif stops: direction = opposite(direction)
+      else: state = IDLE
+
+new_requirement: |
+  The building owner wants two upgrades:
+  - **Destination dispatch:** instead of up/down buttons, people type their destination floor in
+    the lobby and are told which car to take, so passengers going to nearby floors are grouped.
+  - **Express mode:** during the morning rush, car 1 serves only floors 20 and above.
+  How does your design accommodate these?
+
+reference_design: |
+  **Core idea:** the controller only assigns stops; each car runs its own state machine over
+  its stop list; dispatching is a pluggable strategy.
+
+  ```mermaid
+  classDiagram
+    class ElevatorController {
+      +cars: List~ElevatorCar~
+      +strategy: DispatchStrategy
+      +on_hall_call(floor, direction)
+      +on_car_call(car_id, floor)
+    }
+    class ElevatorCar {
+      +id: int
+      +floor: int
+      +direction: Direction
+      +state: CarState
+      +stops: SortedSet~int~
+      +load_kg: int
+      +add_stop(floor)
+      +tick()
+    }
+    class CarState {
+      <<interface>>
+      +tick(car)
+    }
+    class Door {
+      +open()
+      +close()
+      +obstructed() bool
+    }
+    class DispatchStrategy {
+      <<interface>>
+      +choose(cars, floor, direction) ElevatorCar
+    }
+    class Request {
+      <<abstract>>
+      +floor: int
+      +created_at: datetime
+    }
+    ElevatorController "1" o-- "many" ElevatorCar
+    ElevatorController --> DispatchStrategy
+    ElevatorCar *-- Door
+    ElevatorCar --> CarState
+    CarState <|.. Idle
+    CarState <|.. Moving
+    CarState <|.. DoorsOpen
+    CarState <|.. OutOfService
+    DispatchStrategy <|.. NearestCarStrategy
+    DispatchStrategy <|.. ZoneStrategy
+    Request <|-- HallCall
+    Request <|-- CarCall
+  ```
+
+  **Key decisions**
+  - LOOK scheduling inside each car: continue in the current direction while stops remain ahead.
+  - The car's state is an explicit state machine, so illegal moves (moving with doors open) are impossible.
+  - A simulated `tick()` clock makes the whole system deterministic in tests.
+  - Displays and floor panels subscribe to car events (observer) instead of being polled.
+
+  **New requirement**
+  - Destination dispatch is a new `DispatchStrategy` plus a lobby `DestinationRequest`, so cars still just receive stops.
+  - Express mode is a strategy decorator that filters which cars may serve which floors during a time window.
+
+  **Edge cases:** call on the current floor (open doors), overload (refuse to close, ignore new stops),
+  door obstruction, starvation (age-weighted scoring), car going out of service (reassign its hall calls).

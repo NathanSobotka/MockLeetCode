@@ -1,0 +1,100 @@
+slug: teemo-attacking
+title: Total Poisoned Duration
+difficulty: easy
+source: classic
+leetcode: {number: 495, url: "https://leetcode.com/problems/teemo-attacking/"}
+lists: []
+concepts: [intervals, arrays]
+description: |
+  A poison effect lasts `duration` seconds: an attack at second `t` keeps the
+  target poisoned during `[t, t + duration − 1]`. A new attack while still
+  poisoned **restarts** the timer (it doesn't stack). `time_series` holds the
+  attack times in increasing order.
+
+  Return the total number of seconds the target is poisoned.
+examples:
+  - input: {time_series: [2, 5, 6], duration: 3}
+    output: 7
+    explanation: "Poisoned during 2–4, then 5–7 restarted at 6 to cover 6–8: seconds 2 through 8."
+  - input: {time_series: [10], duration: 0}
+    output: 0
+constraints:
+  - "1 <= len(time_series) <= 10^4"
+  - "0 <= time_series[i], duration <= 10^7; strictly increasing"
+signature:
+  function: find_poisoned_duration
+  params:
+    - {name: time_series, type: "list[int]"}
+    - {name: duration, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_poisoned_duration(self, time_series: List[int], duration: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_poisoned_duration(self, time_series: List[int], duration: int) -> int:
+            total = 0
+            for now, nxt in zip(time_series, time_series[1:]):
+                total += min(duration, nxt - now)     # cut short by the next attack
+            return total + duration                   # the last attack runs its full course
+brute_force:
+  python: |
+    class Solution:
+        def find_poisoned_duration(self, time_series, duration):
+            # union of the half-open windows [t, t + duration), merged explicitly
+            total, cur_s, cur_e = 0, None, None
+            for t in time_series:
+                s, e = t, t + duration
+                if cur_e is not None and s <= cur_e:
+                    cur_e = max(cur_e, e)
+                else:
+                    if cur_e is not None:
+                        total += cur_e - cur_s
+                    cur_s, cur_e = s, e
+            return total + (cur_e - cur_s)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 200), "max": 10000}[size]
+      top = 20 if size == "small" else (2000 if size == "large" else 10**7)
+      series = sorted(rng.sample(range(0, top + 1), n))
+      return {"time_series": series, "duration": rng.randint(0, 6 if size == "small" else (50 if size == "large" else 10**7))}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Each attack contributes some seconds. How many, if the next attack comes
+    soon after it?
+  2: |
+    An attack contributes `min(duration, next_attack − this_attack)`; the last
+    attack contributes the full `duration`.
+  3: |
+    [2, 5, 6], duration 3: 2 → min(3, 3) = 3. 5 → min(3, 1) = 1. 6 → 3. Total 7.
+  4: |
+    ```
+    total = sum(min(duration, b - a) for a, b in pairs) + duration
+    ```
+tests:
+  visible:
+    - input: {time_series: [2, 5, 6], duration: 3}
+      expected: 7
+    - input: {time_series: [10], duration: 0}
+      expected: 0
+  hidden:
+    - input: {time_series: [0], duration: 5}
+      expected: 5
+    - input: {time_series: [0, 10], duration: 5}
+      expected: 10
+    - input: {time_series: [0, 5], duration: 5}
+      expected: 10
+    - input: {time_series: [0, 1, 2, 3], duration: 4}
+      expected: 7
+    - input: {time_series: [3, 4, 9, 20], duration: 0}
+      expected: 0
+    - input: {time_series: [1, 7, 8, 15], duration: 6}
+      expected: 19
+    - input: {time_series: [0, 10000000], duration: 10000000}
+      expected: 20000000
+    - input: {time_series: [4, 6, 11, 12, 13], duration: 2}
+      expected: 8

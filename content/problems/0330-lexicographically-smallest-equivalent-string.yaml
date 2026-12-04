@@ -1,0 +1,111 @@
+slug: lexicographically-smallest-equivalent-string
+title: Lexicographically Smallest Equivalent String
+difficulty: medium
+source: classic
+leetcode: {number: 1061, url: "https://leetcode.com/problems/lexicographically-smallest-equivalent-string/"}
+lists: []
+concepts: [graphs, strings]
+description: |
+  `s1` and `s2` have the same length, and `s1[i]` is declared **equivalent**
+  to `s2[i]` for every `i`. Equivalence is reflexive, symmetric and
+  transitive (a ~ b and b ~ c mean a ~ c). Replace every letter of
+  `base_str` with any equivalent letter so that the result is
+  lexicographically smallest, and return it.
+examples:
+  - input: {s1: "dog", s2: "cat", base_str: "good"}
+    output: "gaac"
+    explanation: "d ~ c, o ~ a, g ~ t. o becomes a, d becomes c; g's smallest equivalent is g itself."
+  - input: {s1: "xyz", s2: "zyx", base_str: "yzx"}
+    output: "yxx"
+constraints:
+  - "1 <= len(s1) = len(s2), len(base_str) <= 1000; lowercase letters"
+signature:
+  function: smallest_equivalent_string
+  params:
+    - {name: s1, type: str}
+    - {name: s2, type: str}
+    - {name: base_str, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def smallest_equivalent_string(self, s1: str, s2: str, base_str: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def smallest_equivalent_string(self, s1: str, s2: str, base_str: str) -> str:
+            parent = list(range(26))
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+            for a, b in zip(s1, s2):
+                ra, rb = find(ord(a) - 97), find(ord(b) - 97)
+                if ra != rb:
+                    parent[max(ra, rb)] = min(ra, rb)   # the smaller letter is always the root
+            return "".join(chr(find(ord(c) - 97) + 97) for c in base_str)
+brute_force:
+  python: |
+    class Solution:
+        def smallest_equivalent_string(self, s1, s2, base_str):
+            letters = "abcdefghijklmnopqrstuvwxyz"
+            eq = {c: {c} for c in letters}
+            for a, b in zip(s1, s2):
+                eq[a].add(b); eq[b].add(a)
+            changed = True
+            while changed:                             # transitive closure
+                changed = False
+                for c in letters:
+                    grown = set().union(*(eq[x] for x in eq[c]))
+                    if grown != eq[c]:
+                        eq[c] = grown; changed = True
+            return "".join(min(eq[c]) for c in base_str)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 40), "max": 1000}[size]
+      alpha = "abcdef" if size == "small" else "abcdefghijklmnopqrstuvwxyz"
+      s1 = "".join(rng.choice(alpha) for _ in range(n))
+      s2 = "".join(rng.choice(alpha) for _ in range(n))
+      base = "".join(rng.choice(alpha) for _ in range(rng.randint(1, n if size != "max" else 1000)))
+      return {"s1": s1, "s2": s2, "base_str": base}
+complexity: {time: "O(n + |base|)", space: "O(1)"}
+hints:
+  1: |
+    Equivalence that chains through other letters splits the alphabet into
+    groups. What data structure maintains such groups as you add pairs?
+  2: |
+    **Union-find** over 26 letters. When you union, make the **smaller**
+    letter the root; then each letter's root is the smallest letter in its
+    group, and you map every character of `base_str` to its root.
+  3: |
+    dog/cat: d–c, o–a, g–t. Roots: d → c, o → a, t → g. "good" → g, a, a, c.
+  4: |
+    ```
+    for a, b in zip(s1, s2): union with the smaller root winning
+    return "".join(find(c) for c in base_str)
+    ```
+tests:
+  visible:
+    - input: {s1: "dog", s2: "cat", base_str: "good"}
+      expected: "gaac"
+    - input: {s1: "xyz", s2: "zyx", base_str: "yzx"}
+      expected: "yxx"
+  hidden:
+    - input: {s1: "a", s2: "a", base_str: "z"}
+      expected: "z"
+    - input: {s1: "b", s2: "a", base_str: "bbb"}
+      expected: "aaa"
+    - input: {s1: "ab", s2: "bc", base_str: "cab"}
+      expected: "aaa"
+    - input: {s1: "zy", s2: "yx", base_str: "zzz"}
+      expected: "xxx"
+    - input: {s1: "mn", s2: "op", base_str: "mnop"}
+      expected: "mnmn"
+    - input: {s1: "abc", s2: "def", base_str: "fedcba"}
+      expected: "cbacba"
+    - input: {s1: "kq", s2: "qa", base_str: "kitten"}
+      expected: "aitten"
+    - input: {s1: "zzzz", s2: "wxyw", base_str: "uvwxyz"}
+      expected: "uvwwww"

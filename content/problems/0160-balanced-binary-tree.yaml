@@ -1,0 +1,158 @@
+slug: balanced-binary-tree
+title: Balanced Binary Tree
+difficulty: easy
+source: classic
+leetcode: {number: 110, url: "https://leetcode.com/problems/balanced-binary-tree/"}
+lists: [neetcode150]
+concepts: [trees]
+description: |
+  A binary tree is **height-balanced** if, at **every** node, the heights of the
+  left and right subtrees differ by at most one. Return `true` if `root` is
+  height-balanced.
+examples:
+  - input: {root: [8, 4, 10, 2, 6]}
+    output: true
+  - input: {root: [8, 4, 10, 2, null, null, null, 1]}
+    output: false
+    explanation: "At node 8 the left subtree has height 3 and the right has height 1."
+constraints:
+  - "0 <= number of nodes <= 5000"
+  - "-10^4 <= val <= 10^4"
+signature:
+  function: is_balanced
+  params:
+    - {name: root, type: TreeNode}
+  returns: bool
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def is_balanced(self, root: Optional[TreeNode]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_balanced(self, root: Optional[TreeNode]) -> bool:
+            def height(node):
+                """Height of the subtree, or -1 if it is unbalanced anywhere."""
+                if not node:
+                    return 0
+                left = height(node.left)
+                if left < 0:
+                    return -1
+                right = height(node.right)
+                if right < 0 or abs(left - right) > 1:
+                    return -1
+                return 1 + max(left, right)
+
+            return height(root) >= 0
+brute_force:
+  python: |
+    class Solution:
+        def is_balanced(self, root):
+            def h(node):
+                return 0 if not node else 1 + max(h(node.left), h(node.right))
+            def ok(node):
+                if not node:
+                    return True
+                return abs(h(node.left) - h(node.right)) <= 1 and ok(node.left) and ok(node.right)
+            return ok(root)
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 200), "max": 5000}[size]
+      if size != "small" and rng.random() < 0.5:
+          values = list(range(n))
+          rng.shuffle(values)
+          return {"root": random_bst(rng, sorted(values)[n // 2:n // 2 + 1] + values) if n else []}
+      return {"root": random_tree(rng, n, -10**4, 10**4)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    Checking every node by computing heights from scratch costs O(n²) on a
+    skewed tree. Can you compute heights and check balance in the same pass?
+  2: |
+    Do one post-order DFS that returns the subtree's height, or a special
+    value like −1 meaning "already unbalanced somewhere below". Once you
+    see −1, pass it straight up.
+  3: |
+    [8, 4, 10, 2, null, null, null, 1]: height(2) = 2 (with child 1),
+    height(4) = 3, height(10) = 1 → |3 − 1| = 2 > 1 → unbalanced.
+  4: |
+    ```
+    height(node):
+        if not node: return 0
+        l = height(node.left); if l < 0: return -1
+        r = height(node.right); if r < 0 or |l - r| > 1: return -1
+        return 1 + max(l, r)
+    return height(root) >= 0
+    ```
+tests:
+  visible:
+    - input: {root: [8, 4, 10, 2, 6]}
+      expected: true
+    - input: {root: [8, 4, 10, 2, null, null, null, 1]}
+      expected: false
+  hidden:
+    - input: {root: []}
+      expected: true
+    - input: {root: [1]}
+      expected: true
+    - input: {root: [1, 2]}
+      expected: true
+    - input: {root: [1, 2, null, 3]}
+      expected: false
+    - input: {root: [1, 2, 3, 4, null, null, 5]}
+      expected: true
+    - input: {root: [1, 2, 2, 3, null, null, 3, 4, null, null, 4]}
+      expected: false
+    - input: {root: [1, 2, 3, 4, 5, null, 6, 7]}
+      expected: true
+    - input: {root: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]}
+      expected: true

@@ -1,0 +1,429 @@
+slug: style-flyweight
+title: 'Pattern: Text Styles (Flyweight)'
+difficulty: hard
+mode: pattern
+kind: class
+concepts:
+- patterns-structural
+pattern: flyweight
+description: |
+  An editor stores a style (font, size) for every character typed. With the **Flyweight** pattern,
+  characters with the same style share ONE style object instead of each having a copy.
+
+  | Call | Returns |
+  |---|---|
+  | `Editor()` | |
+  | `type(text, font, size)` | appends each character of `text` with that style |
+  | `char_count()` | number of characters |
+  | `style_count()` | number of distinct style objects created so far |
+  | `is_shared(i, j)` | True if characters i and j use the very same style object |
+  | `runs()` | consecutive characters with the same style, as `"<font>-<size>:<count>"` |
+
+  **Design goal:** a style factory (or cache) that hands out an existing style object for a (font, size)
+  pair it has seen before, and creates one only for new pairs. Style objects must not be changed after creation.
+examples:
+- input: &id001
+    operations:
+    - Editor
+    - type
+    - type
+    - type
+    - style_count
+    - is_shared
+    - runs
+    arguments:
+    - []
+    - - Hi
+      - Arial
+      - 12
+    - - '!'
+      - Arial
+      - 14
+    - - yo
+      - Arial
+      - 12
+    - []
+    - - 0
+      - 3
+    - []
+  output: &id002
+  - null
+  - null
+  - null
+  - null
+  - 2
+  - true
+  - - Arial-12:2
+    - Arial-14:1
+    - Arial-12:2
+constraints: []
+signature:
+  class_name: Editor
+  returns: list
+starter_code:
+  python: |
+    class Editor:
+        """Flyweight: share one immutable style object per (font, size) using a factory/cache,
+        instead of creating a new style for every character."""
+
+        def type(self, text: str, font: str, size: int) -> None:
+            raise NotImplementedError
+
+        def char_count(self) -> int:
+            raise NotImplementedError
+
+        def style_count(self) -> int:
+            raise NotImplementedError
+
+        def is_shared(self, i: int, j: int) -> bool:
+            raise NotImplementedError
+
+        def runs(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Style:
+        """Immutable shared state (the flyweight)."""
+        __slots__ = ("font", "size")
+
+        def __init__(self, font, size):
+            object.__setattr__(self, "font", font)
+            object.__setattr__(self, "size", size)
+
+        def __setattr__(self, name, value):
+            raise AttributeError("styles are shared and immutable")
+
+        def label(self):
+            return f"{self.font}-{self.size}"
+
+
+    class StyleFactory:
+        def __init__(self):
+            self._cache = {}
+
+        def get(self, font, size):
+            key = (font, size)
+            if key not in self._cache:
+                self._cache[key] = Style(font, size)
+            return self._cache[key]
+
+        def count(self):
+            return len(self._cache)
+
+
+    class Editor:
+        def __init__(self):
+            self.styles = StyleFactory()
+            self.chars = []          # (character, shared style) pairs
+
+        def type(self, text: str, font: str, size: int) -> None:
+            style = self.styles.get(font, size)
+            self.chars.extend((ch, style) for ch in text)
+
+        def char_count(self) -> int:
+            return len(self.chars)
+
+        def style_count(self) -> int:
+            return self.styles.count()
+
+        def is_shared(self, i: int, j: int) -> bool:
+            return self.chars[i][1] is self.chars[j][1]
+
+        def runs(self) -> list:
+            out = []
+            previous, count = None, 0
+            for _ch, style in self.chars:
+                if style is previous:
+                    count += 1
+                    continue
+                if previous is not None:
+                    out.append(f"{previous.label()}:{count}")
+                previous, count = style, 1
+            if previous is not None:
+                out.append(f"{previous.label()}:{count}")
+            return out
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def is_cache_lookup(fn):
+      """A method that checks a dict for a key and stores into it: the flyweight factory."""
+      membership = any(isinstance(n, ast.Compare) and any(isinstance(op, (ast.In, ast.NotIn)) for op in n.ops)
+                       for n in ast.walk(fn))
+      setdefault = calls_attr(fn, "setdefault")
+      stores = any(isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Store) for n in ast.walk(fn))
+      return setdefault or (membership and stores)
+
+
+  def check(tree, source):
+      lookups = [f"{c.name}.{name}" for c in classes(tree).values() for name, fn in methods(c).items()
+                 if is_cache_lookup(fn)]
+      functions = [n.name for n in tree.body if isinstance(n, ast.FunctionDef) and is_cache_lookup(n)]
+      cached = any(getattr(d, "id", getattr(d, "attr", "")) in ("cache", "lru_cache")
+                   or isinstance(d, ast.Call) and getattr(d.func, "id", getattr(d.func, "attr", "")) == "lru_cache"
+                   for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) for d in n.decorator_list)
+      if not (lookups or functions or cached):
+          return ["Expected a style factory that reuses existing style objects (look up a (font, size) key in a dict, create only when missing)."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: How many different style objects does 'typing 1000 characters in Arial 12' really need?
+  2: A factory keeps a dict from (font, size) to the style object; get() returns the existing one or creates it
+    once.
+  3: Characters store a reference to the shared style. `is_shared` compares with `is`, not ==.
+  4: 'runs(): walk the characters, counting how many in a row share the same style object.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Editor
+      - char_count
+      - style_count
+      - runs
+      arguments:
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - 0
+    - 0
+    - []
+  hidden:
+  - input:
+      operations:
+      - Editor
+      - type
+      - is_shared
+      - style_count
+      arguments:
+      - []
+      - - abc
+        - Mono
+        - 10
+      - - 0
+        - 2
+      - []
+    expected:
+    - null
+    - null
+    - true
+    - 1
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - is_shared
+      - style_count
+      arguments:
+      - []
+      - - a
+        - A
+        - 1
+      - - b
+        - B
+        - 1
+      - - 0
+        - 1
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - false
+    - 2
+  - input:
+      operations:
+      - Editor
+      - type
+      - char_count
+      - style_count
+      arguments:
+      - []
+      - - ''
+        - A
+        - 1
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - 0
+    - 1
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - runs
+      - char_count
+      arguments:
+      - []
+      - - xx
+        - Serif
+        - 9
+      - - yy
+        - Serif
+        - 9
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - - Serif-9:4
+    - 4
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - type
+      - runs
+      - style_count
+      arguments:
+      - []
+      - - '1'
+        - F
+        - 1
+      - - '2'
+        - F
+        - 2
+      - - '3'
+        - F
+        - 1
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - - F-1:1
+      - F-2:1
+      - F-1:1
+    - 2
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - style_count
+      - runs
+      arguments:
+      - []
+      - - hello world
+        - Sans
+        - 11
+      - - '!'
+        - Sans
+        - 11
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - 1
+    - - Sans-11:12
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - style_count
+      - is_shared
+      arguments:
+      - []
+      - - ab
+        - X
+        - 5
+      - - cd
+        - x
+        - 5
+      - []
+      - - 1
+        - 2
+    expected:
+    - null
+    - null
+    - null
+    - 2
+    - false
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - type
+      - runs
+      - is_shared
+      - char_count
+      arguments:
+      - []
+      - - aaaa
+        - Big
+        - 48
+      - - b
+        - Small
+        - 8
+      - - cc
+        - Big
+        - 48
+      - []
+      - - 0
+        - 6
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - - Big-48:4
+      - Small-8:1
+      - Big-48:2
+    - true
+    - 7

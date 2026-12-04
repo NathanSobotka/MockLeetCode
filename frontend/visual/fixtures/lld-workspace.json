@@ -1,0 +1,75 @@
+{
+  "/api/lld/questions/parking-garage/session": {
+    "id": 9,
+    "status": "in_progress",
+    "current_stage": "classes",
+    "stage_index": 1,
+    "active_seconds": 840,
+    "max_help_level": 0,
+    "question": {
+      "slug": "parking-garage",
+      "title": "Parking Garage",
+      "difficulty": "medium",
+      "target_minutes": 45,
+      "prompt_md": "Design the software for a multi-level **parking garage**: spots of different sizes, entry and exit gates, tickets and payment.",
+      "stages": [
+        {
+          "key": "clarify",
+          "goal": "Clarify requirements"
+        },
+        {
+          "key": "classes",
+          "goal": "Core classes"
+        },
+        {
+          "key": "relationships",
+          "goal": "Relationships & methods"
+        },
+        {
+          "key": "patterns",
+          "goal": "Design patterns"
+        },
+        {
+          "key": "new_requirement",
+          "goal": "New requirement"
+        }
+      ],
+      "rubric_categories": []
+    },
+    "new_requirement_md": null,
+    "messages": [
+      {
+        "id": 1,
+        "stage": "clarify",
+        "role": "interviewer",
+        "text": "Let us start. What questions do you have about the garage?",
+        "code": null,
+        "diagram": null,
+        "created_at": "2026-12-03T20:46:00"
+      },
+      {
+        "id": 2,
+        "stage": "clarify",
+        "role": "user",
+        "text": "How many levels, and do motorcycles share spots with cars?",
+        "code": null,
+        "diagram": null,
+        "created_at": "2026-12-03T20:47:00"
+      },
+      {
+        "id": 3,
+        "stage": "classes",
+        "role": "interviewer",
+        "text": "Assume 3 levels; motorcycles can use any spot. Which core classes would you start with?",
+        "code": null,
+        "diagram": null,
+        "created_at": "2026-12-03T20:48:00"
+      }
+    ],
+    "result": null,
+    "reference_design_md": null
+  },
+  "/api/meta": {
+    "sandbox_mode": "docker"
+  }
+}

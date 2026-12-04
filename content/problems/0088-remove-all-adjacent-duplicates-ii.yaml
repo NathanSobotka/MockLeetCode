@@ -1,0 +1,113 @@
+slug: remove-all-adjacent-duplicates-ii
+title: Remove All Adjacent Duplicates in String II
+difficulty: medium
+source: classic
+leetcode: {number: 1209, url: "https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string-ii/"}
+lists: []
+concepts: [stacks, strings]
+description: |
+  Repeatedly find a run of **exactly `k` adjacent, equal** letters in `s` and
+  delete it, until no such run is left. (Deleting can glue two pieces
+  together and form a new run.) Return the final string; it doesn't depend
+  on the order of deletions.
+examples:
+  - input: {s: "abbbaac", k: 3}
+    output: "c"
+    explanation: '"bbb" goes, leaving "aaac". That glues three a''s together, so "aaa" goes too.'
+  - input: {s: "xyyyzz", k: 2}
+    output: "xy"
+constraints:
+  - "1 <= len(s) <= 100000"
+  - "2 <= k <= 10^4"
+  - "lowercase English letters only"
+signature:
+  function: remove_duplicates
+  params:
+    - {name: s, type: str}
+    - {name: k, type: int}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def remove_duplicates(self, s: str, k: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_duplicates(self, s: str, k: int) -> str:
+            stack = []  # [letter, length of its current run]
+            for ch in s:
+                if stack and stack[-1][0] == ch:
+                    stack[-1][1] += 1
+                    if stack[-1][1] == k:
+                        stack.pop()  # the run reached k: delete it
+                else:
+                    stack.append([ch, 1])
+            return "".join(ch * count for ch, count in stack)
+brute_force:
+  python: |
+    class Solution:
+        def remove_duplicates(self, s, k):
+            changed = True
+            while changed:
+                changed = False
+                for i in range(len(s) - k + 1):
+                    if s[i:i + k] == s[i] * k:
+                        s = s[:i] + s[i + k:]
+                        changed = True
+                        break
+            return s
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 800), "max": 100000}[size]
+      k = rng.randint(2, 4) if size != "max" else 2
+      if size == "max":
+          half = [rng.choice("abcdefgh") for _ in range(n // 2)]
+          return {"s": "".join(half) + "".join(reversed(half)), "k": 2}
+      letters = "ab" if size == "small" else "abc"
+      return {"s": "".join(rng.choice(letters) for _ in range(n)), "k": k}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Compared with the k = 2 version, you now need to know *how long* the run
+    ending at the top of your stack is.
+  2: |
+    Keep a **stack of (letter, run length)** pairs. A new letter equal to the
+    top extends its run; when the run reaches `k`, pop it. Otherwise push a
+    new run of length 1.
+  3: |
+    "xyyyzz", k = 2: x → [(x,1)]. y → [(x,1),(y,1)]. y → (y,2) → pop → [(x,1)].
+    y → [(x,1),(y,1)]. z, z → (z,2) → pop. Result "xy".
+  4: |
+    ```
+    stack = []
+    for ch in s:
+        if stack and stack.top.letter == ch:
+            stack.top.count++
+            if stack.top.count == k: pop
+        else: push (ch, 1)
+    return join(letter * count for each pair)
+    ```
+tests:
+  visible:
+    - input: {s: "abbbaac", k: 3}
+      expected: "c"
+    - input: {s: "xyyyzz", k: 2}
+      expected: "xy"
+  hidden:
+    - input: {s: "a", k: 2}
+      expected: "a"
+    - input: {s: "aa", k: 2}
+      expected: ""
+    - input: {s: "aaa", k: 2}
+      expected: "a"
+    - input: {s: "aaaa", k: 2}
+      expected: ""
+    - input: {s: "abcd", k: 2}
+      expected: "abcd"
+    - input: {s: "abbaab", k: 2}
+      expected: "ab"
+    - input: {s: "caaabbbacc", k: 3}
+      expected: "cacc"
+    - input: {s: "zzzyyyzzzyy", k: 3}
+      expected: "yy"

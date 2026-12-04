@@ -1,0 +1,94 @@
+slug: monotonic-array
+title: Monotonic Array
+difficulty: easy
+source: classic
+leetcode: {number: 896, url: "https://leetcode.com/problems/monotonic-array/"}
+lists: []
+concepts: [arrays]
+description: |
+  Return `true` if `nums` is **monotonic**: entirely non-decreasing or
+  entirely non-increasing.
+examples:
+  - input: {nums: [1, 3, 3, 7]}
+    output: true
+  - input: {nums: [5, 2, 6]}
+    output: false
+constraints:
+  - "1 <= len(nums) <= 10^5; -10^5 <= nums[i] <= 10^5"
+signature:
+  function: is_monotonic
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_monotonic(self, nums: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_monotonic(self, nums: List[int]) -> bool:
+            rises = falls = False
+            for a, b in zip(nums, nums[1:]):
+                if b > a:
+                    rises = True
+                elif b < a:
+                    falls = True
+                if rises and falls:           # it went both ways
+                    return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def is_monotonic(self, nums):
+            return nums == sorted(nums) or nums == sorted(nums, reverse=True)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 300), "max": 100000}[size]
+      nums = sorted(rng.randint(-100000, 100000) for _ in range(n))
+      if rng.random() < 0.5:
+          nums.reverse()
+      if rng.random() < 0.4 and n > 1:
+          i = rng.randrange(n)
+          nums[i] = rng.randint(-100000, 100000)
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Equal neighbours are fine in either direction. What two events would prove
+    the array is **not** monotonic?
+  2: |
+    Seeing both a rise (`b > a`) and a fall (`b < a`) somewhere. Scan once, track
+    whether each has happened, and return false as soon as both have.
+  3: |
+    [1, 3, 3, 7]: only rises (and one tie) → true. [5, 2, 6]: a fall then a rise → false.
+  4: |
+    ```
+    rises = falls = False
+    for each neighbouring pair: set rises / falls; if both: return False
+    return True
+    ```
+tests:
+  visible:
+    - input: {nums: [1, 3, 3, 7]}
+      expected: true
+    - input: {nums: [5, 2, 6]}
+      expected: false
+  hidden:
+    - input: {nums: [4]}
+      expected: true
+    - input: {nums: [2, 2, 2]}
+      expected: true
+    - input: {nums: [9, 7, 7, 1]}
+      expected: true
+    - input: {nums: [1, 2, 1]}
+      expected: false
+    - input: {nums: [3, 3, 4, 4, 3]}
+      expected: false
+    - input: {nums: [-5, -5, 0, 100000]}
+      expected: true
+    - input: {nums: [10, 10, 9, 9, 9, 8]}
+      expected: true
+    - input: {nums: [1, 1, 1, 0, 2]}
+      expected: false

@@ -1,0 +1,100 @@
+slug: maximum-product-subarray
+title: Maximum Product Subarray
+difficulty: medium
+source: classic
+leetcode: {number: 152, url: "https://leetcode.com/problems/maximum-product-subarray/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming, arrays]
+description: |
+  Return the largest product of a non-empty **contiguous** subarray of
+  `nums`.
+examples:
+  - input: {nums: [3, -1, 4, -2]}
+    output: 24
+    explanation: "The whole array: 3 · (−1) · 4 · (−2) = 24."
+  - input: {nums: [-4, -3, 0, 5]}
+    output: 12
+constraints:
+  - "1 <= len(nums) <= 2 * 10^4; -10 <= nums[i] <= 10"
+  - "every subarray product fits in a 32-bit integer"
+signature:
+  function: max_product
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_product(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_product(self, nums: List[int]) -> int:
+            # track the largest AND smallest product ending here: a negative flips them
+            hi = lo = best = nums[0]
+            for x in nums[1:]:
+                candidates = (x, hi * x, lo * x)
+                hi, lo = max(candidates), min(candidates)
+                best = max(best, hi)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def max_product(self, nums):
+            best = nums[0]
+            for i in range(len(nums)):
+                p = 1
+                for j in range(i, len(nums)):
+                    p *= nums[j]
+                    best = max(best, p)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 20000}[size]
+      if size == "max":                  # keep products within 32 bits: mostly ±1 and 0
+          return {"nums": [rng.choice([-1, 1, 1, 0, 2, -2]) if rng.random() < 0.02 else rng.choice([-1, 1, 0])
+                           for _ in range(n)]}
+      vals = [rng.randint(-10, 10) for _ in range(n)]
+      if size == "large":
+          vals = [v if abs(v) <= 2 else rng.choice([-1, 0, 1]) for v in vals]
+      return {"nums": vals}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    For sums (Kadane) you track the best subarray ending at each index. Why
+    isn't the largest product ending here enough information on its own?
+  2: |
+    A negative number turns the **smallest** (most negative) product into the
+    largest. So track both `hi` and `lo`, the max and min products ending at
+    i. The new values come from `x`, `hi·x` and `lo·x`.
+  3: |
+    [3, −1, 4, −2]: (hi, lo) = (3, 3) → (−1, −3) → (4, −12) → (24, −8). Best 24.
+  4: |
+    ```
+    hi = lo = best = nums[0]
+    for x in nums[1:]: c = (x, hi*x, lo*x); hi, lo = max(c), min(c); best = max(best, hi)
+    ```
+tests:
+  visible:
+    - input: {nums: [3, -1, 4, -2]}
+      expected: 24
+    - input: {nums: [-4, -3, 0, 5]}
+      expected: 12
+  hidden:
+    - input: {nums: [-7]}
+      expected: -7
+    - input: {nums: [0]}
+      expected: 0
+    - input: {nums: [-1, -1]}
+      expected: 1
+    - input: {nums: [5, -9, 0, 6]}
+      expected: 6
+    - input: {nums: [-2, 3, -4]}
+      expected: 24
+    - input: {nums: [0, 0, -3, 0]}
+      expected: 0
+    - input: {nums: [2, -5, -2, -4, 3]}
+      expected: 24
+    - input: {nums: [1, -2, -3, 0, 7, -8, -2]}
+      expected: 112

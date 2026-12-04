@@ -1,0 +1,99 @@
+slug: find-pivot-index
+title: Find Pivot Index
+difficulty: easy
+source: classic
+leetcode: {number: 724, url: "https://leetcode.com/problems/find-pivot-index/"}
+lists: []
+concepts: [arrays]
+description: |
+  The **pivot index** is an index where the sum of everything strictly to
+  its left equals the sum of everything strictly to its right (an empty side
+  sums to 0). Return the leftmost pivot index, or `-1` if there is none.
+examples:
+  - input: {nums: [2, 5, 1, 6, 1]}
+    output: 2
+    explanation: "Left 2 + 5 = 7, right 6 + 1 = 7."
+  - input: {nums: [1, 2]}
+    output: -1
+constraints:
+  - "1 <= len(nums) <= 10^4; -1000 <= nums[i] <= 1000"
+signature:
+  function: pivot_index
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def pivot_index(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def pivot_index(self, nums: List[int]) -> int:
+            total = sum(nums)
+            left = 0
+            for i, x in enumerate(nums):
+                if left == total - left - x:  # the right side is whatever isn't left or nums[i]
+                    return i
+                left += x
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def pivot_index(self, nums):
+            for i in range(len(nums)):
+                if sum(nums[:i]) == sum(nums[i + 1:]):
+                    return i
+            return -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 10000}[size]
+      top = rng.choice([1, 3, 1000])
+      nums = [rng.randint(-top, top) for _ in range(n)]
+      if rng.random() < 0.5 and n >= 3:                 # plant a pivot
+          k = rng.randrange(n)
+          diff = sum(nums[:k]) - sum(nums[k + 1:])
+          if k + 1 < n:
+              nums[-1] += diff
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Recomputing both side sums at each index is O(n²). If you know the total,
+    what do you need to track as you scan?
+  2: |
+    Only the running left sum. The right sum is `total − left − nums[i]`. Return
+    the first index where the two are equal.
+  3: |
+    [2, 5, 1, 6, 1], total 15: at index 2 the left sum is 7 and the right sum is
+    15 − 7 − 1 = 7 → 2.
+  4: |
+    ```
+    total = sum(nums); left = 0
+    for i, x: if left == total - left - x: return i; left += x
+    return -1
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 5, 1, 6, 1]}
+      expected: 2
+    - input: {nums: [1, 2]}
+      expected: -1
+  hidden:
+    - input: {nums: [0]}
+      expected: 0
+    - input: {nums: [5]}
+      expected: 0
+    - input: {nums: [0, 0, 0]}
+      expected: 0
+    - input: {nums: [3, -3, 4]}
+      expected: 2
+    - input: {nums: [1, -1, 2]}
+      expected: 2
+    - input: {nums: [-1, -1, 0, 1, 1, 0]}
+      expected: 5
+    - input: {nums: [4, 1, 2, 3, 0, 4]}
+      expected: -1
+    - input: {nums: [10, -5, 3, 2, 7, -8, 1]}
+      expected: 0

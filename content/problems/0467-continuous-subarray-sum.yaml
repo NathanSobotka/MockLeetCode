@@ -1,0 +1,105 @@
+slug: continuous-subarray-sum
+title: Continuous Subarray Sum
+difficulty: medium
+source: classic
+leetcode: {number: 523, url: "https://leetcode.com/problems/continuous-subarray-sum/"}
+lists: []
+concepts: [hash-maps, arrays]
+description: |
+  Return `true` if `nums` has a contiguous subarray of **length at least 2**
+  whose sum is a multiple of `k` (0 counts as a multiple of every `k`).
+examples:
+  - input: {nums: [5, 3, 3, 8, 1], k: 6}
+    output: true
+    explanation: "[3, 3] sums to 6."
+  - input: {nums: [1, 2, 3], k: 7}
+    output: false
+constraints:
+  - "1 <= len(nums) <= 10^5; 0 <= nums[i] <= 10^9; 1 <= k <= 2^31 − 1"
+signature:
+  function: check_subarray_sum
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def check_subarray_sum(self, nums: List[int], k: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def check_subarray_sum(self, nums: List[int], k: int) -> bool:
+            # two prefix sums with the same remainder mod k bound a subarray whose sum is a multiple of k
+            first = {0: -1}                   # remainder -> earliest prefix index (empty prefix at -1)
+            prefix = 0
+            for i, x in enumerate(nums):
+                prefix = (prefix + x) % k
+                if prefix in first:
+                    if i - first[prefix] >= 2:     # keep the earliest index so length is maximised
+                        return True
+                else:
+                    first[prefix] = i
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def check_subarray_sum(self, nums, k):
+            n = len(nums)
+            for i in range(n):
+                total = nums[i]
+                for j in range(i + 1, n):
+                    total += nums[j]
+                    if total % k == 0:
+                        return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      k = rng.choice([1, 2, 5, 7, 13, 10**6, 2**31 - 1]) if size != "max" else 2**31 - 1
+      top = rng.choice([3, 10, 10**9])
+      return {"nums": [rng.randint(0, top) for _ in range(n)], "k": k}
+complexity: {time: "O(n)", space: "O(min(n, k))"}
+hints:
+  1: |
+    The sum of `nums[i+1..j]` is `prefix[j] − prefix[i]`. When is that difference
+    a multiple of k?
+  2: |
+    Exactly when both prefixes have the same remainder mod k. Store the
+    **earliest** index of each remainder (with remainder 0 at index −1); if a
+    remainder repeats at least 2 positions later, answer true.
+  3: |
+    [5, 3, 3, 8, 1], k = 6: prefix remainders 5, 2, 5 → remainder 5 appeared at index 0
+    and again at index 2, so [3, 3] (indices 1–2) works.
+  4: |
+    ```
+    first = {0: -1}; prefix = 0
+    for i, x: prefix = (prefix + x) % k
+        if prefix in first: if i - first[prefix] >= 2: return True
+        else: first[prefix] = i
+    return False
+    ```
+tests:
+  visible:
+    - input: {nums: [5, 3, 3, 8, 1], k: 6}
+      expected: true
+    - input: {nums: [1, 2, 3], k: 7}
+      expected: false
+  hidden:
+    - input: {nums: [0], k: 1}
+      expected: false
+    - input: {nums: [0, 0], k: 5}
+      expected: true
+    - input: {nums: [6], k: 6}
+      expected: false
+    - input: {nums: [1, 1], k: 2}
+      expected: true
+    - input: {nums: [5, 0, 0, 0], k: 3}
+      expected: true
+    - input: {nums: [1, 2, 12], k: 6}
+      expected: false
+    - input: {nums: [2, 4, 3], k: 6}
+      expected: true
+    - input: {nums: [3, 5, 1, 9], k: 100}
+      expected: false

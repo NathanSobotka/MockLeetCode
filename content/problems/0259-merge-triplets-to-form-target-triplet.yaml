@@ -1,0 +1,106 @@
+slug: merge-triplets-to-form-target-triplet
+title: Merge Triplets to Form Target Triplet
+difficulty: medium
+source: classic
+leetcode: {number: 1899, url: "https://leetcode.com/problems/merge-triplets-to-form-target-triplet/"}
+lists: [neetcode150]
+concepts: [greedy, arrays]
+description: |
+  You have a list of triplets `[a, b, c]`. A merge picks two triplets `i`
+  and `j` and replaces triplet `j` with
+  `[max(a_i, a_j), max(b_i, b_j), max(c_i, c_j)]`. You may merge any number of
+  times. Return `true` if some triplet can become exactly `target`.
+examples:
+  - input: {triplets: [[1, 4, 2], [3, 1, 5], [2, 4, 1]], target: [3, 4, 5]}
+    output: true
+    explanation: "Merging all three gives [3, 4, 5]."
+  - input: {triplets: [[4, 1, 1], [1, 2, 9]], target: [4, 2, 2]}
+    output: false
+    explanation: "Using [1, 2, 9] would push the last value past 2."
+constraints:
+  - "1 <= len(triplets) <= 10^5"
+  - "1 <= values <= 1000"
+signature:
+  function: merge_triplets
+  params:
+    - {name: triplets, type: "list[list[int]]"}
+    - {name: target, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def merge_triplets(self, triplets: List[List[int]], target: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def merge_triplets(self, triplets: List[List[int]], target: List[int]) -> bool:
+            have = [False, False, False]
+            for t in triplets:
+                if all(t[k] <= target[k] for k in range(3)):   # safe to merge: never overshoots
+                    for k in range(3):
+                        if t[k] == target[k]:
+                            have[k] = True
+            return all(have)
+brute_force:
+  python: |
+    class Solution:
+        def merge_triplets(self, triplets, target):
+            n = len(triplets)
+            for mask in range(1, 1 << n):              # try every non-empty set of triplets
+                merged = [0, 0, 0]
+                for i in range(n):
+                    if mask >> i & 1:
+                        merged = [max(merged[k], triplets[i][k]) for k in range(3)]
+                if merged == list(target):
+                    return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 12), "max": 100000}[size]
+      top = 5 if size == "small" else 1000
+      trip = [[rng.randint(1, top) for _ in range(3)] for _ in range(n)]
+      target = list(rng.choice(trip)) if rng.random() < 0.3 else [rng.randint(1, top) for _ in range(3)]
+      return {"triplets": trip, "target": target}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Merging only ever makes values bigger. So which triplets can you
+    **never** use?
+  2: |
+    Any triplet with a value above the target's value in that position is
+    poison. All the others are harmless to merge. The question becomes: among
+    the harmless ones, does each position reach its target value?
+  3: |
+    Target [3, 4, 5]: all three triplets are ≤ target everywhere. [3, 1, 5] hits
+    positions 0 and 2; [1, 4, 2] hits position 1 → true.
+  4: |
+    ```
+    have = [False] * 3
+    for t in triplets:
+        if all(t[k] <= target[k]): mark have[k] for each k with t[k] == target[k]
+    return all(have)
+    ```
+tests:
+  visible:
+    - input: {triplets: [[1, 4, 2], [3, 1, 5], [2, 4, 1]], target: [3, 4, 5]}
+      expected: true
+    - input: {triplets: [[4, 1, 1], [1, 2, 9]], target: [4, 2, 2]}
+      expected: false
+  hidden:
+    - input: {triplets: [[2, 2, 2]], target: [2, 2, 2]}
+      expected: true
+    - input: {triplets: [[2, 2, 2]], target: [2, 2, 3]}
+      expected: false
+    - input: {triplets: [[5, 1, 1], [1, 5, 1], [1, 1, 5]], target: [5, 5, 5]}
+      expected: true
+    - input: {triplets: [[5, 1, 1], [1, 5, 1], [1, 1, 6]], target: [5, 5, 5]}
+      expected: false
+    - input: {triplets: [[1, 1, 1], [1, 1, 1]], target: [1, 1, 2]}
+      expected: false
+    - input: {triplets: [[3, 7, 2], [3, 2, 7], [9, 7, 7]], target: [3, 7, 7]}
+      expected: true
+    - input: {triplets: [[1000, 1, 1], [1, 1000, 1000]], target: [1000, 1000, 1000]}
+      expected: true
+    - input: {triplets: [[2, 6, 4], [6, 2, 1], [1, 6, 5]], target: [6, 6, 5]}
+      expected: true

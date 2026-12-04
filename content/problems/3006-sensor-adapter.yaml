@@ -1,0 +1,340 @@
+slug: sensor-adapter
+title: 'Pattern: Weather Station (Adapter)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-structural
+- patterns-principles
+pattern: adapter
+description: |
+  A weather station reads temperatures from two kinds of sensors. The old `LegacySensor` reports
+  tenths of a degree **Fahrenheit** through `read_f10()` and can't be changed; the new `ModernSensor`
+  already offers `celsius()`. Use the **Adapter** pattern so the station only ever calls `celsius()`.
+
+  | Call | Returns |
+  |---|---|
+  | `WeatherStation()` | |
+  | `add_legacy(f10)` | adds a legacy sensor reporting `f10` (e.g. 986 = 98.6 °F) |
+  | `add_modern(celsius)` | adds a modern sensor |
+  | `readings()` | each sensor's Celsius value rounded to 1 decimal, in the order added |
+  | `average()` | the average of the exact Celsius values, rounded to 1 decimal (0.0 with no sensors) |
+
+  °C = (°F - 32) × 5 / 9. Keep `LegacySensor` and `ModernSensor` exactly as given.
+examples:
+- input: &id001
+    operations:
+    - WeatherStation
+    - add_legacy
+    - add_modern
+    - readings
+    - average
+    arguments:
+    - []
+    - - 986
+    - - 20.0
+    - []
+    - []
+  output: &id002
+  - null
+  - null
+  - null
+  - - 37.0
+    - 20.0
+  - 28.5
+constraints: []
+signature:
+  class_name: WeatherStation
+  returns: list
+starter_code:
+  python: |
+    class LegacySensor:
+        """Old hardware: reports tenths of a degree Fahrenheit. Don't change this class."""
+
+        def __init__(self, f10):
+            self._f10 = f10
+
+        def read_f10(self):
+            return self._f10
+
+
+    class ModernSensor:
+        """New hardware: already has the interface the station wants. Don't change this class."""
+
+        def __init__(self, celsius):
+            self._celsius = celsius
+
+        def celsius(self):
+            return self._celsius
+
+
+    class WeatherStation:
+        """Adapter: wrap each LegacySensor in a class that offers celsius(), so the station
+        treats every sensor the same way (no isinstance checks)."""
+
+        def add_legacy(self, f10: int) -> None:
+            raise NotImplementedError
+
+        def add_modern(self, celsius: float) -> None:
+            raise NotImplementedError
+
+        def readings(self) -> list:
+            raise NotImplementedError
+
+        def average(self) -> float:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class LegacySensor:
+        """Old hardware: reports tenths of a degree Fahrenheit. Don't change this class."""
+
+        def __init__(self, f10):
+            self._f10 = f10
+
+        def read_f10(self):
+            return self._f10
+
+
+    class ModernSensor:
+        """New hardware: already has the interface the station wants. Don't change this class."""
+
+        def __init__(self, celsius):
+            self._celsius = celsius
+
+        def celsius(self):
+            return self._celsius
+
+
+    class LegacySensorAdapter:
+        """Gives a LegacySensor the celsius() interface."""
+
+        def __init__(self, legacy: LegacySensor):
+            self.legacy = legacy
+
+        def celsius(self):
+            fahrenheit = self.legacy.read_f10() / 10
+            return (fahrenheit - 32) * 5 / 9
+
+
+    class WeatherStation:
+        def __init__(self):
+            self.sensors = []
+
+        def add_legacy(self, f10: int) -> None:
+            self.sensors.append(LegacySensorAdapter(LegacySensor(f10)))
+
+        def add_modern(self, celsius: float) -> None:
+            self.sensors.append(ModernSensor(celsius))
+
+        def readings(self) -> list:
+            return [round(sensor.celsius(), 1) for sensor in self.sensors]
+
+        def average(self) -> float:
+            if not self.sensors:
+                return 0.0
+            return round(sum(sensor.celsius() for sensor in self.sensors) / len(self.sensors), 1)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      adapters = [c for c in implementers(tree, "celsius", exclude=("ModernSensor",))
+                  if calls_attr(methods(c)["celsius"], "read_f10")]
+      if not adapters:
+          issues.append("Expected an adapter class with a celsius() method that calls the legacy sensor's read_f10().")
+      _, ms = entry(tree, "WeatherStation")
+      for name in ("readings", "average"):
+          if name in ms and any(isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" for n in ast.walk(ms[name])):
+              issues.append(f"WeatherStation.{name} checks sensor types with isinstance: adapt the legacy sensor instead.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: 'The station wants one interface: celsius(). Which sensor doesn''t have it?'
+  2: Write a small class that holds a LegacySensor and offers celsius(), converting inside.
+  3: add_legacy wraps the new LegacySensor in the adapter before storing it; add_modern stores the ModernSensor
+    directly.
+  4: readings()/average() then just call `sensor.celsius()` on everything.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - WeatherStation
+      - average
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - 0.0
+  hidden:
+  - input:
+      operations:
+      - WeatherStation
+      - add_legacy
+      - readings
+      arguments:
+      - []
+      - - 320
+      - []
+    expected:
+    - null
+    - null
+    - - 0.0
+  - input:
+      operations:
+      - WeatherStation
+      - add_legacy
+      - add_legacy
+      - average
+      arguments:
+      - []
+      - - 2120
+      - - 320
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - 50.0
+  - input:
+      operations:
+      - WeatherStation
+      - add_modern
+      - readings
+      - average
+      arguments:
+      - []
+      - - -5.5
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - - -5.5
+    - -5.5
+  - input:
+      operations:
+      - WeatherStation
+      - add_legacy
+      - readings
+      arguments:
+      - []
+      - - -400
+      - []
+    expected:
+    - null
+    - null
+    - - -40.0
+  - input:
+      operations:
+      - WeatherStation
+      - add_modern
+      - add_modern
+      - add_legacy
+      - readings
+      - average
+      arguments:
+      - []
+      - - 10.0
+      - - 11.0
+      - - 500
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - - 10.0
+      - 11.0
+      - 10.0
+    - 10.3
+  - input:
+      operations:
+      - WeatherStation
+      - readings
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - []
+  - input:
+      operations:
+      - WeatherStation
+      - add_legacy
+      - average
+      arguments:
+      - []
+      - - 0
+      - []
+    expected:
+    - null
+    - null
+    - -17.8
+  - input:
+      operations:
+      - WeatherStation
+      - add_legacy
+      - add_modern
+      - add_legacy
+      - readings
+      - average
+      arguments:
+      - []
+      - - 1000
+      - - 37.8
+      - - 451
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - - 37.8
+      - 37.8
+      - 7.3
+    - 27.6

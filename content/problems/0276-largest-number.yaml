@@ -1,0 +1,100 @@
+slug: largest-number
+title: Largest Number
+difficulty: medium
+source: classic
+leetcode: {number: 179, url: "https://leetcode.com/problems/largest-number/"}
+lists: []
+concepts: [greedy, strings]
+description: |
+  Arrange the non-negative integers in `nums` side by side to form the
+  largest possible number. Return it as a string (without extra leading
+  zeros).
+examples:
+  - input: {nums: [8, 81, 7, 20]}
+    output: "881720"
+    explanation: "8 goes before 81 because 881 > 818."
+  - input: {nums: [0, 0]}
+    output: "0"
+constraints:
+  - "1 <= len(nums) <= 100"
+  - "0 <= nums[i] <= 10^9"
+signature:
+  function: largest_number
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def largest_number(self, nums: List[int]) -> str:
+            pass
+reference_solution:
+  python: |
+    from functools import cmp_to_key
+
+    class Solution:
+        def largest_number(self, nums: List[int]) -> str:
+            words = [str(x) for x in nums]
+            # a goes first if a+b forms the bigger number
+            words.sort(key=cmp_to_key(lambda a, b: (b + a > a + b) - (b + a < a + b)))
+            joined = "".join(words)
+            return "0" if joined[0] == "0" else joined      # all zeros
+brute_force:
+  python: |
+    from itertools import permutations
+
+    class Solution:
+        def largest_number(self, nums):
+            best = max(int("".join(map(str, p))) for p in permutations(nums))
+            return str(best)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 7), "max": 100}[size]
+      def num():
+          r = rng.random()
+          if r < 0.15: return 0
+          if r < 0.6: return rng.randint(1, 99)
+          return rng.randint(1, 10**rng.randint(1, 9))
+      return {"nums": [num() for _ in range(n)]}
+complexity: {time: "O(n log n · d) for d-digit numbers", space: "O(n · d)"}
+hints:
+  1: |
+    Plain numeric sorting fails (9 should come before 34), and so does plain
+    string sorting (3 vs 30). Compare two numbers by asking which **order of
+    the pair** gives the bigger result.
+  2: |
+    Put `a` before `b` if the string `a + b` is larger than `b + a`. This
+    comparison is consistent (transitive), so sorting with it gives the best
+    arrangement. Watch out for an all-zero input.
+  3: |
+    8 vs 81: "881" > "818" → 8 first. 7 vs 20: "720" > "207" → 7 first. Result
+    "8" "81" "7" "20" → "881720".
+  4: |
+    ```
+    words = list of str(x)
+    sort with cmp(a, b) = -1 if a+b > b+a else 1
+    result = "".join(words); return "0" if result starts with "0" else result
+    ```
+tests:
+  visible:
+    - input: {nums: [8, 81, 7, 20]}
+      expected: "881720"
+    - input: {nums: [0, 0]}
+      expected: "0"
+  hidden:
+    - input: {nums: [0]}
+      expected: "0"
+    - input: {nums: [5]}
+      expected: "5"
+    - input: {nums: [0, 7]}
+      expected: "70"
+    - input: {nums: [12, 121]}
+      expected: "12121"
+    - input: {nums: [45, 4, 44]}
+      expected: "45444"
+    - input: {nums: [1000000000, 9, 99]}
+      expected: "9991000000000"
+    - input: {nums: [6, 60, 606, 66]}
+      expected: "66660660"
+    - input: {nums: [3, 31, 32, 0, 39]}
+      expected: "39332310"

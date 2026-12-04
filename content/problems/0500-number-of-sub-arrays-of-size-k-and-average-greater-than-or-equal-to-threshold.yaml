@@ -1,0 +1,92 @@
+slug: number-of-sub-arrays-of-size-k-and-average-greater-than-or-equal-to-threshold
+title: Number of Sub-arrays of Size K and Average Greater than or Equal to Threshold
+difficulty: medium
+source: classic
+leetcode: {number: 1343, url: "https://leetcode.com/problems/number-of-sub-arrays-of-size-k-and-average-greater-than-or-equal-to-threshold/"}
+lists: []
+concepts: [sliding-window, arrays]
+description: |
+  Count the contiguous subarrays of `arr` with exactly `k` elements whose
+  average is at least `threshold`.
+examples:
+  - input: {arr: [3, 6, 1, 4, 2, 8], k: 3, threshold: 3}
+    output: 3
+    explanation: "Window sums 10, 11, 7, 14; a sum of at least 9 is needed, so 10, 11 and 14 count."
+  - input: {arr: [1, 1], k: 1, threshold: 5}
+    output: 0
+constraints:
+  - "1 <= k <= len(arr) <= 10^5; 1 <= arr[i] <= 10^4; 0 <= threshold <= 10^4"
+signature:
+  function: num_of_subarrays
+  params:
+    - {name: arr, type: "list[int]"}
+    - {name: k, type: int}
+    - {name: threshold, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_of_subarrays(self, arr: List[int], k: int, threshold: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def num_of_subarrays(self, arr: List[int], k: int, threshold: int) -> int:
+            need = k * threshold              # compare sums, not averages: no division, no floats
+            window = sum(arr[:k])
+            count = 1 if window >= need else 0
+            for i in range(k, len(arr)):
+                window += arr[i] - arr[i - k] # slide one step right
+                if window >= need:
+                    count += 1
+            return count
+brute_force:
+  python: |
+    class Solution:
+        def num_of_subarrays(self, arr, k, threshold):
+            return sum(1 for i in range(len(arr) - k + 1) if sum(arr[i:i + k]) >= k * threshold)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      k = rng.randint(1, n) if size != "max" else 5000
+      return {"arr": [rng.randint(1, 10000) for _ in range(n)], "k": k, "threshold": rng.randint(0, 10000)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    "Average ≥ threshold" is the same as "sum ≥ k · threshold". Why is that the
+    easier test to work with?
+  2: |
+    Every window has the same width k, so keep a running window sum: add the
+    element entering on the right, subtract the one leaving on the left, and
+    count the windows that reach `k · threshold`.
+  3: |
+    Example 1 needs a sum of at least 9: windows 3+6+1 = 10 ✓, 6+1+4 = 11 ✓, 1+4+2 = 7 ✗,
+    4+2+8 = 14 ✓ → 3.
+  4: |
+    ```
+    need = k * threshold; window = sum(arr[:k]); count = window >= need
+    for i in k..n-1: window += arr[i] - arr[i-k]; count += window >= need
+    ```
+tests:
+  visible:
+    - input: {arr: [3, 6, 1, 4, 2, 8], k: 3, threshold: 3}
+      expected: 3
+    - input: {arr: [1, 1], k: 1, threshold: 5}
+      expected: 0
+  hidden:
+    - input: {arr: [5], k: 1, threshold: 5}
+      expected: 1
+    - input: {arr: [5], k: 1, threshold: 0}
+      expected: 1
+    - input: {arr: [1, 2, 3, 4], k: 4, threshold: 3}
+      expected: 0
+    - input: {arr: [1, 2, 3, 4], k: 4, threshold: 2}
+      expected: 1
+    - input: {arr: [7, 7, 7, 7, 7], k: 2, threshold: 7}
+      expected: 4
+    - input: {arr: [10, 1, 10, 1, 10], k: 2, threshold: 6}
+      expected: 0
+    - input: {arr: [10000, 10000, 1], k: 3, threshold: 6667}
+      expected: 1
+    - input: {arr: [2, 9, 4, 4, 1, 6, 8, 3], k: 3, threshold: 5}
+      expected: 4

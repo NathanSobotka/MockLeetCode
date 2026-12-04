@@ -1,0 +1,114 @@
+slug: my-calendar-i
+title: My Calendar I
+difficulty: medium
+source: classic
+leetcode: {number: 729, url: "https://leetcode.com/problems/my-calendar-i/"}
+lists: []
+concepts: [intervals, binary-search]
+kind: class
+description: |
+  Implement a calendar that refuses **double bookings**. An event is the
+  half-open interval `[start, end)`.
+  - `MyCalendar()` starts empty.
+  - `book(start, end)` adds the event and returns `true` if it doesn't
+    overlap any event already booked; otherwise it returns `false` and adds
+    nothing. Events that only touch (`[1, 5)` and `[5, 8)`) don't overlap.
+examples:
+  - input:
+      operations: [MyCalendar, book, book, book]
+      arguments: [[], [5, 10], [8, 12], [10, 15]]
+    output: [null, true, false, true]
+constraints:
+  - "0 <= start < end <= 10^9"
+  - "at most 1000 calls to book"
+signature:
+  class_name: MyCalendar
+  returns: "list"
+starter_code:
+  python: |
+    class MyCalendar:
+        def __init__(self):
+            pass
+
+        def book(self, start: int, end: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    import bisect
+
+    class MyCalendar:
+        def __init__(self):
+            self.starts = []   # sorted starts of booked events
+            self.ends = []     # ends, in the same order (events never overlap, so ends are sorted too)
+
+        def book(self, start: int, end: int) -> bool:
+            i = bisect.bisect_right(self.starts, start)   # events before i start at or before `start`
+            if i > 0 and self.ends[i - 1] > start:        # the previous event runs into ours
+                return False
+            if i < len(self.starts) and self.starts[i] < end:   # the next event starts inside ours
+                return False
+            self.starts.insert(i, start)
+            self.ends.insert(i, end)
+            return True
+brute_force:
+  python: |
+    class MyCalendar:
+        def __init__(self):
+            self.events = []
+
+        def book(self, start, end):
+            if any(s < end and start < e for s, e in self.events):
+                return False
+            self.events.append((start, end))
+            return True
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 1000}[size]
+      top = 30 if size == "small" else 10**9
+      span = 8 if size == "small" else top // 200
+      ops, args = ["MyCalendar"], [[]]
+      for _ in range(calls):
+          s = rng.randint(0, top - 1)
+          ops.append("book"); args.append([s, rng.randint(s + 1, min(top, s + span))])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(n) per book (list insert); O(log n) with a balanced tree", space: "O(n)"}
+hints:
+  1: |
+    Two half-open intervals `[s1, e1)` and `[s2, e2)` overlap exactly when
+    `s1 < e2` and `s2 < e1`. Checking every booked event is simple. Can you
+    check fewer?
+  2: |
+    Keep booked events **sorted by start**. A new event can only collide with
+    its neighbours: the last event starting at or before it, and the first
+    event starting after it. Find that position with binary search.
+  3: |
+    Book [5,10) ✓. [8,12): previous event [5,10) ends at 10 > 8 → ✗.
+    [10,15): previous [5,10) ends at 10, not > 10, and there's no next → ✓.
+  4: |
+    ```
+    i = bisect_right(starts, start)
+    if i > 0 and ends[i-1] > start: return False
+    if i < n and starts[i] < end: return False
+    insert at i; return True
+    ```
+tests:
+  visible:
+    - input: {operations: [MyCalendar, book, book, book], arguments: [[], [5, 10], [8, 12], [10, 15]]}
+      expected: [null, true, false, true]
+  hidden:
+    - input: {operations: [MyCalendar, book], arguments: [[], [0, 1]]}
+      expected: [null, true]
+    - input: {operations: [MyCalendar, book, book], arguments: [[], [3, 7], [3, 7]]}
+      expected: [null, true, false]
+    - input: {operations: [MyCalendar, book, book], arguments: [[], [3, 7], [4, 5]]}
+      expected: [null, true, false]
+    - input: {operations: [MyCalendar, book, book], arguments: [[], [4, 5], [3, 7]]}
+      expected: [null, true, false]
+    - input: {operations: [MyCalendar, book, book, book], arguments: [[], [10, 20], [0, 10], [20, 30]]}
+      expected: [null, true, true, true]
+    - input: {operations: [MyCalendar, book, book, book, book], arguments: [[], [10, 20], [30, 40], [19, 31], [20, 30]]}
+      expected: [null, true, true, false, true]
+    - input: {operations: [MyCalendar, book, book], arguments: [[], [0, 1000000000], [999999999, 1000000000]]}
+      expected: [null, true, false]
+    - input: {operations: [MyCalendar, book, book, book, book], arguments: [[], [50, 60], [40, 50], [55, 56], [60, 70]]}
+      expected: [null, true, true, false, true]

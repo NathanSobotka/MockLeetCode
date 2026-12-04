@@ -1,0 +1,103 @@
+slug: count-square-submatrices-with-all-ones
+title: Count Square Submatrices with All Ones
+difficulty: medium
+source: classic
+leetcode: {number: 1277, url: "https://leetcode.com/problems/count-square-submatrices-with-all-ones/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  `matrix` holds 0s and 1s. Count every square block (of any size) that
+  contains only 1s.
+examples:
+  - input: {matrix: [[1, 1, 0], [1, 1, 1], [0, 1, 1]]}
+    output: 9
+    explanation: "7 single cells and two 2 × 2 squares."
+  - input: {matrix: [[0, 1], [1, 0]]}
+    output: 2
+constraints:
+  - "1 <= rows, cols <= 300"
+signature:
+  function: count_squares
+  params:
+    - {name: matrix, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_squares(self, matrix: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_squares(self, matrix: List[List[int]]) -> int:
+            rows, cols = len(matrix), len(matrix[0])
+            side = [[0] * (cols + 1) for _ in range(rows + 1)]
+            total = 0
+            for r in range(rows):
+                for c in range(cols):
+                    if matrix[r][c]:
+                        side[r + 1][c + 1] = 1 + min(side[r][c], side[r][c + 1], side[r + 1][c])
+                        # a cell whose largest square has side k is the corner of k squares
+                        total += side[r + 1][c + 1]
+            return total
+brute_force:
+  python: |
+    class Solution:
+        def count_squares(self, matrix):
+            R, C = len(matrix), len(matrix[0])
+            pre = [[0] * (C + 1) for _ in range(R + 1)]          # 2-D prefix sums
+            for r in range(R):
+                for c in range(C):
+                    pre[r + 1][c + 1] = matrix[r][c] + pre[r][c + 1] + pre[r + 1][c] - pre[r][c]
+            count = 0
+            for r in range(R):
+                for c in range(C):
+                    for k in range(1, min(R - r, C - c) + 1):
+                        ones = pre[r + k][c + k] - pre[r][c + k] - pre[r + k][c] + pre[r][c]
+                        if ones == k * k:
+                            count += 1
+            return count
+generator: |
+  def generate(rng, size):
+      R = {"small": rng.randint(1, 5), "large": rng.randint(1, 25), "max": 300}[size]
+      C = {"small": rng.randint(1, 5), "large": rng.randint(1, 25), "max": 300}[size]
+      p = rng.choice([0.4, 0.8, 1.0])
+      return {"matrix": [[1 if rng.random() < p else 0 for _ in range(C)] for _ in range(R)]}
+complexity: {time: "O(rows · cols)", space: "O(rows · cols)"}
+hints:
+  1: |
+    If the largest all-ones square with bottom-right corner (r, c) has side k,
+    how many all-ones squares have their bottom-right corner there?
+  2: |
+    Exactly k (sides 1 … k). Compute k with the Maximal Square recurrence
+    `1 + min(up, left, up-left)` and add it to the total for every cell.
+  3: |
+    Example 1: the side values are 1 1 0 / 1 2 1 / 0 1 2. Their sum is 9.
+  4: |
+    ```
+    side = 1 + min(up, left, diag) if cell else 0
+    total += side for every cell
+    ```
+tests:
+  visible:
+    - input: {matrix: [[1, 1, 0], [1, 1, 1], [0, 1, 1]]}
+      expected: 9
+    - input: {matrix: [[0, 1], [1, 0]]}
+      expected: 2
+  hidden:
+    - input: {matrix: [[0]]}
+      expected: 0
+    - input: {matrix: [[1]]}
+      expected: 1
+    - input: {matrix: [[1, 1], [1, 1]]}
+      expected: 5
+    - input: {matrix: [[1, 1, 1, 1]]}
+      expected: 4
+    - input: {matrix: [[1, 1, 1], [1, 1, 1], [1, 1, 1]]}
+      expected: 14
+    - input: {matrix: [[1, 0, 1], [0, 1, 0], [1, 0, 1]]}
+      expected: 5
+    - input: {matrix: [[1, 1, 1, 0], [1, 1, 1, 1], [0, 1, 1, 1]]}
+      expected: 14
+    - input: {matrix: [[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 0, 1, 1], [1, 1, 1, 1, 1]]}
+      expected: 27

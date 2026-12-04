@@ -1,0 +1,106 @@
+slug: longest-palindromic-subsequence
+title: Longest Palindromic Subsequence
+difficulty: medium
+source: classic
+leetcode: {number: 516, url: "https://leetcode.com/problems/longest-palindromic-subsequence/"}
+lists: []
+concepts: [dynamic-programming, strings]
+description: |
+  Return the length of the longest **subsequence** of `s` (letters kept in
+  order, not necessarily adjacent) that reads the same forwards and
+  backwards.
+examples:
+  - input: {s: "character"}
+    output: 5
+    explanation: "\"carac\" (c-a-r-a-c)."
+  - input: {s: "zq"}
+    output: 1
+constraints:
+  - "1 <= len(s) <= 1000; lowercase letters"
+signature:
+  function: longest_palindrome_subseq
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_palindrome_subseq(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_palindrome_subseq(self, s: str) -> int:
+            n = len(s)
+            # best[j] for the current i: longest palindromic subsequence of s[i..j]
+            best = [0] * n
+            for i in range(n - 1, -1, -1):
+                best[i] = 1
+                diag = 0                  # value of best[i+1][j-1] from the previous row
+                for j in range(i + 1, n):
+                    old = best[j]         # this is best[i+1][j]
+                    if s[i] == s[j]:
+                        best[j] = diag + 2            # both ends join the palindrome
+                    else:
+                        best[j] = max(old, best[j - 1])   # drop one end
+                    diag = old
+            return best[n - 1]
+brute_force:
+  python: |
+    class Solution:
+        def longest_palindrome_subseq(self, s):
+            # a palindromic subsequence is a common subsequence of s and its reverse
+            t = s[::-1]
+            n = len(s)
+            prev = [0] * (n + 1)
+            for a in s:
+                cur = [0] * (n + 1)
+                for j in range(n):
+                    cur[j + 1] = prev[j] + 1 if a == t[j] else max(prev[j + 1], cur[j])
+                prev = cur
+            return prev[n]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 80), "max": 1000}[size]
+      pool = rng.choice(["ab", "abc", "abcdefghijklmnopqrstuvwxyz"])
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Look at the two **ends** of a substring `s[i..j]`. If they are the same
+    letter, what can you do with them? If not, what must happen to one of them?
+  2: |
+    `L(i, j) = L(i+1, j−1) + 2` if `s[i] == s[j]`, else `max(L(i+1, j), L(i, j−1))`,
+    with `L(i, i) = 1`. Fill by increasing length (or i from the right). Another
+    view: it's the LCS of `s` and `reverse(s)`.
+  3: |
+    "character": c…c at the ends of "charac", then a…a inside, then r in the
+    middle → c a r a c, length 5.
+  4: |
+    ```
+    for i from n-1 down to 0: L[i][i] = 1
+        for j in i+1..n-1: L[i][j] = L[i+1][j-1] + 2 if s[i] == s[j] else max(L[i+1][j], L[i][j-1])
+    ```
+tests:
+  visible:
+    - input: {s: "character"}
+      expected: 5
+    - input: {s: "zq"}
+      expected: 1
+  hidden:
+    - input: {s: "a"}
+      expected: 1
+    - input: {s: "aa"}
+      expected: 2
+    - input: {s: "abc"}
+      expected: 1
+    - input: {s: "aba"}
+      expected: 3
+    - input: {s: "abcba"}
+      expected: 5
+    - input: {s: "aabaa"}
+      expected: 5
+    - input: {s: "agbdba"}
+      expected: 5
+    - input: {s: "abcdefgfedcbz"}
+      expected: 11

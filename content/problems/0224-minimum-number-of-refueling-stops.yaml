@@ -1,0 +1,119 @@
+slug: minimum-number-of-refueling-stops
+title: Minimum Number of Refueling Stops
+difficulty: hard
+source: classic
+leetcode: {number: 871, url: "https://leetcode.com/problems/minimum-number-of-refueling-stops/"}
+lists: []
+concepts: [heaps, greedy, dynamic-programming]
+description: |
+  A car must drive `target` miles east. It starts with `start_fuel` liters and
+  uses 1 liter per mile. `stations[i] = [position, fuel]` (sorted by position)
+  is a gas station where the car may stop and take **all** of that station's
+  fuel. Reaching a station or the target with exactly 0 fuel is fine.
+
+  Return the fewest stops needed to reach `target`, or `-1` if it can't be done.
+examples:
+  - input: {target: 50, start_fuel: 20, stations: [[10, 15], [25, 10], [35, 30]]}
+    output: 2
+    explanation: "Stop at 10 (fuel 25 left at 10 → can reach 35), stop at 35 → 30 + 10 = 40 left, enough."
+  - input: {target: 10, start_fuel: 10, stations: []}
+    output: 0
+constraints:
+  - "1 <= target, start_fuel <= 10^9"
+  - "0 <= len(stations) <= 500; 0 < position < target; 1 <= fuel <= 10^9"
+signature:
+  function: min_refuel_stops
+  params:
+    - {name: target, type: int}
+    - {name: start_fuel, type: int}
+    - {name: stations, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_refuel_stops(self, target: int, start_fuel: int, stations: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def min_refuel_stops(self, target: int, start_fuel: int, stations: List[List[int]]) -> int:
+            passed = []          # max-heap of fuel at stations we drove past without stopping
+            reach, stops, i = start_fuel, 0, 0
+            while reach < target:
+                while i < len(stations) and stations[i][0] <= reach:
+                    heapq.heappush(passed, -stations[i][1])
+                    i += 1
+                if not passed:
+                    return -1
+                reach -= heapq.heappop(passed)   # "go back in time" and stop at the best one
+                stops += 1
+            return stops
+brute_force:
+  python: |
+    class Solution:
+        def min_refuel_stops(self, target, start_fuel, stations):
+            # dp[k] = furthest distance reachable with exactly k stops
+            dp = [start_fuel] + [0] * len(stations)
+            for pos, fuel in stations:
+                for k in range(len(stations) - 1, -1, -1):
+                    if dp[k] >= pos:
+                        dp[k + 1] = max(dp[k + 1], dp[k] + fuel)
+            for k, d in enumerate(dp):
+                if d >= target:
+                    return k
+            return -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 5), "large": rng.randint(0, 60), "max": 500}[size]
+      target = rng.randint(n + 1, 40) if size == "small" else rng.randint(n + 1, 10**9)
+      positions = sorted(rng.sample(range(1, target), min(n, target - 1)))
+      top = 15 if size == "small" else target // max(1, n) + 1
+      stations = [[p, rng.randint(1, top)] for p in positions]
+      return {"target": target, "start_fuel": rng.randint(1, top * 2 if size != "small" else 20), "stations": stations}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    You don't have to decide at a station whether to stop. What if you only
+    decide when you **run out**, looking back at the stations you passed?
+  2: |
+    Drive as far as current fuel allows, pushing every passed station's fuel
+    into a **max-heap**. When you can't reach the target (or the next station),
+    pretend you had stopped at the best station passed so far: pop the largest
+    fuel and count a stop. If the heap is empty, it's impossible.
+  3: |
+    target 50, fuel 20, stations (10, 15), (25, 10), (35, 30): reach 20 → passed {15}
+    → stop: reach 35 → passed {10, 30} → stop at 30: reach 65 ≥ 50. 2 stops.
+  4: |
+    ```
+    reach = start_fuel
+    while reach < target:
+        push fuel of all stations with position <= reach
+        if heap empty: return -1
+        reach += pop max; stops += 1
+    return stops
+    ```
+tests:
+  visible:
+    - input: {target: 50, start_fuel: 20, stations: [[10, 15], [25, 10], [35, 30]]}
+      expected: 2
+    - input: {target: 10, start_fuel: 10, stations: []}
+      expected: 0
+  hidden:
+    - input: {target: 10, start_fuel: 1, stations: []}
+      expected: -1
+    - input: {target: 10, start_fuel: 1, stations: [[5, 100]]}
+      expected: -1
+    - input: {target: 10, start_fuel: 5, stations: [[5, 5]]}
+      expected: 1
+    - input: {target: 100, start_fuel: 10, stations: [[10, 10], [20, 10], [30, 10]]}
+      expected: -1
+    - input: {target: 100, start_fuel: 30, stations: [[10, 70], [20, 20], [30, 50]]}
+      expected: 1
+    - input: {target: 1000000000, start_fuel: 1000000000, stations: [[5, 5]]}
+      expected: 0
+    - input: {target: 60, start_fuel: 15, stations: [[5, 5], [10, 30], [15, 10], [40, 20]]}
+      expected: 2
+    - input: {target: 40, start_fuel: 12, stations: [[4, 3], [12, 2], [15, 30], [20, 1]]}
+      expected: 2

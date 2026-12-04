@@ -1,0 +1,150 @@
+slug: lru-cache
+title: In-Memory Cache with Eviction
+difficulty: medium
+target_minutes: 40
+prompt: |
+  Design an in-memory key-value cache for a service that calls a slow backend.
+
+  The cache has a maximum capacity. Reads and writes should be fast (constant time on average).
+  When the cache is full and a new key is added, the least recently used entry is evicted.
+  Entries may also expire after a time-to-live. The service is multi-threaded.
+
+  Design the classes and their interactions; you may sketch key methods.
+  Start by asking clarifying questions.
+
+stages:
+  clarify:
+    goal: "Clarify capacity (count or bytes), what counts as a 'use', expiry rules, thread-safety needs, and what happens on a miss."
+    interviewer_focus:
+      - Is capacity measured in number of entries or memory size?
+      - Does a read refresh recency? Does an update?
+      - Is TTL per entry or global, and is expiry lazy or active?
+      - Must it be thread-safe, and should a miss load from the backend (read-through)?
+  classes:
+    goal: "Identify the classes: the cache, its storage, the eviction policy and the entries."
+    interviewer_focus:
+      - Cache facade, Entry/Node (value, expiry), a hash map plus a recency structure
+      - Eviction policy separated from storage
+      - Optional loader for read-through
+      - Statistics (hits, misses, evictions) as a separate concern
+  relationships:
+    goal: "Show how get and put achieve O(1), and how eviction and expiry happen."
+    interviewer_focus:
+      - Hash map from key to node in a doubly linked list ordered by recency
+      - get moves the node to the front; put inserts at the front and evicts from the back
+      - Expired entries treated as misses and removed
+      - Exact pointer updates for move-to-front and removal
+  patterns:
+    goal: "Apply patterns for swappable eviction policies and safe concurrent use."
+    interviewer_focus:
+      - Strategy for eviction (LRU, LFU, FIFO)
+      - Locking strategy (one lock vs segmented/sharded locks) and its trade-offs
+      - Read-through/write-through via a loader interface
+      - Avoiding a thundering herd when many threads miss the same key
+  new_requirement:
+    goal: "Extend the cache to the new requirement."
+    interviewer_focus:
+      - LFU eviction alongside LRU without rewriting the cache
+      - Size-based capacity (bytes) with variable-size values
+      - Eviction listeners/callbacks
+      - Effect on the O(1) guarantees
+
+rubric:
+  requirements:
+    strong: Asks about capacity units, recency semantics, TTL, thread safety and miss behaviour; states assumptions.
+    weak: Assumes single-threaded fixed-count LRU without asking anything.
+  class_design:
+    strong: Cache facade, Node/Entry, map plus doubly linked list (or ordered structure), eviction policy and optional loader with clear roles.
+    weak: Uses a list and scans it for the oldest entry; unclear structure.
+  solid:
+    strong: Eviction is a strategy; loading is an interface; stats are separate; each class has one responsibility.
+    weak: Eviction, expiry, loading and stats all mixed into get/put.
+  extensibility:
+    strong: New eviction policies, capacity measures and listeners plug in without changing the cache core.
+    weak: Switching to LFU means rewriting the cache.
+  edge_cases:
+    strong: Handles capacity 0 or 1, updating an existing key, expired entries, concurrent get/put on the same key, and values larger than capacity.
+    weak: Misses updates of existing keys or concurrency entirely.
+
+hints:
+  1: Which operation needs to be fast that a plain dictionary can't do on its own when the cache is full?
+  2: A dictionary gives fast lookup; you also need something that can move an item to the "most recent" end and remove the oldest item, both in constant time.
+  3: "Keep a hash map key -> Node, and a doubly linked list of Nodes ordered by recency (head = most recent). get: look up the node, check expiry, unlink it and re-insert at the head. put: update or create the node at the head; if size > capacity, remove the tail node from both the list and the map. Put eviction behind an EvictionPolicy interface."
+  4: |
+    get(key):
+      node = map.get(key); if not node: return miss
+      if node.expired(now): remove(node); return miss
+      unlink(node); push_front(node); return node.value
+    put(key, value, ttl):
+      if key in map: node = map[key]; node.value = value; node.expires = now + ttl; unlink(node)
+      else: node = Node(key, value, now + ttl); map[key] = node
+      push_front(node)
+      while len(map) > capacity: victim = tail.prev; unlink(victim); del map[victim.key]
+
+new_requirement: |
+  Product wants two changes:
+  - Some services prefer **LFU** (least frequently used) eviction; it must be selectable per cache.
+  - Capacity should be measured in **bytes**, because values vary from a few bytes to several megabytes.
+  How does your design change, and what happens to the O(1) guarantees?
+
+reference_design: |
+  **Core idea:** a hash map for O(1) lookup plus an O(1) recency structure, with eviction
+  behind a policy interface and loading behind a loader interface.
+
+  ```mermaid
+  classDiagram
+    class Cache~K,V~ {
+      +capacity: int
+      +get(key) V
+      +put(key, value, ttl)
+      +remove(key)
+    }
+    class Node~K,V~ {
+      +key: K
+      +value: V
+      +expires_at: float
+      +prev: Node
+      +next: Node
+    }
+    class EvictionPolicy~K~ {
+      <<interface>>
+      +on_access(key)
+      +on_insert(key)
+      +on_remove(key)
+      +victim() K
+    }
+    class Loader~K,V~ {
+      <<interface>>
+      +load(key) V
+    }
+    class Weigher~V~ {
+      <<interface>>
+      +weight(value) int
+    }
+    class CacheStats {
+      +hits: int
+      +misses: int
+      +evictions: int
+    }
+    Cache --> EvictionPolicy
+    Cache --> Loader
+    Cache --> Weigher
+    Cache *-- CacheStats
+    Cache "1" o-- "many" Node
+    EvictionPolicy <|.. LruPolicy
+    EvictionPolicy <|.. LfuPolicy
+    EvictionPolicy <|.. FifoPolicy
+  ```
+
+  **Key decisions**
+  - LRU = hash map + doubly linked list with sentinel head/tail: get/put/evict are all O(1).
+  - Expiry is lazy (checked on get) plus an optional periodic sweep to free memory.
+  - Thread safety: one lock is simplest; sharding by key hash reduces contention.
+  - On concurrent misses for the same key, only one thread calls the loader (others wait for its result).
+
+  **New requirement:** `LfuPolicy` keeps frequency buckets (frequency -> linked list of keys) to stay O(1).
+  Byte capacity uses a `Weigher`; `put` evicts victims until total weight fits (a value larger than the
+  capacity is rejected or not cached).
+
+  **Edge cases:** capacity 0, updating an existing key (no eviction), expired entries, a value larger
+  than the capacity, concurrent get/put on one key, loader failures (don't cache errors, or cache briefly).

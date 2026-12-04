@@ -1,0 +1,130 @@
+slug: split-array-largest-sum
+title: Split Array Largest Sum
+difficulty: hard
+source: classic
+leetcode: {number: 410, url: "https://leetcode.com/problems/split-array-largest-sum/"}
+lists: []
+concepts: [binary-search, dynamic-programming, greedy]
+description: |
+  Split the list of non-negative integers `nums` into exactly `k` non-empty,
+  **contiguous** pieces. Among the `k` piece sums, take the largest.
+
+  Return the smallest possible value of that largest sum.
+examples:
+  - input: {nums: [6, 2, 3, 8, 1], k: 2}
+    output: 11
+    explanation: "[6, 2, 3] and [8, 1] have sums 11 and 9."
+  - input: {nums: [4, 4, 4], k: 3}
+    output: 4
+constraints:
+  - "1 <= k <= min(50, len(nums))"
+  - "1 <= len(nums) <= 1000"
+  - "0 <= nums[i] <= 10^6"
+signature:
+  function: split_array
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def split_array(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def split_array(self, nums: List[int], k: int) -> int:
+            def pieces_needed(limit):
+                count, total = 1, 0
+                for x in nums:
+                    if total + x > limit:
+                        count += 1
+                        total = 0
+                    total += x
+                return count
+
+            lo, hi = max(nums), sum(nums)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if pieces_needed(mid) <= k:   # fewer pieces can always be split further
+                    hi = mid
+                else:
+                    lo = mid + 1
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def split_array(self, nums, k):
+            # dp over (prefix length, pieces): exhaustive over every cut position
+            from functools import lru_cache
+            n = len(nums)
+            prefix = [0]
+            for x in nums:
+                prefix.append(prefix[-1] + x)
+
+            @lru_cache(maxsize=None)
+            def best(start, parts):
+                if parts == 1:
+                    return prefix[n] - prefix[start]
+                result = float("inf")
+                for end in range(start + 1, n - parts + 2):
+                    result = min(result, max(prefix[end] - prefix[start], best(end, parts - 1)))
+                return result
+
+            return best(0, k)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 60), "max": 1000}[size]
+      top = 9 if size == "small" else 10**6
+      nums = [rng.randint(0, top) for _ in range(n)]
+      k = rng.randint(1, min(50, n))
+      if size == "max":
+          k = 50
+      return {"nums": nums, "k": k}
+complexity: {time: "O(n log(sum))", space: "O(1)"}
+hints:
+  1: |
+    Flip the question: given a limit L, can you split the list into at most
+    k pieces whose sums are all ≤ L? How would you check that quickly?
+  2: |
+    Greedily extend the current piece until the next number would exceed L,
+    then start a new one. If that uses ≤ k pieces, L is achievable. Feasibility
+    is monotonic in L, so **binary search** L between `max(nums)` and `sum(nums)`.
+  3: |
+    [6, 2, 3, 8, 1], k = 2: with L = 10 the greedy pieces are [6, 2], [3], [8, 1]
+    (adding the next number would pass 10 each time): 3 pieces ✗.
+    With L = 11: [6, 2, 3], [8, 1]: 2 pieces ✓. So the answer is 11.
+    Using fewer than k pieces is fine: you can always split a piece further.
+  4: |
+    ```
+    pieces(L): greedy count
+    lo, hi = max(nums), sum(nums)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if pieces(mid) <= k: hi = mid else: lo = mid + 1
+    return lo
+    ```
+tests:
+  visible:
+    - input: {nums: [6, 2, 3, 8, 1], k: 2}
+      expected: 11
+    - input: {nums: [4, 4, 4], k: 3}
+      expected: 4
+  hidden:
+    - input: {nums: [9], k: 1}
+      expected: 9
+    - input: {nums: [0, 0, 0], k: 2}
+      expected: 0
+    - input: {nums: [1, 2, 3, 4, 5], k: 1}
+      expected: 15
+    - input: {nums: [1, 2, 3, 4, 5], k: 5}
+      expected: 5
+    - input: {nums: [1, 2, 3, 4, 5], k: 3}
+      expected: 6
+    - input: {nums: [1000000, 1, 1, 1000000], k: 2}
+      expected: 1000001
+    - input: {nums: [5, 0, 0, 0, 5], k: 2}
+      expected: 5
+    - input: {nums: [3, 9, 1, 1, 7, 2, 8], k: 3}
+      expected: 12

@@ -1,0 +1,106 @@
+slug: count-vowels-permutation
+title: Count Vowels Permutation
+difficulty: hard
+source: classic
+leetcode: {number: 1220, url: "https://leetcode.com/problems/count-vowels-permutation/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Count the strings of length `n` made of the vowels `a e i o u` that obey
+  these rules about which letter may come **next**:
+
+  - after `a` only `e`
+  - after `e` only `a` or `i`
+  - after `i` anything except another `i`
+  - after `o` only `i` or `u`
+  - after `u` only `a`
+
+  Return the count modulo `10^9 + 7`.
+examples:
+  - input: {n: 3}
+    output: 19
+  - input: {n: 4}
+    output: 35
+constraints:
+  - "1 <= n <= 2 * 10^4"
+signature:
+  function: count_vowel_permutation
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_vowel_permutation(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_vowel_permutation(self, n: int) -> int:
+            MOD = 10**9 + 7
+            a = e = i = o = u = 1                  # strings of length 1 ending in each vowel
+            for _ in range(n - 1):
+                # count strings ending in each vowel by which vowels may come right before it
+                a, e, i, o, u = ((e + i + u) % MOD,  # a can follow e, i, u
+                                 (a + i) % MOD,      # e can follow a, i
+                                 (e + o) % MOD,      # i can follow e, o
+                                 i % MOD,            # o can follow i
+                                 (i + o) % MOD)      # u can follow i, o
+            return (a + e + i + o + u) % MOD
+brute_force:
+  python: |
+    class Solution:
+        def count_vowel_permutation(self, n):
+            MOD = 10**9 + 7
+            nxt = {"a": "e", "e": "ai", "i": "aeou", "o": "iu", "u": "a"}
+            count = {v: 1 for v in "aeiou"}        # ending letter -> number of strings
+            for _ in range(n - 1):
+                new = {v: 0 for v in "aeiou"}
+                for v, c in count.items():          # push forwards along the allowed moves
+                    for w in nxt[v]:
+                        new[w] = (new[w] + c) % MOD
+                count = new
+            return sum(count.values()) % MOD
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(1, 8), "large": rng.randint(1, 1000), "max": 20000}[size]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Whether a string can continue depends only on its **last** letter. So
+    what's the smallest amount of state you need per length?
+  2: |
+    Five counters: strings of the current length ending in a, e, i, o, u. Each
+    step, compute the new counters from the rules (e.g. strings ending in "a"
+    come from strings ending in e, i or u). Take everything modulo 10⁹ + 7.
+  3: |
+    Length 1: 1 each (5). Length 2: a 3, e 2, i 2, o 1, u 2 → 10. Length 3: 19.
+  4: |
+    ```
+    a = e = i = o = u = 1
+    repeat n - 1 times: a, e, i, o, u = e+i+u, a+i, e+o, i, i+o  (mod M)
+    return sum mod M
+    ```
+tests:
+  visible:
+    - input: {n: 3}
+      expected: 19
+    - input: {n: 4}
+      expected: 35
+  hidden:
+    - input: {n: 1}
+      expected: 5
+    - input: {n: 2}
+      expected: 10
+    - input: {n: 6}
+      expected: 129
+    - input: {n: 10}
+      expected: 1739
+    - input: {n: 144}
+      expected: 18208803
+    - input: {n: 1000}
+      expected: 89945857
+    - input: {n: 19999}
+      expected: 706457669
+    - input: {n: 20000}
+      expected: 759959057

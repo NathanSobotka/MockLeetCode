@@ -1,0 +1,231 @@
+slug: vending-machine
+title: 'Refactor: Vending Machine'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-data-driven
+- refactor-extract-function
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** simulates a one-coin vending machine with `stock` items. Events are "coin", "push" and
+    "refund"; anything else is ignored. With no coin inserted: a coin is accepted (or refunded
+    at once if stock is 0); push and refund do nothing. With a coin inserted: another coin is
+    refunded at once; push dispenses an item and keeps the coin; refund returns the coin.
+    It returns `[items_dispensed, coins_kept, coins_refunded]`.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    stock: 1
+    events:
+    - coin
+    - push
+    - coin
+    - push
+  output: &id002
+  - 1
+  - 1
+  - 1
+- input: &id003
+    stock: 2
+    events:
+    - push
+    - coin
+    - coin
+    - refund
+  output: &id004
+  - 0
+  - 0
+  - 2
+constraints: []
+signature:
+  function: run
+  params:
+  - name: stock
+    type: int
+  - name: events
+    type: list[str]
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def run(self, stock: int, events: List[str]) -> List[int]:
+            s = "idle"
+            d = 0
+            k = 0
+            r = 0
+            for e in events:
+                if s == "idle":
+                    if e == "coin":
+                        if stock > 0:
+                            s = "has_coin"
+                        else:
+                            r = r + 1
+                    elif e == "push":
+                        pass
+                    elif e == "refund":
+                        pass
+                elif s == "has_coin":
+                    if e == "coin":
+                        r = r + 1
+                    elif e == "push":
+                        if stock > 0:
+                            stock = stock - 1
+                            d = d + 1
+                            k = k + 1
+                            s = "idle"
+                    elif e == "refund":
+                        r = r + 1
+                        s = "idle"
+            return [d, k, r]
+reference_solution:
+  python: |
+    class VendingMachine:
+        def __init__(self, stock: int):
+            self.stock = stock
+            self.has_coin = False
+            self.dispensed = self.kept = self.refunded = 0
+
+        def coin(self):
+            if self.has_coin or self.stock == 0:
+                self.refunded += 1
+            else:
+                self.has_coin = True
+
+        def push(self):
+            if not self.has_coin:
+                return
+            self.stock -= 1
+            self.dispensed += 1
+            self.kept += 1
+            self.has_coin = False
+
+        def refund(self):
+            if self.has_coin:
+                self.refunded += 1
+                self.has_coin = False
+
+
+    ACTIONS = {"coin": VendingMachine.coin, "push": VendingMachine.push, "refund": VendingMachine.refund}
+
+
+    class Solution:
+        def run(self, stock: int, events: List[str]) -> List[int]:
+            machine = VendingMachine(stock)
+            for event in events:
+                action = ACTIONS.get(event)
+                if action:
+                    action(machine)
+            return [machine.dispensed, machine.kept, machine.refunded]
+refactor_goals:
+- One method per event instead of a state x event if-pyramid
+- Dispatch events through a table
+- Remove the branches that do nothing
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: 'Draw the machine: which states, which events, what happens for each pair? Several branches are `pass`.'
+  2: Put the machine's data (stock, coin inserted?, counters) on a small class with a method per event.
+  3: Each method handles its own state check with a guard clause. A dict maps event names to methods; unknown events
+    aren't in it.
+  4: '`VendingMachine` with coin()/push()/refund(), an ACTIONS dict, and a 5-line run() loop.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      stock: 0
+      events: []
+    expected:
+    - 0
+    - 0
+    - 0
+  - input:
+      stock: 0
+      events:
+      - coin
+      - coin
+      - push
+    expected:
+    - 0
+    - 0
+    - 2
+  - input:
+      stock: 3
+      events:
+      - coin
+      - push
+      - coin
+      - push
+      - coin
+      - push
+      - coin
+    expected:
+    - 3
+    - 3
+    - 1
+  - input:
+      stock: 5
+      events:
+      - refund
+      - push
+      - kick
+    expected:
+    - 0
+    - 0
+    - 0
+  - input:
+      stock: 1
+      events:
+      - coin
+      - refund
+      - refund
+      - push
+    expected:
+    - 0
+    - 0
+    - 1
+  - input:
+      stock: 2
+      events:
+      - coin
+      - coin
+      - coin
+      - push
+      - push
+    expected:
+    - 1
+    - 1
+    - 2
+  - input:
+      stock: 1
+      events:
+      - coin
+      - push
+      - coin
+      - refund
+    expected:
+    - 1
+    - 1
+    - 1
+  - input:
+      stock: 4
+      events:
+      - COIN
+      - coin
+      - Push
+      - push
+    expected:
+    - 1
+    - 1
+    - 0
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(200, 1000), "max": 20000}[size]
+      return {"stock": rng.randint(0, n // 2 + 1),
+              "events": [rng.choice(["coin", "push", "refund", "coin", "kick"]) for _ in range(n)]}

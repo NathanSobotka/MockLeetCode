@@ -1,0 +1,139 @@
+slug: invert-binary-tree
+title: Invert Binary Tree
+difficulty: easy
+source: classic
+leetcode: {number: 226, url: "https://leetcode.com/problems/invert-binary-tree/"}
+lists: [blind75, neetcode150]
+concepts: [trees]
+description: |
+  Mirror the binary tree: at every node, swap its left and right subtrees.
+  Return the root. Trees are shown in level order, with `null` for a missing
+  child.
+examples:
+  - input: {root: [5, 3, 8, 1, 4, 7, 9]}
+    output: [5, 8, 3, 9, 7, 4, 1]
+  - input: {root: [2, 1]}
+    output: [2, null, 1]
+constraints:
+  - "0 <= number of nodes <= 100"
+  - "-100 <= val <= 100"
+signature:
+  function: invert_tree
+  params:
+    - {name: root, type: TreeNode}
+  returns: TreeNode
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def invert_tree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def invert_tree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:
+            if root:
+                root.left, root.right = self.invert_tree(root.right), self.invert_tree(root.left)
+            return root
+brute_force:
+  python: |
+    class Solution:
+        def invert_tree(self, root):
+            # iterative BFS version: swap children level by level
+            queue = [root] if root else []
+            while queue:
+                node = queue.pop(0)
+                node.left, node.right = node.right, node.left
+                queue += [c for c in (node.left, node.right) if c]
+            return root
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 60), "max": 100}[size]
+      return {"root": random_tree(rng, n, -100, 100)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    If you already knew how to mirror the left and right subtrees, what would
+    you do at the root?
+  2: |
+    **Recursion**: mirror both subtrees, then swap them. An empty tree stays
+    empty.
+  3: |
+    [5, 3, 8, 1, 4, 7, 9]: the subtree at 3 becomes (3: 4, 1), at 8 becomes
+    (8: 9, 7); then swap → root 5 with left 8, right 3.
+  4: |
+    ```
+    invert(node):
+        if node: node.left, node.right = invert(node.right), invert(node.left)
+        return node
+    ```
+tests:
+  visible:
+    - input: {root: [5, 3, 8, 1, 4, 7, 9]}
+      expected: [5, 8, 3, 9, 7, 4, 1]
+    - input: {root: [2, 1]}
+      expected: [2, null, 1]
+  hidden:
+    - input: {root: []}
+      expected: []
+    - input: {root: [7]}
+      expected: [7]
+    - input: {root: [1, null, 2]}
+      expected: [1, 2]
+    - input: {root: [1, 2, 3, 4]}
+      expected: [1, 3, 2, null, null, null, 4]
+    - input: {root: [1, 2, null, 3, null, 4]}
+      expected: [1, null, 2, null, 3, null, 4]
+    - input: {root: [-1, -2, -3, null, -4, -5]}
+      expected: [-1, -3, -2, null, -5, -4]
+    - input: {root: [0, 0, 0, 0, null, null, 0]}
+      expected: [0, 0, 0, 0, null, null, 0]
+    - input: {root: [10, 5, 15, 2, 7, 12, 20, 1]}
+      expected: [10, 15, 5, 20, 12, 7, 2, null, null, null, null, null, null, null, 1]

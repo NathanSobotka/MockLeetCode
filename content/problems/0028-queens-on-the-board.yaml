@@ -1,0 +1,118 @@
+slug: queens-on-the-board
+title: Queens on the Board
+difficulty: hard
+concepts: [backtracking]
+description: |
+  A chess puzzle book asks: in how many different ways can you place `n`
+  queens on an `n x n` board so that **no two queens attack each other**?
+  Queens attack along their row, their column and both diagonals.
+
+  Two placements are different if some square has a queen in one placement
+  and not in the other. Return the number of valid placements.
+examples:
+  - input: {n: 4}
+    output: 2
+  - input: {n: 1}
+    output: 1
+  - input: {n: 3}
+    output: 0
+constraints:
+  - "1 <= n <= 10"
+signature:
+  function: count_placements
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_placements(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_placements(self, n: int) -> int:
+            cols, diag, anti = set(), set(), set()
+            def place(row):
+                if row == n:
+                    return 1
+                total = 0
+                for c in range(n):
+                    if c in cols or row - c in diag or row + c in anti:
+                        continue
+                    cols.add(c); diag.add(row - c); anti.add(row + c)
+                    total += place(row + 1)
+                    cols.remove(c); diag.remove(row - c); anti.remove(row + c)
+                return total
+            return place(0)
+brute_force:
+  python: |
+    from itertools import permutations
+    class Solution:
+        def count_placements(self, n):
+            count = 0
+            for perm in permutations(range(n)):  # perm[r] = column of the queen in row r
+                if len({r - c for r, c in enumerate(perm)}) == n and len({r + c for r, c in enumerate(perm)}) == n:
+                    count += 1
+            return count
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          return {"n": rng.randint(1, 7)}
+      if size == "large":
+          return {"n": rng.randint(1, 9)}
+      return {"n": 10}
+generated_tests: 6
+cross_check_trials: 15
+time_limit_ms: 3000
+complexity: {time: "O(n!) in the worst case, far less with pruning", space: "O(n)"}
+hints:
+  1: |
+    Each row must hold exactly one queen. So instead of choosing n squares out
+    of n*n, what are you really choosing for each row?
+  2: |
+    **Backtracking** row by row: try each column for the queen in this row,
+    skip columns and diagonals already under attack, recurse to the next row,
+    then undo.
+  3: |
+    n = 4. Row 0, col 0. Row 1: cols 0 and 1 attacked, try col 2. Row 2: every
+    column attacked, dead end; back up. Row 1 col 3, row 2 col 1, row 3: dead
+    end. Eventually row 0 col 1 -> row 1 col 3 -> row 2 col 0 -> row 3 col 2
+    works: one solution. Its mirror image (starting col 2) is the other.
+    Diagonals: squares on one diagonal share row - col; on the other, row + col.
+  4: |
+    ```
+    place(row):
+        if row == n: return 1
+        total = 0
+        for c in 0..n-1:
+            if c, row - c, row + c all free:
+                mark them; total += place(row + 1); unmark them
+        return total
+    return place(0)
+    ```
+tests:
+  visible:
+    - input: {n: 4}
+      expected: 2
+    - input: {n: 1}
+      expected: 1
+    - input: {n: 3}
+      expected: 0
+  hidden:
+    - input: {n: 2}
+      expected: 0
+    - input: {n: 5}
+      expected: 10
+    - input: {n: 6}
+      expected: 4
+    - input: {n: 7}
+      expected: 40
+    - input: {n: 8}
+      expected: 92
+    - input: {n: 9}
+      expected: 352
+    - input: {n: 10}
+      expected: 724
+    - input: {n: 1}
+      expected: 1

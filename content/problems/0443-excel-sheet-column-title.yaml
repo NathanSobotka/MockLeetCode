@@ -1,0 +1,97 @@
+slug: excel-sheet-column-title
+title: Excel Sheet Column Title
+difficulty: easy
+source: classic
+leetcode: {number: 168, url: "https://leetcode.com/problems/excel-sheet-column-title/"}
+lists: []
+concepts: [strings]
+description: |
+  Spreadsheet columns are labelled `A, B, …, Z, AA, AB, …, AZ, BA, …, ZZ,
+  AAA, …`. Given a column number (`A` is 1), return its label.
+examples:
+  - input: {column_number: 52}
+    output: "AZ"
+  - input: {column_number: 703}
+    output: "AAA"
+    explanation: "ZZ is 702, so the next column is AAA."
+constraints:
+  - "1 <= column_number <= 2^31 − 1"
+signature:
+  function: convert_to_title
+  params:
+    - {name: column_number, type: int}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def convert_to_title(self, column_number: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def convert_to_title(self, column_number: int) -> str:
+            out = []
+            n = column_number
+            while n:
+                n -= 1                        # shift to 0-based: digits run 0..25 = A..Z, no zero digit
+                n, r = divmod(n, 26)
+                out.append(chr(65 + r))
+            return "".join(reversed(out))
+brute_force:
+  python: |
+    class Solution:
+        def convert_to_title(self, column_number):
+            # count how many labels have each length, then find the position inside that length
+            n, length, block = column_number, 1, 26
+            while n > block:
+                n -= block
+                length += 1
+                block *= 26
+            n -= 1                            # 0-based position among labels of this length
+            out = []
+            for _ in range(length):
+                n, r = divmod(n, 26)
+                out.append(chr(65 + r))
+            return "".join(reversed(out))
+generator: |
+  def generate(rng, size):
+      top = {"small": 800, "large": 10**6, "max": 2**31 - 1}[size]
+      return {"column_number": rng.randint(1, top)}
+complexity: {time: "O(log n)", space: "O(log n)"}
+hints:
+  1: |
+    This is almost base 26, but there is no digit for zero: after Z comes AA, not
+    "BA" or "A0". How can you adjust for that?
+  2: |
+    Subtract 1 before each step, so A..Z become 0..25: `n −= 1; r = n % 26; n //= 26`.
+    The remainders, read in reverse, are the letters.
+  3: |
+    52: n = 51 → r = 25 (Z), n = 1; n = 0 → r = 0 (A). Reversed: "AZ".
+  4: |
+    ```
+    while n: n -= 1; n, r = divmod(n, 26); out.append(chr(65 + r))
+    return reversed(out)
+    ```
+tests:
+  visible:
+    - input: {column_number: 52}
+      expected: "AZ"
+    - input: {column_number: 703}
+      expected: "AAA"
+  hidden:
+    - input: {column_number: 1}
+      expected: "A"
+    - input: {column_number: 26}
+      expected: "Z"
+    - input: {column_number: 27}
+      expected: "AA"
+    - input: {column_number: 702}
+      expected: "ZZ"
+    - input: {column_number: 18278}
+      expected: "ZZZ"
+    - input: {column_number: 18279}
+      expected: "AAAA"
+    - input: {column_number: 123456}
+      expected: "FZPH"
+    - input: {column_number: 2147483647}
+      expected: "FXSHRXW"

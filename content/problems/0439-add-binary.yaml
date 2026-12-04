@@ -1,0 +1,95 @@
+slug: add-binary
+title: Add Binary
+difficulty: easy
+source: classic
+leetcode: {number: 67, url: "https://leetcode.com/problems/add-binary/"}
+lists: []
+concepts: [strings]
+description: |
+  `a` and `b` are binary numbers written as strings of `0` and `1`. Return
+  their sum as a binary string, adding digit by digit.
+examples:
+  - input: {a: "1011", b: "110"}
+    output: "10001"
+    explanation: "11 + 6 = 17."
+  - input: {a: "0", b: "0"}
+    output: "0"
+constraints:
+  - "1 <= len(a), len(b) <= 10^4; no leading zeros except \"0\" itself"
+signature:
+  function: add_binary
+  params:
+    - {name: a, type: str}
+    - {name: b, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def add_binary(self, a: str, b: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def add_binary(self, a: str, b: str) -> str:
+            i, j, carry = len(a) - 1, len(b) - 1, 0
+            out = []
+            while i >= 0 or j >= 0 or carry:      # right to left, like on paper
+                total = carry
+                if i >= 0:
+                    total += a[i] == "1"
+                    i -= 1
+                if j >= 0:
+                    total += b[j] == "1"
+                    j -= 1
+                out.append("1" if total % 2 else "0")
+                carry = total // 2
+            return "".join(reversed(out))
+brute_force:
+  python: |
+    class Solution:
+        def add_binary(self, a, b):
+            return bin(int(a, 2) + int(b, 2))[2:]
+generator: |
+  def generate(rng, size):
+      def num(L):
+          return "0" if L == 0 else "1" + "".join(rng.choice("01") for _ in range(L - 1))
+      top = {"small": 5, "large": 100, "max": 10000}[size]
+      return {"a": num(rng.randint(0, top)), "b": num(rng.randint(0, top))}
+complexity: {time: "O(max(n, m))", space: "O(max(n, m))"}
+hints:
+  1: |
+    Add from the rightmost digits, as with decimal addition. What carries?
+  2: |
+    Each column sums to 0–3 (two digits plus a carry). Write `total % 2` and carry
+    `total // 2`. Keep going while either string has digits or a carry remains.
+  3: |
+    1011 + 0110: 1+0 = 1; 1+1 = 0 carry 1; 0+1+1 = 0 carry 1; 1+0+1 = 0 carry 1;
+    final carry 1 → 10001.
+  4: |
+    ```
+    while i >= 0 or j >= 0 or carry: total = carry + digits; out.append(total % 2); carry = total // 2
+    return reversed(out)
+    ```
+tests:
+  visible:
+    - input: {a: "1011", b: "110"}
+      expected: "10001"
+    - input: {a: "0", b: "0"}
+      expected: "0"
+  hidden:
+    - input: {a: "1", b: "0"}
+      expected: "1"
+    - input: {a: "1", b: "1"}
+      expected: "10"
+    - input: {a: "111", b: "1"}
+      expected: "1000"
+    - input: {a: "1000", b: "111"}
+      expected: "1111"
+    - input: {a: "11111111", b: "11111111"}
+      expected: "111111110"
+    - input: {a: "101", b: "1000000"}
+      expected: "1000101"
+    - input: {a: "1010101010", b: "101010101"}
+      expected: "1111111111"
+    - input: {a: "0", b: "1101"}
+      expected: "1101"

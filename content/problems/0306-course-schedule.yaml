@@ -1,0 +1,132 @@
+slug: course-schedule
+title: Course Schedule
+difficulty: medium
+source: classic
+leetcode: {number: 207, url: "https://leetcode.com/problems/course-schedule/"}
+lists: [blind75, neetcode150]
+concepts: [graphs]
+description: |
+  There are `num_courses` courses labelled `0 … num_courses − 1`. Each pair
+  `[a, b]` in `prerequisites` means course `b` must be finished before course
+  `a`. Return `true` if it's possible to finish every course.
+examples:
+  - input: {num_courses: 3, prerequisites: [[1, 0], [2, 1]]}
+    output: true
+    explanation: "Take 0, then 1, then 2."
+  - input: {num_courses: 3, prerequisites: [[0, 2], [1, 0], [2, 1]]}
+    output: false
+    explanation: "0 needs 2, 2 needs 1 and 1 needs 0: a cycle."
+constraints:
+  - "1 <= num_courses <= 2000; 0 <= len(prerequisites) <= 5000"
+  - "all pairs are distinct; a != b"
+signature:
+  function: can_finish
+  params:
+    - {name: num_courses, type: int}
+    - {name: prerequisites, type: "list[list[int]]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def can_finish(self, num_courses: int, prerequisites: List[List[int]]) -> bool:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def can_finish(self, num_courses: int, prerequisites: List[List[int]]) -> bool:
+            unlocks = [[] for _ in range(num_courses)]
+            missing = [0] * num_courses             # prerequisites not yet taken
+            for course, pre in prerequisites:
+                unlocks[pre].append(course)
+                missing[course] += 1
+            ready = deque(c for c in range(num_courses) if missing[c] == 0)
+            taken = 0
+            while ready:                            # Kahn's algorithm
+                c = ready.popleft()
+                taken += 1
+                for nxt in unlocks[c]:
+                    missing[nxt] -= 1
+                    if missing[nxt] == 0:
+                        ready.append(nxt)
+            return taken == num_courses             # leftovers sit on (or behind) a cycle
+brute_force:
+  python: |
+    import sys
+
+    class Solution:
+        def can_finish(self, num_courses, prerequisites):
+            sys.setrecursionlimit(10000)
+            graph = [[] for _ in range(num_courses)]
+            for a, b in prerequisites:
+                graph[b].append(a)
+            state = [0] * num_courses               # 0 new, 1 on the stack, 2 done
+            def has_cycle(v):
+                state[v] = 1
+                for w in graph[v]:
+                    if state[w] == 1 or (state[w] == 0 and has_cycle(w)):
+                        return True
+                state[v] = 2
+                return False
+            return not any(state[v] == 0 and has_cycle(v) for v in range(num_courses))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 200), "max": 2000}[size]
+      m = rng.randint(0, min(n * (n - 1), 5000 if size == "max" else 2 * n))
+      order = list(range(n)); rng.shuffle(order)
+      rank = {v: i for i, v in enumerate(order)}
+      cyclic = rng.random() < 0.4
+      pairs = set()
+      tries = 0
+      while len(pairs) < m and tries < 20 * m + 20:
+          tries += 1
+          a, b = rng.randrange(n), rng.randrange(n)
+          if a == b:
+              continue
+          if not cyclic and rank[b] > rank[a]:
+              a, b = b, a                       # keep every edge going forward in `order`
+          pairs.add((a, b))
+      return {"num_courses": n, "prerequisites": [list(p) for p in sorted(pairs)]}
+complexity: {time: "O(V + E)", space: "O(V + E)"}
+hints:
+  1: |
+    Draw each course as a node and each prerequisite as an arrow. When is it
+    impossible to finish everything?
+  2: |
+    Finishing is impossible exactly when the graph has a **cycle**. Detect one
+    with **Kahn's algorithm**: repeatedly take a course with no unmet
+    prerequisites. If you manage to take all of them, there's no cycle. (A DFS
+    with three colours works too.)
+  3: |
+    Example 2: every course has one unmet prerequisite, so nothing is ever
+    ready → 0 of 3 taken → false.
+  4: |
+    ```
+    count indegrees; ready = courses with indegree 0
+    while ready: take one; taken += 1; decrement its dependants, add new zeros
+    return taken == n
+    ```
+tests:
+  visible:
+    - input: {num_courses: 3, prerequisites: [[1, 0], [2, 1]]}
+      expected: true
+    - input: {num_courses: 3, prerequisites: [[0, 2], [1, 0], [2, 1]]}
+      expected: false
+  hidden:
+    - input: {num_courses: 1, prerequisites: []}
+      expected: true
+    - input: {num_courses: 4, prerequisites: []}
+      expected: true
+    - input: {num_courses: 3, prerequisites: [[2, 0]]}
+      expected: true
+    - input: {num_courses: 3, prerequisites: [[2, 0], [0, 2]]}
+      expected: false
+    - input: {num_courses: 4, prerequisites: [[3, 0], [3, 1], [3, 2]]}
+      expected: true
+    - input: {num_courses: 5, prerequisites: [[1, 0], [2, 1], [3, 2], [4, 3], [2, 4]]}
+      expected: false
+    - input: {num_courses: 6, prerequisites: [[1, 0], [2, 0], [3, 1], [3, 2], [5, 4]]}
+      expected: true
+    - input: {num_courses: 5, prerequisites: [[0, 1], [1, 2], [3, 4], [4, 3]]}
+      expected: false

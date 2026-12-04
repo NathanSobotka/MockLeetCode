@@ -1,0 +1,88 @@
+slug: best-time-to-buy-and-sell-stock-ii
+title: Best Time to Buy and Sell Stock II
+difficulty: medium
+source: classic
+leetcode: {number: 122, url: "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/"}
+lists: []
+concepts: [greedy, dynamic-programming]
+description: |
+  `prices[i]` is a stock's price on day `i`. You may buy and sell as many
+  times as you like, but you can hold at most **one** share at a time
+  (selling and then buying again on the same day is allowed). Return the
+  maximum total profit.
+examples:
+  - input: {prices: [3, 8, 2, 5, 9]}
+    output: 12
+    explanation: "Buy at 3, sell at 8 (+5). Buy at 2, sell at 9 (+7)."
+  - input: {prices: [9, 7, 4]}
+    output: 0
+constraints:
+  - "1 <= len(prices) <= 3 * 10^4"
+  - "0 <= prices[i] <= 10^4"
+signature:
+  function: max_profit
+  params:
+    - {name: prices, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int]) -> int:
+            # every rise between consecutive days can be captured: buy before it, sell after it
+            return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))
+brute_force:
+  python: |
+    class Solution:
+        def max_profit(self, prices):
+            cash, hold = 0, float("-inf")      # best profit with no share / with one share
+            for p in prices:
+                cash, hold = max(cash, hold + p), max(hold, cash - p)
+            return cash
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 30000}[size]
+      top = 10 if size == "small" else 10**4
+      return {"prices": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Think of the price chart as a series of daily ups and downs. Which of those
+    daily moves can you profit from?
+  2: |
+    Every **upward** step from one day to the next can be captured (buy the day
+    before, sell the day after), and a long climb is just the sum of its
+    steps. Downward steps you simply avoid. So add up all positive differences.
+  3: |
+    [3, 8, 2, 5, 9]: steps +5, −6, +3, +4 → 5 + 3 + 4 = 12.
+  4: |
+    ```
+    return sum(max(0, prices[i+1] - prices[i]) for i in range(n - 1))
+    ```
+tests:
+  visible:
+    - input: {prices: [3, 8, 2, 5, 9]}
+      expected: 12
+    - input: {prices: [9, 7, 4]}
+      expected: 0
+  hidden:
+    - input: {prices: [5]}
+      expected: 0
+    - input: {prices: [1, 2]}
+      expected: 1
+    - input: {prices: [2, 2, 2]}
+      expected: 0
+    - input: {prices: [1, 3, 5, 7]}
+      expected: 6
+    - input: {prices: [6, 1, 6, 1, 6]}
+      expected: 10
+    - input: {prices: [0, 10000, 0, 10000]}
+      expected: 20000
+    - input: {prices: [4, 2, 8, 3, 3, 9, 1]}
+      expected: 12
+    - input: {prices: [10, 9, 11, 2, 4, 3, 6]}
+      expected: 7

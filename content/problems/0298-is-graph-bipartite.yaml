@@ -1,0 +1,115 @@
+slug: is-graph-bipartite
+title: Is Graph Bipartite?
+difficulty: medium
+source: classic
+leetcode: {number: 785, url: "https://leetcode.com/problems/is-graph-bipartite/"}
+lists: []
+concepts: [graphs]
+description: |
+  `graph[u]` lists the neighbours of node `u` in an undirected graph (no
+  self-loops or repeated edges; it may be disconnected). Return `true` if the
+  nodes can be split into two groups so that every edge joins nodes from
+  **different** groups.
+examples:
+  - input: {graph: [[3], [2, 3], [1], [0, 1]]}
+    output: true
+    explanation: "Groups {0, 1} and {2, 3}."
+  - input: {graph: [[1, 4], [0, 2], [1, 3], [2, 4], [3, 0]]}
+    output: false
+    explanation: "0–1–2–3–4–0 is a cycle of odd length."
+constraints:
+  - "1 <= n <= 100"
+signature:
+  function: is_bipartite
+  params:
+    - {name: graph, type: "list[list[int]]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_bipartite(self, graph: List[List[int]]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_bipartite(self, graph: List[List[int]]) -> bool:
+            color = [-1] * len(graph)
+            for start in range(len(graph)):          # the graph may have several components
+                if color[start] != -1:
+                    continue
+                color[start] = 0
+                stack = [start]
+                while stack:
+                    u = stack.pop()
+                    for v in graph[u]:
+                        if color[v] == -1:
+                            color[v] = 1 - color[u]  # neighbours get the other colour
+                            stack.append(v)
+                        elif color[v] == color[u]:
+                            return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def is_bipartite(self, graph):
+            n = len(graph)
+            for mask in range(1 << n):               # try every split into two groups
+                if all((mask >> u & 1) != (mask >> v & 1) for u in range(n) for v in graph[u]):
+                    return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 12), "max": 100}[size]
+      edges = set()
+      bip = rng.random() < 0.5
+      side = [rng.randint(0, 1) for _ in range(n)]
+      for _ in range(rng.randint(0, n * 2)):
+          a, b = rng.randrange(n), rng.randrange(n)
+          if a != b and (not bip or side[a] != side[b]):
+              edges.add((min(a, b), max(a, b)))
+      graph = [[] for _ in range(n)]
+      for a, b in sorted(edges):
+          graph[a].append(b); graph[b].append(a)
+      return {"graph": graph}
+complexity: {time: "O(n + m)", space: "O(n)"}
+hints:
+  1: |
+    Try to 2-colour the graph: once you colour one node, what must the colour
+    of each neighbour be?
+  2: |
+    DFS/BFS from every uncoloured node: give it colour 0, give each neighbour
+    the opposite colour. If you ever find an edge whose ends have the **same**
+    colour, the graph isn't bipartite. (Equivalently: there's an odd cycle.)
+  3: |
+    In the 5-cycle: 0 = A, 1 = B, 2 = A, 3 = B, 4 = A; but 4 and 0 are joined and
+    both A → false.
+  4: |
+    ```
+    color = [-1] * n
+    for each uncoloured start: color 0, DFS:
+        uncoloured neighbour → opposite colour; same colour → return False
+    return True
+    ```
+tests:
+  visible:
+    - input: {graph: [[3], [2, 3], [1], [0, 1]]}
+      expected: true
+    - input: {graph: [[1, 4], [0, 2], [1, 3], [2, 4], [3, 0]]}
+      expected: false
+  hidden:
+    - input: {graph: [[]]}
+      expected: true
+    - input: {graph: [[1], [0]]}
+      expected: true
+    - input: {graph: [[1, 2], [0, 2], [0, 1]]}
+      expected: false
+    - input: {graph: [[], [2], [1], []]}
+      expected: true
+    - input: {graph: [[1], [0], [3, 4], [2, 4], [2, 3]]}
+      expected: false
+    - input: {graph: [[2, 3], [2, 3], [0, 1], [0, 1], [5], [4]]}
+      expected: true
+    - input: {graph: [[4, 5], [4, 5], [4, 5], [4], [0, 1, 2, 3], [0, 1, 2]]}
+      expected: true
+    - input: {graph: [[1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 0]]}
+      expected: true

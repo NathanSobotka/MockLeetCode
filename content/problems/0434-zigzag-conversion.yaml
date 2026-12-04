@@ -1,0 +1,117 @@
+slug: zigzag-conversion
+title: Zigzag Conversion
+difficulty: medium
+source: classic
+leetcode: {number: 6, url: "https://leetcode.com/problems/zigzag-conversion/"}
+lists: []
+concepts: [strings]
+description: |
+  Write the characters of `s` in a zigzag over `num_rows` rows: down the
+  first column one row at a time, then diagonally back up to the top, then
+  down again, and so on. Then read the rows from top to bottom, left to
+  right, and return that string.
+
+  For `"INTERVIEWS"` with 4 rows:
+
+  ```
+  I     I
+  N   V   E
+  T R       W
+  E           S
+  ```
+
+  Row by row this reads `"IINVETRWES"`.
+examples:
+  - input: {s: "INTERVIEWS", num_rows: 4}
+    output: "IINVETRWES"
+  - input: {s: "AB", num_rows: 1}
+    output: "AB"
+constraints:
+  - "1 <= len(s) <= 1000; 1 <= num_rows <= 1000; letters, ',' and '.'"
+signature:
+  function: convert
+  params:
+    - {name: s, type: str}
+    - {name: num_rows, type: int}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def convert(self, s: str, num_rows: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def convert(self, s: str, num_rows: int) -> str:
+            if num_rows == 1 or num_rows >= len(s):
+                return s
+            rows = [[] for _ in range(num_rows)]
+            r, step = 0, 1
+            for ch in s:
+                rows[r].append(ch)
+                if r == 0:
+                    step = 1                  # bounce off the top...
+                elif r == num_rows - 1:
+                    step = -1                 # ...and off the bottom
+                r += step
+            return "".join("".join(row) for row in rows)
+brute_force:
+  python: |
+    class Solution:
+        def convert(self, s, num_rows):
+            if num_rows == 1:
+                return s
+            cycle = 2 * num_rows - 2          # the pattern repeats every `cycle` characters
+            out = []
+            for row in range(num_rows):
+                for i in range(len(s)):
+                    pos = i % cycle
+                    if pos == row or pos == cycle - row:
+                        out.append(s[i])
+            return "".join(out)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 200), "max": 1000}[size]
+      s = "".join(rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,.") for _ in range(n))
+      return {"s": s, "num_rows": rng.randint(1, {"small": 5, "large": 30, "max": 1000}[size])}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    You don't need a 2-D grid. What matters is only which **row** each character
+    lands in.
+  2: |
+    Keep one list per row and a current row that moves down 1 at a time, turning
+    around at the top and bottom rows. Append each character to its row, then
+    join the rows. With one row, return `s` unchanged.
+  3: |
+    INTERVIEWS with 4 rows: the row sequence is 0 1 2 3 2 1 0 1 2 3. Row 0 gets
+    I, I; row 1 gets N, V, E; row 2 gets T, R, W; row 3 gets E, S → "IINVETRWES".
+  4: |
+    ```
+    rows = [[] for each row]; r, step = 0, 1
+    for ch: rows[r].append(ch); flip step at row 0 and the last row; r += step
+    return all rows joined
+    ```
+tests:
+  visible:
+    - input: {s: "INTERVIEWS", num_rows: 4}
+      expected: "IINVETRWES"
+    - input: {s: "AB", num_rows: 1}
+      expected: "AB"
+  hidden:
+    - input: {s: "A", num_rows: 1}
+      expected: "A"
+    - input: {s: "A", num_rows: 3}
+      expected: "A"
+    - input: {s: "ABC", num_rows: 2}
+      expected: "ACB"
+    - input: {s: "ABCDE", num_rows: 5}
+      expected: "ABCDE"
+    - input: {s: "ABCDE", num_rows: 9}
+      expected: "ABCDE"
+    - input: {s: "ZIGZAGPATTERN", num_rows: 3}
+      expected: "ZATNIZGATRGPE"
+    - input: {s: "hello,world.", num_rows: 4}
+      expected: "hwe,o.lordll"
+    - input: {s: "abcdefghijklmnopqrstuvwxyz", num_rows: 6}
+      expected: "akubjltvcimswdhnrxegoqyfpz"

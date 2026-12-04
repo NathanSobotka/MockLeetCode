@@ -1,0 +1,347 @@
+slug: playlist-iterator
+title: 'Pattern: Playlist (Iterator)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-core
+pattern: iterator
+description: |
+  Walk a playlist in different orders using the **Iterator** pattern (in Python: generators or classes
+  with `__iter__`/`__next__`).
+
+  | Call | Returns (song titles) |
+  |---|---|
+  | `Playlist(songs)` | `songs` is a list of `[title, artist]` |
+  | `in_order()` | every title in order |
+  | `reverse()` | every title, last first |
+  | `every_other()` | the 1st, 3rd, 5th... titles |
+  | `by_artist(artist)` | titles by that artist, in order |
+  | `first(n)` | the first n titles of `in_order` (all of them if n is larger) |
+
+  **Design goal:** each order is its own iterator (a generator function or an iterator class), and the
+  public methods just collect from them, so a new order is a new iterator rather than more code in one method.
+examples:
+- input: &id001
+    operations:
+    - Playlist
+    - in_order
+    - reverse
+    - every_other
+    - by_artist
+    arguments:
+    - - - - Song A
+          - X
+        - - Song B
+          - Y
+        - - Song C
+          - X
+    - []
+    - []
+    - []
+    - - X
+  output: &id002
+  - null
+  - - Song A
+    - Song B
+    - Song C
+  - - Song C
+    - Song B
+    - Song A
+  - - Song A
+    - Song C
+  - - Song A
+    - Song C
+constraints: []
+signature:
+  class_name: Playlist
+  returns: list
+starter_code:
+  python: |
+    class Playlist:
+        """Iterator: write each traversal order as a generator (yield) or an iterator class,
+        and build the method results from those iterators."""
+
+        def __init__(self, songs: list):
+            self.songs = songs
+
+        def in_order(self) -> list:
+            raise NotImplementedError
+
+        def reverse(self) -> list:
+            raise NotImplementedError
+
+        def every_other(self) -> list:
+            raise NotImplementedError
+
+        def by_artist(self, artist: str) -> list:
+            raise NotImplementedError
+
+        def first(self, n: int) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    from itertools import islice
+
+
+    def forward(songs):
+        for title, _artist in songs:
+            yield title
+
+
+    def backward(songs):
+        for index in range(len(songs) - 1, -1, -1):
+            yield songs[index][0]
+
+
+    def alternate(songs):
+        for index in range(0, len(songs), 2):
+            yield songs[index][0]
+
+
+    def matching_artist(songs, artist):
+        for title, song_artist in songs:
+            if song_artist == artist:
+                yield title
+
+
+    class Playlist:
+        def __init__(self, songs: list):
+            self.songs = songs
+
+        def in_order(self) -> list:
+            return list(forward(self.songs))
+
+        def reverse(self) -> list:
+            return list(backward(self.songs))
+
+        def every_other(self) -> list:
+            return list(alternate(self.songs))
+
+        def by_artist(self, artist: str) -> list:
+            return list(matching_artist(self.songs, artist))
+
+        def first(self, n: int) -> list:
+            return list(islice(forward(self.songs), n))
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      generators = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and any(isinstance(y, (ast.Yield, ast.YieldFrom)) for y in ast.walk(n))]
+      iterator_classes = implementers(tree, "__next__")
+      if len(generators) + len(iterator_classes) < 3:
+          return [f"Expected the traversal orders as iterators: generator functions (yield) or classes with __next__ "
+                  f"(found {len(generators) + len(iterator_classes)}, need 3)."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Each method is 'go through the songs in some order'. What Python feature describes a traversal lazily?
+  2: 'A generator function: a `for` loop that `yield`s titles. One generator per order.'
+  3: '`first(n)` shouldn''t walk the whole list: `itertools.islice(generator, n)` stops early.'
+  4: 'The public methods become one-liners: `return list(some_generator(self.songs))`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Playlist
+      - in_order
+      - first
+      arguments:
+      - - []
+      - []
+      - - 3
+    expected:
+    - null
+    - []
+    - []
+  hidden:
+  - input:
+      operations:
+      - Playlist
+      - reverse
+      - every_other
+      arguments:
+      - - - - Only
+            - Me
+      - []
+      - []
+    expected:
+    - null
+    - - Only
+    - - Only
+  - input:
+      operations:
+      - Playlist
+      - every_other
+      - first
+      arguments:
+      - - - - a
+            - '1'
+          - - b
+            - '2'
+          - - c
+            - '3'
+          - - d
+            - '4'
+      - []
+      - - 2
+    expected:
+    - null
+    - - a
+      - c
+    - - a
+      - b
+  - input:
+      operations:
+      - Playlist
+      - first
+      - first
+      arguments:
+      - - - - a
+            - '1'
+          - - b
+            - '2'
+      - - 0
+      - - 5
+    expected:
+    - null
+    - []
+    - - a
+      - b
+  - input:
+      operations:
+      - Playlist
+      - by_artist
+      arguments:
+      - - - - a
+            - Z
+          - - b
+            - Z
+      - - Q
+    expected:
+    - null
+    - []
+  - input:
+      operations:
+      - Playlist
+      - by_artist
+      arguments:
+      - - - - t1
+            - A
+          - - t2
+            - a
+          - - t3
+            - A
+      - - A
+    expected:
+    - null
+    - - t1
+      - t3
+  - input:
+      operations:
+      - Playlist
+      - reverse
+      - every_other
+      arguments:
+      - - - - '1'
+            - x
+          - - '2'
+            - x
+          - - '3'
+            - x
+          - - '4'
+            - x
+          - - '5'
+            - x
+      - []
+      - []
+    expected:
+    - null
+    - - '5'
+      - '4'
+      - '3'
+      - '2'
+      - '1'
+    - - '1'
+      - '3'
+      - '5'
+  - input:
+      operations:
+      - Playlist
+      - in_order
+      - by_artist
+      arguments:
+      - - - - dup
+            - a
+          - - dup
+            - b
+      - []
+      - - b
+    expected:
+    - null
+    - - dup
+      - dup
+    - - dup
+  - input:
+      operations:
+      - Playlist
+      - first
+      - reverse
+      arguments:
+      - - - - s
+            - a
+          - - t
+            - b
+          - - u
+            - c
+      - - 1
+      - []
+    expected:
+    - null
+    - - s
+    - - u
+      - t
+      - s

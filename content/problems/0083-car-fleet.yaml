@@ -1,0 +1,123 @@
+slug: car-fleet
+title: Car Fleet
+difficulty: medium
+source: classic
+leetcode: {number: 853, url: "https://leetcode.com/problems/car-fleet/"}
+lists: [neetcode150]
+concepts: [stacks, arrays]
+description: |
+  Cars drive along a one-lane road toward a destination at mile `target`.
+  Car `i` starts at mile `position[i]` (all different, all below `target`)
+  and drives at constant speed `speed[i]`.
+
+  Cars can't overtake. A faster car that catches up with a slower one simply
+  slows down and drives right behind it; from then on they move together as
+  one **fleet**. A car that catches up exactly at the destination still joins
+  that fleet.
+
+  Return how many fleets arrive at the destination.
+examples:
+  - input: {target: 10, position: [6, 2, 0], speed: [1, 4, 1]}
+    output: 2
+    explanation: "The car at 2 reaches 10 at time 2 and catches the car at 6 (time 4) on the way: one fleet. The car at 0 arrives alone at time 10."
+  - input: {target: 5, position: [1], speed: [3]}
+    output: 1
+constraints:
+  - "1 <= n = len(position) == len(speed) <= 10^5"
+  - "0 <= position[i] < target <= 10^6, positions are distinct"
+  - "1 <= speed[i] <= 10^6"
+signature:
+  function: car_fleet
+  params:
+    - {name: target, type: int}
+    - {name: position, type: "list[int]"}
+    - {name: speed, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def car_fleet(self, target: int, position: List[int], speed: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def car_fleet(self, target: int, position: List[int], speed: List[int]) -> int:
+            cars = sorted(zip(position, speed), reverse=True)  # closest to the target first
+            fleets = []  # arrival time of each fleet's leader, a stack
+            for p, s in cars:
+                t = (target - p) / s
+                if not fleets or t > fleets[-1]:
+                    fleets.append(t)  # can't catch the fleet ahead: a new fleet
+                # else: catches up and merges, arriving at the leader's time
+            return len(fleets)
+brute_force:
+  python: |
+    class Solution:
+        def car_fleet(self, target, position, speed):
+            from fractions import Fraction
+            n = len(position)
+            times = [Fraction(target - position[i], speed[i]) for i in range(n)]
+            leaders = 0
+            for i in range(n):
+                # car i leads a fleet iff it arrives strictly later than every car ahead of it
+                if all(times[i] > times[j] for j in range(n) if position[j] > position[i]):
+                    leaders += 1
+            return leaders
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 800), "max": 100000}[size]
+      top_target = {"small": 15, "large": 10**5, "max": 10**6}[size]
+      target = top_target if size == "max" else rng.randint(n, top_target)
+      position = rng.sample(range(target), n)
+      top = 5 if size == "small" else 10**6
+      speed = [rng.randint(1, top) for _ in range(n)]
+      if size == "max":
+          position = sorted(position)
+          speed = sorted(rng.randint(1, 10**6) for _ in range(n))  # nobody catches anyone: n fleets
+      return {"target": target, "position": position, "speed": speed}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    Ignore collisions for a moment: when would each car arrive on its own?
+    Then think about the car **closest** to the destination.
+  2: |
+    Sort the cars by position, closest to the target first, and compute each
+    one's solo arrival time `(target − position) / speed`. Walk through them
+    with a **stack** of fleet arrival times: a car whose time is ≤ the fleet
+    ahead of it catches up and joins; otherwise it starts a new fleet.
+  3: |
+    target 10: cars (6, speed 1) → time 4, (2, speed 4) → time 2, (0, speed 1)
+    → time 10. Closest first: 4 → new fleet. 2 ≤ 4 → joins. 10 > 4 → new fleet.
+    Answer 2.
+  4: |
+    ```
+    cars = sort (position, speed) by position descending
+    fleets = []
+    for p, s in cars:
+        t = (target - p) / s
+        if fleets empty or t > fleets.top: push t
+    return len(fleets)
+    ```
+tests:
+  visible:
+    - input: {target: 10, position: [6, 2, 0], speed: [1, 4, 1]}
+      expected: 2
+    - input: {target: 5, position: [1], speed: [3]}
+      expected: 1
+  hidden:
+    - input: {target: 10, position: [0, 5], speed: [1, 1]}
+      expected: 2
+    - input: {target: 10, position: [0, 5], speed: [2, 1]}
+      expected: 1
+    - input: {target: 10, position: [0, 5], speed: [3, 1]}
+      expected: 1
+    - input: {target: 100, position: [0, 20, 40, 60], speed: [4, 3, 2, 1]}
+      expected: 1
+    - input: {target: 100, position: [60, 40, 20, 0], speed: [4, 3, 2, 1]}
+      expected: 4
+    - input: {target: 20, position: [18, 10, 3, 12, 1], speed: [1, 2, 5, 3, 6]}
+      expected: 3
+    - input: {target: 1000000, position: [999999, 0], speed: [1, 1000000]}
+      expected: 1
+    - input: {target: 9, position: [8, 6, 4, 2], speed: [1, 3, 5, 7]}
+      expected: 1

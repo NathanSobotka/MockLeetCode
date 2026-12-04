@@ -1,0 +1,119 @@
+slug: string-without-aaa-or-bbb
+title: String Without AAA or BBB
+difficulty: medium
+source: classic
+leetcode: {number: 984, url: "https://leetcode.com/problems/string-without-aaa-or-bbb/"}
+lists: []
+concepts: [greedy, strings]
+description: |
+  Return any string with exactly `a` letters `a` and `b` letters `b` that
+  never contains `aaa` or `bbb`. Such a string is guaranteed to exist.
+examples:
+  - input: {a: 4, b: 2}
+    output: "aabaab"
+  - input: {a: 3, b: 3}
+    output: "ababab"
+    explanation: "\"aabbab\" and many others are also fine."
+constraints:
+  - "0 <= a, b <= 100; a valid string exists"
+signature:
+  function: str_without3a3b
+  params:
+    - {name: a, type: int}
+    - {name: b, type: int}
+  returns: str
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        if not isinstance(actual, str):
+            return False
+        if actual.count("a") != input["a"] or actual.count("b") != input["b"] or len(actual) != input["a"] + input["b"]:
+            return False
+        return "aaa" not in actual and "bbb" not in actual
+starter_code:
+  python: |
+    class Solution:
+        def str_without3a3b(self, a: int, b: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def str_without3a3b(self, a: int, b: int) -> str:
+            out = []
+            while a or b:
+                if len(out) >= 2 and out[-1] == out[-2]:
+                    use_a = out[-1] == "b"     # forced: break the run of two
+                else:
+                    use_a = a >= b             # otherwise spend the more plentiful letter
+                if use_a:
+                    out.append("a"); a -= 1
+                else:
+                    out.append("b"); b -= 1
+            return "".join(out)
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def str_without3a3b(self, a, b):
+            # search over (letters left, last two letters), memoised so dead ends are tried once
+            @lru_cache(maxsize=None)
+            def build(a, b, tail):
+                if a == 0 and b == 0:
+                    return ""
+                for ch, left in (("a", a), ("b", b)):
+                    if left and tail != ch * 2:
+                        rest = build(a - (ch == "a"), b - (ch == "b"), (tail + ch)[-2:])
+                        if rest is not None:
+                            return ch + rest
+                return None
+            return build(a, b, "")
+generator: |
+  def generate(rng, size):
+      top = {"small": 6, "large": 30, "max": 100}[size]
+      while True:
+          a, b = rng.randint(0, top), rng.randint(0, top)
+          if a + b and a <= 2 * (b + 1) and b <= 2 * (a + 1):
+              return {"a": a, "b": b}
+complexity: {time: "O(a + b)", space: "O(1) besides the output"}
+hints:
+  1: |
+    When must you write a particular letter? When should you prefer one
+    letter over the other otherwise?
+  2: |
+    If the last two letters are the same, you're forced to write the other
+    letter. Otherwise write the letter you have **more** of left, so the
+    larger count never gets stuck at the end.
+  3: |
+    a 4, b 2: write a (4 ≥ 2), a (3 ≥ 2), then forced b → "aab" with 2 a's and 1 b left.
+    Write a, a, forced b → "aabaab".
+  4: |
+    ```
+    while a or b:
+        if last two equal: write the other letter
+        else: write 'a' if a >= b else 'b'
+    ```
+tests:
+  visible:
+    - input: {a: 4, b: 2}
+      expected: "aabaab"
+    - input: {a: 3, b: 3}
+      expected: "aababb"
+  hidden:
+    - input: {a: 1, b: 0}
+      expected: "a"
+    - input: {a: 0, b: 2}
+      expected: "bb"
+    - input: {a: 2, b: 0}
+      expected: "aa"
+    - input: {a: 1, b: 4}
+      expected: "bbabb"
+    - input: {a: 6, b: 2}
+      expected: "aabaabaa"
+    - input: {a: 5, b: 7}
+      expected: "aababbabbabb"
+    - input: {a: 100, b: 50}
+      expected: "aabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaabaab"
+    - input: {a: 9, b: 4}
+      expected: "aabaabaabaaba"

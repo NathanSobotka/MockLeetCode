@@ -1,0 +1,154 @@
+slug: two-sum-iv-input-is-a-bst
+title: Two Sum IV - Input is a BST
+difficulty: easy
+source: classic
+leetcode: {number: 653, url: "https://leetcode.com/problems/two-sum-iv-input-is-a-bst/"}
+lists: []
+concepts: [trees, hash-maps, two-pointers]
+description: |
+  Return `true` if two **different** nodes of the binary search tree have
+  values that add up to `k`.
+examples:
+  - input: {root: [8, 3, 10, 1, 6, null, 14], k: 17}
+    output: true
+    explanation: "3 + 14."
+  - input: {root: [8, 3, 10, 1, 6, null, 14], k: 16}
+    output: true
+    explanation: "6 + 10."
+constraints:
+  - "1 <= number of nodes <= 10^4"
+  - "-10^4 <= values <= 10^4, distinct; -10^5 <= k <= 10^5"
+signature:
+  function: find_target
+  params:
+    - {name: root, type: TreeNode}
+    - {name: k, type: int}
+  returns: bool
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def find_target(self, root: Optional[TreeNode], k: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_target(self, root: Optional[TreeNode], k: int) -> bool:
+            seen, stack = set(), [root]
+            while stack:
+                node = stack.pop()
+                if not node:
+                    continue
+                if k - node.val in seen:     # its partner was visited earlier
+                    return True
+                seen.add(node.val)
+                stack += [node.left, node.right]
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def find_target(self, root, k):
+            vals, stack = [], [root]
+            while stack:
+                n = stack.pop()
+                if n:
+                    vals.append(n.val)
+                    stack += [n.left, n.right]
+            return any(vals[i] + vals[j] == k for i in range(len(vals)) for j in range(i + 1, len(vals)))
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 300), "max": 10000}[size]
+      span = 10 if size == "small" else 10**4
+      values = rng.sample(range(-span, span + 1), n)
+      k = rng.randint(-2 * span, 2 * span) if size != "max" else 10**5
+      return {"root": random_bst(rng, values), "k": k}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    It's Two Sum, just with the numbers stored in a tree. What did the hash-set
+    solution to Two Sum do?
+  2: |
+    Traverse the tree (any order) keeping a **set** of values seen so far. For
+    each node, if `k − val` is already in the set, you've found a pair.
+    (Alternative: an in-order traversal gives a sorted list, then use two pointers.)
+  3: |
+    k = 16: visit 8 (need 8, not seen; add 8), 10 (need 6), 3 (need 13), … 6
+    (need 10, seen) → true. Values are distinct, so a node can't pair with itself.
+  4: |
+    ```
+    seen = set()
+    for node in traversal(root):
+        if k - node.val in seen: return True
+        seen.add(node.val)
+    return False
+    ```
+tests:
+  visible:
+    - input: {root: [8, 3, 10, 1, 6, null, 14], k: 17}
+      expected: true
+    - input: {root: [8, 3, 10, 1, 6, null, 14], k: 16}
+      expected: true
+  hidden:
+    - input: {root: [5], k: 10}
+      expected: false
+    - input: {root: [2, 1, 3], k: 4}
+      expected: true
+    - input: {root: [2, 1, 3], k: 6}
+      expected: false
+    - input: {root: [2, 1, 3], k: 1}
+      expected: false
+    - input: {root: [0, -3, 3], k: 0}
+      expected: true
+    - input: {root: [8, 3, 10, 1, 6, null, 14], k: 2}
+      expected: false
+    - input: {root: [10000, -10000], k: 0}
+      expected: true
+    - input: {root: [20, 10, 30, 5, 15, 25, 35], k: 60}
+      expected: true

@@ -1,0 +1,124 @@
+slug: bag-of-tokens
+title: Bag of Tokens
+difficulty: medium
+source: classic
+leetcode: {number: 948, url: "https://leetcode.com/problems/bag-of-tokens/"}
+lists: []
+concepts: [greedy, two-pointers]
+description: |
+  You start with `power` and a score of 0. Each token in `tokens` can be used
+  at most once, in one of two ways:
+  - **face up**: if your power is at least the token's value, lose that much
+    power and gain 1 score;
+  - **face down**: if your score is at least 1, lose 1 score and gain the
+    token's value in power.
+
+  Return the highest score you can reach (at any moment).
+examples:
+  - input: {tokens: [50, 20, 30, 60], power: 40}
+    output: 2
+    explanation: "Up 20 (power 20, score 1), down 60 (power 80, score 0), up 30, up 50 → score 2."
+  - input: {tokens: [70], power: 30}
+    output: 0
+constraints:
+  - "0 <= len(tokens) <= 1000"
+  - "0 <= tokens[i], power < 10^4"
+signature:
+  function: bag_of_tokens_score
+  params:
+    - {name: tokens, type: "list[int]"}
+    - {name: power, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def bag_of_tokens_score(self, tokens: List[int], power: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def bag_of_tokens_score(self, tokens: List[int], power: int) -> int:
+            tokens = sorted(tokens)
+            lo, hi = 0, len(tokens) - 1
+            score = best = 0
+            while lo <= hi:
+                if power >= tokens[lo]:          # buy score with the cheapest token
+                    power -= tokens[lo]; lo += 1
+                    score += 1
+                    best = max(best, score)
+                elif score and lo < hi:          # sell one score for the most power
+                    power += tokens[hi]; hi -= 1
+                    score -= 1
+                else:
+                    break
+            return best
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def bag_of_tokens_score(self, tokens, power):
+            n = len(tokens)
+
+            @lru_cache(maxsize=None)
+            def best(used, power, score):
+                out = score
+                for i in range(n):
+                    if used >> i & 1:
+                        continue
+                    if power >= tokens[i]:
+                        out = max(out, best(used | 1 << i, power - tokens[i], score + 1))
+                    if score:
+                        out = max(out, best(used | 1 << i, power + tokens[i], score - 1))
+                return out
+            return best(0, power, 0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 5), "large": rng.randint(0, 7), "max": 1000}[size]
+      top = 20 if size == "small" else 10**4 - 1
+      return {"tokens": [rng.randint(0, top) for _ in range(n)], "power": rng.randint(0, top)}
+complexity: {time: "O(n log n)", space: "O(n) for sorting"}
+hints:
+  1: |
+    Each face-up play gains exactly 1 score no matter which token you use. Each
+    face-down play costs exactly 1 score no matter which. So which token should
+    you use for each kind of play?
+  2: |
+    Play face up with the **cheapest** token, face down with the **most
+    valuable** one. Sort and use two pointers: buy while you can; when you
+    can't, sell the biggest token (if you have score and more than one token
+    left); track the best score seen.
+  3: |
+    Sorted [20, 30, 50, 60], power 40: up 20 → 20, score 1. Can't afford 30 → down 60 →
+    power 80, score 0. Up 30 → 50, score 1. Up 50 → 0, score 2. Best 2.
+  4: |
+    ```
+    sort; lo, hi = 0, n-1
+    while lo <= hi:
+        if power >= t[lo]: power -= t[lo]; lo++; score++; best = max(best, score)
+        elif score and lo < hi: power += t[hi]; hi--; score--
+        else: break
+    ```
+tests:
+  visible:
+    - input: {tokens: [50, 20, 30, 60], power: 40}
+      expected: 2
+    - input: {tokens: [70], power: 30}
+      expected: 0
+  hidden:
+    - input: {tokens: [], power: 5}
+      expected: 0
+    - input: {tokens: [0], power: 0}
+      expected: 1
+    - input: {tokens: [5, 5], power: 5}
+      expected: 1
+    - input: {tokens: [10, 90], power: 5}
+      expected: 0
+    - input: {tokens: [8, 1, 9, 2], power: 3}
+      expected: 2
+    - input: {tokens: [40, 40, 40, 40], power: 80}
+      expected: 2
+    - input: {tokens: [15, 70, 25, 90, 35], power: 30}
+      expected: 2
+    - input: {tokens: [6, 4, 2, 100, 1], power: 0}
+      expected: 0

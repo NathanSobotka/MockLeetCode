@@ -1,0 +1,85 @@
+slug: find-the-highest-altitude
+title: Find the Highest Altitude
+difficulty: easy
+source: classic
+leetcode: {number: 1732, url: "https://leetcode.com/problems/find-the-highest-altitude/"}
+lists: []
+concepts: [arrays]
+description: |
+  A cyclist starts at altitude 0. `gain[i]` is the change in altitude
+  between point `i` and point `i + 1`. Return the highest altitude reached
+  (including the start).
+examples:
+  - input: {gain: [3, -6, 2, 5, -1]}
+    output: 4
+    explanation: "Altitudes 0, 3, −3, −1, 4, 3."
+  - input: {gain: [-2, -1]}
+    output: 0
+constraints:
+  - "1 <= len(gain) <= 100; -100 <= gain[i] <= 100"
+signature:
+  function: largest_altitude
+  params:
+    - {name: gain, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def largest_altitude(self, gain: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def largest_altitude(self, gain: List[int]) -> int:
+            height = best = 0                 # the start counts, so best begins at 0
+            for g in gain:
+                height += g                   # running (prefix) sum = current altitude
+                best = max(best, height)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def largest_altitude(self, gain):
+            return max(sum(gain[:i]) for i in range(len(gain) + 1))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 60), "max": 100}[size]
+      return {"gain": [rng.randint(-100, 100) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    The altitude at each point is the sum of all gains before it. How can you
+    track that as you go?
+  2: |
+    Keep a running sum and the largest value it has taken, starting both at 0
+    (the start point counts).
+  3: |
+    [−2, −1]: altitudes 0, −2, −3 → the highest is the start, 0.
+  4: |
+    ```
+    h = best = 0
+    for g: h += g; best = max(best, h)
+    ```
+tests:
+  visible:
+    - input: {gain: [3, -6, 2, 5, -1]}
+      expected: 4
+    - input: {gain: [-2, -1]}
+      expected: 0
+  hidden:
+    - input: {gain: [0]}
+      expected: 0
+    - input: {gain: [5]}
+      expected: 5
+    - input: {gain: [-5]}
+      expected: 0
+    - input: {gain: [1, 1, 1, 1]}
+      expected: 4
+    - input: {gain: [10, -20, 15, 3]}
+      expected: 10
+    - input: {gain: [-1, 4, -1, 4, -10]}
+      expected: 6
+    - input: {gain: [100, -100, 100, -100]}
+      expected: 100
+    - input: {gain: [-3, 2, 2, 2, -1, 4, -7]}
+      expected: 6

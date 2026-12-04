@@ -1,0 +1,126 @@
+slug: shortest-path-in-a-grid-with-obstacles-elimination
+title: Shortest Path in a Grid with Obstacles Elimination
+difficulty: hard
+source: classic
+leetcode: {number: 1293, url: "https://leetcode.com/problems/shortest-path-in-a-grid-with-obstacles-elimination/"}
+lists: []
+concepts: [graphs, queues]
+description: |
+  In `grid`, `0` cells are empty and `1` cells are obstacles. You move up,
+  down, left or right from the top-left cell to the bottom-right cell, and
+  may walk through at most `k` obstacles along the way. Return the fewest
+  steps needed, or `-1` if it's impossible. The start and end cells are
+  empty.
+examples:
+  - input: {grid: [[0, 1, 0], [1, 1, 0], [0, 1, 0], [0, 1, 0]], k: 1}
+    output: 5
+    explanation: "Break (0,1), then walk the right column: 5 steps."
+  - input: {grid: [[0, 1, 1, 1], [1, 1, 1, 0]], k: 1}
+    output: -1
+    explanation: "Columns 1 and 2 are solid walls; you need to break 2."
+constraints:
+  - "1 <= rows, cols <= 40; 1 <= k <= rows · cols"
+signature:
+  function: shortest_path
+  params:
+    - {name: grid, type: "list[list[int]]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def shortest_path(self, grid: List[List[int]], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def shortest_path(self, grid: List[List[int]], k: int) -> int:
+            rows, cols = len(grid), len(grid[0])
+            if k >= rows + cols - 2:              # enough to bulldoze a straight Manhattan path
+                return rows + cols - 2
+            best_left = [[-1] * cols for _ in range(rows)]   # most breaks left on arrival so far
+            best_left[0][0] = k
+            queue = deque([(0, 0, k, 0)])
+            while queue:                          # BFS over (cell, breaks left)
+                r, c, left, steps = queue.popleft()
+                if (r, c) == (rows - 1, cols - 1):
+                    return steps
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < cols:
+                        nl = left - grid[nr][nc]
+                        if nl > best_left[nr][nc]:   # only useful if we arrive with more breaks
+                            best_left[nr][nc] = nl
+                            queue.append((nr, nc, nl, steps + 1))
+            return -1
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def shortest_path(self, grid, k):
+            rows, cols = len(grid), len(grid[0])
+            seen = {(0, 0, k)}
+            q = deque([(0, 0, k, 0)])
+            while q:                              # plain BFS over every (cell, breaks) state
+                r, c, left, d = q.popleft()
+                if (r, c) == (rows - 1, cols - 1):
+                    return d
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < cols:
+                        nl = left - grid[nr][nc]
+                        if nl >= 0 and (nr, nc, nl) not in seen:
+                            seen.add((nr, nc, nl)); q.append((nr, nc, nl, d + 1))
+            return -1
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 4), "large": rng.randint(1, 10), "max": 40}[size]
+      cols = {"small": rng.randint(1, 4), "large": rng.randint(1, 10), "max": 40}[size]
+      p = rng.choice([0.2, 0.4, 0.6])
+      grid = [[1 if rng.random() < p else 0 for _ in range(cols)] for _ in range(rows)]
+      grid[0][0] = grid[rows - 1][cols - 1] = 0
+      k = rng.randint(1, max(1, min(rows * cols, {"small": 3, "large": 6, "max": 30}[size])))
+      return {"grid": grid, "k": k}
+complexity: {time: "O(rows · cols · k)", space: "O(rows · cols)"}
+hints:
+  1: |
+    Standing on a cell with 2 breaks left is better than standing there with
+    0. So "where am I" isn't enough for a BFS state. What else is?
+  2: |
+    BFS over `(row, col, breaks left)`. Moving onto an obstacle costs one
+    break. Prune: if you've already reached a cell with at least as many
+    breaks left, there's no point arriving again later with fewer.
+    Shortcut: if `k ≥ rows + cols − 2`, the straight path works.
+  3: |
+    Example 1: break (0,1) → (0,2) at step 2 with 0 breaks left, then down the
+    right column: (1,2), (2,2), (3,2) → 5 steps.
+  4: |
+    ```
+    if k >= rows + cols - 2: return rows + cols - 2
+    BFS (r, c, left, steps); neighbour: nl = left - grid; push if nl > best_left[cell]
+    return steps at target, else -1
+    ```
+tests:
+  visible:
+    - input: {grid: [[0, 1, 0], [1, 1, 0], [0, 1, 0], [0, 1, 0]], k: 1}
+      expected: 5
+    - input: {grid: [[0, 1, 1, 1], [1, 1, 1, 0]], k: 1}
+      expected: -1
+  hidden:
+    - input: {grid: [[0]], k: 1}
+      expected: 0
+    - input: {grid: [[0, 0, 0]], k: 1}
+      expected: 2
+    - input: {grid: [[0, 1, 1, 0]], k: 1}
+      expected: -1
+    - input: {grid: [[0, 1, 1, 0]], k: 2}
+      expected: 3
+    - input: {grid: [[0, 1], [1, 0]], k: 1}
+      expected: 2
+    - input: {grid: [[0, 0, 0, 0], [1, 1, 1, 0], [0, 0, 0, 0], [0, 1, 1, 1], [0, 0, 0, 0]], k: 1}
+      expected: 7
+    - input: {grid: [[0, 1, 0, 0, 0], [0, 1, 0, 1, 0], [0, 1, 0, 1, 0], [0, 0, 0, 1, 0]], k: 1}
+      expected: 7
+    - input: {grid: [[0, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 0]], k: 3}
+      expected: -1

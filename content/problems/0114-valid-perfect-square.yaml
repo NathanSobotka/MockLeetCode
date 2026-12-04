@@ -1,0 +1,102 @@
+slug: valid-perfect-square
+title: Valid Perfect Square
+difficulty: easy
+source: classic
+leetcode: {number: 367, url: "https://leetcode.com/problems/valid-perfect-square/"}
+lists: []
+concepts: [binary-search]
+description: |
+  Return `true` if the positive integer `num` is a **perfect square**, meaning
+  `num == k * k` for some integer `k`. Don't use any built-in square root.
+examples:
+  - input: {num: 81}
+    output: true
+  - input: {num: 50}
+    output: false
+constraints:
+  - "1 <= num <= 2^31 - 1"
+signature:
+  function: is_perfect_square
+  params:
+    - {name: num, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_perfect_square(self, num: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_perfect_square(self, num: int) -> bool:
+            lo, hi = 1, num
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                sq = mid * mid
+                if sq == num:
+                    return True
+                if sq < num:
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def is_perfect_square(self, num):
+            k = 1
+            while k * k < num:
+                k += 1
+            return k * k == num
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          return {"num": rng.randint(1, 60)}
+      if size == "max":
+          return {"num": 2147395600}
+      k = rng.randint(1, 46340)
+      return {"num": min(2**31 - 1, max(1, k * k + rng.choice([0, 0, 1, -1])))}
+complexity: {time: "O(log num)", space: "O(1)"}
+hints:
+  1: |
+    If num is a perfect square, its root is somewhere in 1..num. Is `k * k`
+    increasing as k grows?
+  2: |
+    **Binary search** for k with `k * k == num`: too small → go right, too big →
+    go left. If the range runs out, it's not a perfect square.
+  3: |
+    num = 81: lo 1, hi 81 → mid 41 (1681 > 81) → hi 40 → mid 20 → hi 19 → mid 10
+    (100) → hi 9 → mid 5 (25) → lo 6 → mid 7 (49) → lo 8 → mid 8 (64) → lo 9 →
+    mid 9 → 81 ✓.
+  4: |
+    ```
+    lo, hi = 1, num
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if mid*mid == num: return true
+        if mid*mid < num: lo = mid + 1 else: hi = mid - 1
+    return false
+    ```
+tests:
+  visible:
+    - input: {num: 81}
+      expected: true
+    - input: {num: 50}
+      expected: false
+  hidden:
+    - input: {num: 1}
+      expected: true
+    - input: {num: 2}
+      expected: false
+    - input: {num: 4}
+      expected: true
+    - input: {num: 5}
+      expected: false
+    - input: {num: 1000000}
+      expected: true
+    - input: {num: 999999}
+      expected: false
+    - input: {num: 2147395600}
+      expected: true
+    - input: {num: 2147483647}
+      expected: false

@@ -1,0 +1,97 @@
+slug: middle-of-the-linked-list
+title: Middle of the Linked List
+difficulty: easy
+source: classic
+leetcode: {number: 876, url: "https://leetcode.com/problems/middle-of-the-linked-list/"}
+lists: []
+concepts: [linked-lists, two-pointers]
+description: |
+  Return the **middle node** of the linked list starting at `head` (the
+  returned list runs from that node to the end). If there are two middle
+  nodes, return the **second** one.
+examples:
+  - input: {head: [4, 8, 15, 16, 23]}
+    output: [15, 16, 23]
+  - input: {head: [4, 8, 15, 16]}
+    output: [15, 16]
+    explanation: The middles are 8 and 15; return the second.
+constraints:
+  - "1 <= number of nodes <= 100"
+  - "1 <= val <= 100"
+signature:
+  function: middle_node
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def middle_node(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def middle_node(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            slow = fast = head
+            while fast and fast.next:   # fast moves twice as far as slow
+                slow = slow.next
+                fast = fast.next.next
+            return slow
+brute_force:
+  python: |
+    class Solution:
+        def middle_node(self, head):
+            nodes = []
+            while head:
+                nodes.append(head)
+                head = head.next
+            return nodes[len(nodes) // 2]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 60), "max": 100}[size]
+      return {"head": [rng.randint(1, 100) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    You could count the nodes first and then walk halfway. Can you do it in
+    a single pass?
+  2: |
+    Use **two pointers**: `slow` moves one step, `fast` moves two. When fast
+    reaches the end, slow is in the middle.
+  3: |
+    [4, 8, 15, 16]: (4, 4) → (8, 15) → (15, None) → stop at 15. With the loop
+    condition `fast and fast.next`, even lengths land on the second middle.
+  4: |
+    ```
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next; fast = fast.next.next
+    return slow
+    ```
+tests:
+  visible:
+    - input: {head: [4, 8, 15, 16, 23]}
+      expected: [15, 16, 23]
+    - input: {head: [4, 8, 15, 16]}
+      expected: [15, 16]
+  hidden:
+    - input: {head: [1]}
+      expected: [1]
+    - input: {head: [1, 2]}
+      expected: [2]
+    - input: {head: [1, 2, 3]}
+      expected: [2, 3]
+    - input: {head: [5, 5, 5, 5, 5, 5]}
+      expected: [5, 5, 5]
+    - input: {head: [10, 20, 30, 40, 50, 60, 70]}
+      expected: [40, 50, 60, 70]
+    - input: {head: [100, 1]}
+      expected: [1]
+    - input: {head: [9, 8, 7, 6, 5, 4, 3, 2]}
+      expected: [5, 4, 3, 2]
+    - input: {head: [3, 1, 4]}
+      expected: [1, 4]

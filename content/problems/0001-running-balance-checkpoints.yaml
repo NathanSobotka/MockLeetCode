@@ -1,0 +1,113 @@
+slug: running-balance-checkpoints
+title: Running Balance Checkpoints
+difficulty: easy
+concepts: [arrays]
+description: |
+  A savings app starts every account at a balance of `0`. Each day, one
+  transaction is applied: a positive number is a deposit and a negative number
+  is a withdrawal.
+
+  A day is a **checkpoint** when the balance at the end of that day is
+  strictly higher than the balance at the end of every earlier day, and also
+  strictly higher than the starting balance of `0`.
+
+  Return the 0-based indexes of all checkpoint days, in order.
+examples:
+  - input: {changes: [5, -2, 4, 1, -10, 20]}
+    output: [0, 2, 3, 5]
+    explanation: "Balances are 5, 3, 7, 8, -2, 18. New highs above 0 happen on days 0 (5), 2 (7), 3 (8) and 5 (18)."
+  - input: {changes: [-3, -1, 2]}
+    output: []
+    explanation: "Balances are -3, -4, -2. None of them is above 0."
+constraints:
+  - "0 <= len(changes) <= 100000"
+  - "-10000 <= changes[i] <= 10000"
+signature:
+  function: checkpoints
+  params:
+    - {name: changes, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def checkpoints(self, changes: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def checkpoints(self, changes: List[int]) -> List[int]:
+            balance = 0
+            best = 0
+            result = []
+            for day, change in enumerate(changes):
+                balance += change
+                if balance > best:
+                    best = balance
+                    result.append(day)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def checkpoints(self, changes):
+            result = []
+            for day in range(len(changes)):
+                today = sum(changes[: day + 1])
+                earlier = [sum(changes[: d + 1]) for d in range(day)]
+                if today > 0 and all(today > e for e in earlier):
+                    result.append(day)
+            return result
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(0, 3000), "max": 100000}[size]
+      return {"changes": [rng.randint(-10000, 10000) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1) extra (besides the output)"}
+hints:
+  1: |
+    What two numbers do you need to know at the end of each day to decide if
+    it is a checkpoint? Does the answer for day 5 depend on anything except the
+    balances of days 0 to 5?
+  2: |
+    Keep a **running total** (a prefix sum) and remember the best balance seen
+    so far, instead of recomputing sums from scratch.
+  3: |
+    changes = [5, -2, 4]. Start balance = 0, best = 0.
+    Day 0: balance 5 > best 0, so day 0 is a checkpoint; best = 5.
+    Day 1: balance 3, not > 5, skip.
+    Day 2: balance 7 > 5, checkpoint; best = 7. Answer [0, 2].
+  4: |
+    ```
+    balance = 0; best = 0; result = []
+    for each day, change:
+        balance += change
+        if balance > best:
+            best = balance
+            add day to result
+    return result
+    ```
+tests:
+  visible:
+    - input: {changes: [5, -2, 4, 1, -10, 20]}
+      expected: [0, 2, 3, 5]
+    - input: {changes: [-3, -1, 2]}
+      expected: []
+    - input: {changes: [1, 1, 1]}
+      expected: [0, 1, 2]
+  hidden:
+    - input: {changes: []}
+      expected: []
+    - input: {changes: [0]}
+      expected: []
+    - input: {changes: [0, 0, 3, 0]}
+      expected: [2]
+    - input: {changes: [10, -10, 10]}
+      expected: [0]
+    - input: {changes: [10, -5, 5, 1]}
+      expected: [0, 3]
+    - input: {changes: [-10000, 10000, 10000]}
+      expected: [2]
+    - input: {changes: [3, -1, -1, -1, 4]}
+      expected: [0, 4]
+    - input: {changes: [7]}
+      expected: [0]
+    - input: {changes: [-7]}
+      expected: []

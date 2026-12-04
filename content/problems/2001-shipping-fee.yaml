@@ -1,0 +1,130 @@
+slug: shipping-fee
+title: 'Refactor: Shipping Fee'
+difficulty: easy
+mode: refactor
+concepts:
+- refactor-guard-clauses
+- refactor-naming
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns the shipping fee for an order: free for empty orders or orders of 50 or more,
+    otherwise 5 within the country "US" and 15 elsewhere, plus 2 if `express`.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    total: 20
+    country: US
+    express: false
+  output: 5
+- input: &id002
+    total: 20
+    country: FR
+    express: true
+  output: 17
+constraints: []
+signature:
+  function: fee
+  params:
+  - name: total
+    type: int
+  - name: country
+    type: str
+  - name: express
+    type: bool
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def fee(self, total: int, country: str, express: bool) -> int:
+            if total > 0:
+                if total < 50:
+                    if country == "US":
+                        if express:
+                            r = 5 + 2
+                        else:
+                            r = 5
+                    else:
+                        if express:
+                            r = 15 + 2
+                        else:
+                            r = 15
+                else:
+                    r = 0
+            else:
+                r = 0
+            return r
+reference_solution:
+  python: |
+    FREE_FROM = 50
+    DOMESTIC = "US"
+    DOMESTIC_FEE, ABROAD_FEE, EXPRESS_EXTRA = 5, 15, 2
+
+
+    class Solution:
+        def fee(self, total: int, country: str, express: bool) -> int:
+            if total <= 0 or total >= FREE_FROM:
+                return 0
+            base = DOMESTIC_FEE if country == DOMESTIC else ABROAD_FEE
+            return base + (EXPRESS_EXTRA if express else 0)
+refactor_goals:
+- Handle the free cases first with a guard clause
+- Name the magic numbers
+- No more than 2 levels of nesting
+complexity:
+  time: O(1)
+  space: O(1)
+hints:
+  1: Which inputs return 0? Can you check them all at the top?
+  2: 'Use a guard clause: return early for the free cases, then the rest of the function is only the paid path.'
+  3: The express extra is added the same way in both branches; compute the base fee first, then add the extra once.
+  4: 'Shape: `if total <= 0 or total >= 50: return 0`, `base = 5 if country == ''US'' else 15`, `return base + (2
+    if express else 0)`, with named constants.'
+tests:
+  visible:
+  - input: *id001
+    expected: 5
+  - input: *id002
+    expected: 17
+  hidden:
+  - input:
+      total: 0
+      country: US
+      express: true
+    expected: 0
+  - input:
+      total: 50
+      country: FR
+      express: true
+    expected: 0
+  - input:
+      total: 49
+      country: US
+      express: true
+    expected: 7
+  - input:
+      total: 1
+      country: FR
+      express: false
+    expected: 15
+  - input:
+      total: 100
+      country: US
+      express: false
+    expected: 0
+  - input:
+      total: -3
+      country: US
+      express: false
+    expected: 0
+  - input:
+      total: 10
+      country: us
+      express: false
+    expected: 15
+  - input:
+      total: 30
+      country: DE
+      express: true
+    expected: 17

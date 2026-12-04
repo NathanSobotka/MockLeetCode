@@ -1,0 +1,109 @@
+slug: sort-colors
+title: Sort Colors
+difficulty: medium
+source: classic
+leetcode: {number: 75, url: "https://leetcode.com/problems/sort-colors/"}
+lists: [neetcode150]
+concepts: [two-pointers, arrays]
+description: |
+  `nums` contains only the values `0`, `1` and `2` (think red, white, blue).
+  Sort it so all 0s come first, then all 1s, then all 2s.
+
+  Do it **in place** without a library sort, and return nothing; the tests
+  read `nums` afterwards. Can you do it in a **single pass** with O(1) extra
+  space?
+examples:
+  - input: {nums: [2, 0, 1, 2, 0]}
+    output: [0, 0, 1, 2, 2]
+  - input: {nums: [1, 0]}
+    output: [0, 1]
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "nums[i] is 0, 1 or 2"
+signature:
+  function: sort_colors
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+  mutates: nums
+starter_code:
+  python: |
+    class Solution:
+        def sort_colors(self, nums: List[int]) -> None:
+            """Modify nums in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def sort_colors(self, nums: List[int]) -> None:
+            # Dutch national flag: [0, low) = 0s, [low, mid) = 1s, (high, end] = 2s
+            low, mid, high = 0, 0, len(nums) - 1
+            while mid <= high:
+                if nums[mid] == 0:
+                    nums[low], nums[mid] = nums[mid], nums[low]
+                    low += 1
+                    mid += 1
+                elif nums[mid] == 1:
+                    mid += 1
+                else:
+                    nums[mid], nums[high] = nums[high], nums[mid]
+                    high -= 1  # don't advance mid: the swapped-in value is unchecked
+brute_force:
+  python: |
+    class Solution:
+        def sort_colors(self, nums):
+            for i in range(len(nums)):
+                for j in range(len(nums) - 1 - i):
+                    if nums[j] > nums[j + 1]:
+                        nums[j], nums[j + 1] = nums[j + 1], nums[j]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      return {"nums": [rng.randint(0, 2) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Counting the 0s, 1s and 2s and rewriting the list takes two passes. For one
+    pass: could you grow a "0s" zone at the front and a "2s" zone at the back
+    at the same time?
+  2: |
+    Three pointers: `low` (next slot for a 0), `mid` (the value being looked
+    at), `high` (next slot for a 2). A 0 swaps to low, a 2 swaps to high, and a
+    1 stays where it is.
+  3: |
+    [2, 0, 1, 2, 0]: mid=0 is 2 → swap with high=4 → [0,0,1,2,2], high 3.
+    mid=0 is 0 → swap with low → low 1, mid 1. mid=1 is 0 → low 2, mid 2.
+    mid=2 is 1 → mid 3. mid=3 is 2 → swap with itself, high 2. Done.
+    After swapping with `high`, don't move `mid`: the value that came back
+    hasn't been examined yet.
+  4: |
+    ```
+    low = mid = 0; high = n - 1
+    while mid <= high:
+        if nums[mid] == 0: swap(low, mid); low++; mid++
+        elif nums[mid] == 1: mid++
+        else: swap(mid, high); high--
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 0, 1, 2, 0]}
+      expected: [0, 0, 1, 2, 2]
+    - input: {nums: [1, 0]}
+      expected: [0, 1]
+  hidden:
+    - input: {nums: [0]}
+      expected: [0]
+    - input: {nums: [2]}
+      expected: [2]
+    - input: {nums: [2, 2, 2]}
+      expected: [2, 2, 2]
+    - input: {nums: [0, 1, 2]}
+      expected: [0, 1, 2]
+    - input: {nums: [2, 1, 0]}
+      expected: [0, 1, 2]
+    - input: {nums: [1, 1, 0, 0]}
+      expected: [0, 0, 1, 1]
+    - input: {nums: [2, 0, 2, 1, 1, 0, 1, 2, 0]}
+      expected: [0, 0, 0, 1, 1, 1, 2, 2, 2]
+    - input: {nums: [1, 2, 1, 2, 1]}
+      expected: [1, 1, 1, 2, 2]

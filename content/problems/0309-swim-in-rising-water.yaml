@@ -1,0 +1,118 @@
+slug: swim-in-rising-water
+title: Swim in Rising Water
+difficulty: hard
+source: classic
+leetcode: {number: 778, url: "https://leetcode.com/problems/swim-in-rising-water/"}
+lists: [neetcode150]
+concepts: [graphs, heaps, binary-search]
+description: |
+  `grid` is an `n × n` map of elevations; the values are a permutation of
+  `0 … n² − 1`. At time `t` the water level is `t`, and you can swim between
+  two neighbouring cells (up, down, left, right) only if **both** elevations
+  are at most `t`. Swimming takes no time. Starting at the top-left cell,
+  return the earliest time you can reach the bottom-right cell.
+examples:
+  - input: {grid: [[0, 8, 2], [1, 6, 3], [4, 7, 5]]}
+    output: 6
+    explanation: "Any route must cross 6, 7 or 8; the route 0 → 1 → 6 → 3 → 5 needs only t = 6."
+  - input: {grid: [[3, 0], [1, 2]]}
+    output: 3
+    explanation: "You can't leave the start before t = 3."
+constraints:
+  - "1 <= n <= 50"
+signature:
+  function: swim_in_water
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def swim_in_water(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def swim_in_water(self, grid: List[List[int]]) -> int:
+            n = len(grid)
+            seen = {(0, 0)}
+            heap = [(grid[0][0], 0, 0)]
+            level = 0
+            while heap:                       # always expand the lowest reachable cell
+                h, r, c = heapq.heappop(heap)
+                level = max(level, h)         # the water must have risen at least this high
+                if (r, c) == (n - 1, n - 1):
+                    return level
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < n and 0 <= nc < n and (nr, nc) not in seen:
+                        seen.add((nr, nc))
+                        heapq.heappush(heap, (grid[nr][nc], nr, nc))
+            return level
+brute_force:
+  python: |
+    class Solution:
+        def swim_in_water(self, grid):
+            n = len(grid)
+            for t in range(n * n):            # try every water level in turn
+                if grid[0][0] > t:
+                    continue
+                seen, stack = {(0, 0)}, [(0, 0)]
+                while stack:
+                    r, c = stack.pop()
+                    for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                        if 0 <= nr < n and 0 <= nc < n and (nr, nc) not in seen and grid[nr][nc] <= t:
+                            seen.add((nr, nc)); stack.append((nr, nc))
+                if (n - 1, n - 1) in seen:
+                    return t
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 10), "max": 50}[size]
+      vals = list(range(n * n)); rng.shuffle(vals)
+      return {"grid": [vals[r * n:(r + 1) * n] for r in range(n)]}
+complexity: {time: "O(n² log n)", space: "O(n²)"}
+hints:
+  1: |
+    The time needed for a route is the **highest** elevation on it. So you
+    want the route whose maximum cell is as small as possible.
+  2: |
+    Grow the reachable region from the start, always stepping to the **lowest**
+    cell on its edge (a min-heap, like Dijkstra). Track the highest elevation
+    you've had to take; when you pop the target, that's the answer.
+    (Alternatives: binary search on t with a flood fill, or union-find adding
+    cells in height order.)
+  3: |
+    From 0: edge cells 8 and 1 → take 1. Then 4 → take 4 (level 4). Then 6 and 7
+    → take 6 (level 6). Then 3, 2 and 5 are all below 6: reach 5, the target,
+    with level 6.
+  4: |
+    ```
+    heap = [(grid[0][0], 0, 0)]; level = 0
+    while heap: h, r, c = pop; level = max(level, h)
+        if target: return level
+        push unseen neighbours with their elevation
+    ```
+tests:
+  visible:
+    - input: {grid: [[0, 8, 2], [1, 6, 3], [4, 7, 5]]}
+      expected: 6
+    - input: {grid: [[3, 0], [1, 2]]}
+      expected: 3
+  hidden:
+    - input: {grid: [[0]]}
+      expected: 0
+    - input: {grid: [[0, 2], [3, 1]]}
+      expected: 2
+    - input: {grid: [[0, 3], [2, 1]]}
+      expected: 2
+    - input: {grid: [[8, 1, 2], [7, 0, 3], [6, 5, 4]]}
+      expected: 8
+    - input: {grid: [[0, 1, 2], [7, 8, 3], [6, 5, 4]]}
+      expected: 4
+    - input: {grid: [[0, 15, 14, 13], [1, 10, 11, 12], [2, 9, 8, 7], [3, 4, 5, 6]]}
+      expected: 6
+    - input: {grid: [[2, 9, 4], [1, 0, 8], [6, 5, 3]]}
+      expected: 5
+    - input: {grid: [[5, 12, 3, 7], [0, 14, 9, 1], [11, 4, 13, 2], [6, 10, 15, 8]]}
+      expected: 12

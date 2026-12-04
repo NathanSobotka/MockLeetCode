@@ -1,0 +1,124 @@
+slug: maximal-rectangle
+title: Maximal Rectangle
+difficulty: hard
+source: classic
+leetcode: {number: 85, url: "https://leetcode.com/problems/maximal-rectangle/"}
+lists: []
+concepts: [stacks, dynamic-programming]
+description: |
+  `matrix` is a grid of `"0"` and `"1"` characters. Return the area of the
+  largest rectangle (with sides along the grid lines) that contains **only**
+  `"1"` cells.
+examples:
+  - input: {matrix: [["1", "1", "0"], ["1", "1", "1"], ["0", "1", "1"]]}
+    output: 4
+    explanation: "The top-left 2×2 block, or the bottom-right 2×2 block."
+  - input: {matrix: [["0"]]}
+    output: 0
+constraints:
+  - "1 <= rows, cols <= 200"
+  - "each cell is '0' or '1'"
+signature:
+  function: maximal_rectangle
+  params:
+    - {name: matrix, type: "list[list[str]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def maximal_rectangle(self, matrix: List[List[str]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def maximal_rectangle(self, matrix: List[List[str]]) -> int:
+            cols = len(matrix[0])
+            heights = [0] * cols  # run of 1s ending at the current row, per column
+            best = 0
+            for row in matrix:
+                for c in range(cols):
+                    heights[c] = heights[c] + 1 if row[c] == "1" else 0
+                # largest rectangle in this histogram (monotonic stack)
+                stack = []  # column indexes with increasing heights
+                for c in range(cols + 1):
+                    h = heights[c] if c < cols else 0  # sentinel flushes the stack
+                    while stack and heights[stack[-1]] >= h:
+                        top = heights[stack.pop()]
+                        left = stack[-1] + 1 if stack else 0
+                        best = max(best, top * (c - left))
+                    stack.append(c)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def maximal_rectangle(self, matrix):
+            rows, cols = len(matrix), len(matrix[0])
+            best = 0
+            for r1 in range(rows):
+                for c1 in range(cols):
+                    width_limit = cols
+                    for r2 in range(r1, rows):
+                        # widest run of 1s starting at c1 in row r2, capped by rows above
+                        w = 0
+                        while c1 + w < width_limit and matrix[r2][c1 + w] == "1":
+                            w += 1
+                        width_limit = c1 + w
+                        if w == 0:
+                            break
+                        best = max(best, w * (r2 - r1 + 1))
+            return best
+generator: |
+  def generate(rng, size):
+      top = {"small": 4, "large": 30, "max": 200}[size]
+      rows = rng.randint(1, top) if size != "max" else top
+      cols = rng.randint(1, top) if size != "max" else top
+      p = rng.uniform(0.3, 0.95) if size != "max" else 0.97
+      return {"matrix": [["1" if rng.random() < p else "0" for _ in range(cols)] for _ in range(rows)]}
+complexity: {time: "O(rows × cols)", space: "O(cols)"}
+hints:
+  1: |
+    Fix the bottom row of the rectangle. Above each column, how tall is the
+    unbroken column of 1s? What does the picture look like?
+  2: |
+    Row by row, keep `heights[c]` = the number of consecutive 1s ending at this
+    row in column c. Each row then is a **histogram**; the largest rectangle
+    in a histogram is found with a **monotonic stack** in O(cols).
+  3: |
+    Grid rows "110", "111", "011": heights become [1,1,0], then [2,2,1], then
+    [0,3,2]. Histogram [2,2,1] gives 2×2 = 4; [0,3,2] gives 2×2 = 4. Best 4.
+  4: |
+    ```
+    heights = zeros(cols); best = 0
+    for each row:
+        update heights (+1 for "1", reset to 0 for "0")
+        stack = []
+        for c in 0..cols (with height 0 at c = cols):
+            while stack and heights[stack.top] >= h:
+                height = heights[pop]; left = stack.top + 1 or 0
+                best = max(best, height * (c - left))
+            push c
+    return best
+    ```
+tests:
+  visible:
+    - input: {matrix: [["1", "1", "0"], ["1", "1", "1"], ["0", "1", "1"]]}
+      expected: 4
+    - input: {matrix: [["0"]]}
+      expected: 0
+  hidden:
+    - input: {matrix: [["1"]]}
+      expected: 1
+    - input: {matrix: [["1", "1", "1", "1"]]}
+      expected: 4
+    - input: {matrix: [["1"], ["1"], ["0"], ["1"]]}
+      expected: 2
+    - input: {matrix: [["1", "1"], ["1", "1"]]}
+      expected: 4
+    - input: {matrix: [["0", "0"], ["0", "0"]]}
+      expected: 0
+    - input: {matrix: [["1", "0", "1"], ["1", "1", "1"], ["1", "1", "1"]]}
+      expected: 6
+    - input: {matrix: [["0", "1", "1", "0"], ["1", "1", "1", "1"], ["1", "1", "1", "0"], ["0", "1", "0", "0"]]}
+      expected: 6
+    - input: {matrix: [["1", "1", "1"], ["1", "0", "1"], ["1", "1", "1"]]}
+      expected: 3

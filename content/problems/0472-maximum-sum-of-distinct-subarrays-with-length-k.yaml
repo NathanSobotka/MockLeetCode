@@ -1,0 +1,105 @@
+slug: maximum-sum-of-distinct-subarrays-with-length-k
+title: Maximum Sum of Distinct Subarrays With Length K
+difficulty: medium
+source: classic
+leetcode: {number: 2461, url: "https://leetcode.com/problems/maximum-sum-of-distinct-subarrays-with-length-k/"}
+lists: []
+concepts: [sliding-window, hash-maps]
+description: |
+  Among the contiguous subarrays of `nums` of length exactly `k` whose
+  elements are **all different**, return the largest sum, or `0` if there is
+  no such subarray.
+examples:
+  - input: {nums: [6, 1, 6, 2, 5, 3], k: 3}
+    output: 13
+    explanation: "[6, 2, 5]. [6, 1, 6] repeats a 6."
+  - input: {nums: [2, 2, 2, 2], k: 3}
+    output: 0
+constraints:
+  - "1 <= k <= len(nums) <= 10^5; 1 <= nums[i] <= 10^5"
+signature:
+  function: maximum_subarray_sum
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def maximum_subarray_sum(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+
+    class Solution:
+        def maximum_subarray_sum(self, nums: List[int], k: int) -> int:
+            count = defaultdict(int)          # value -> occurrences in the current window
+            window = best = 0
+            for i, x in enumerate(nums):
+                count[x] += 1
+                window += x
+                if i >= k:                    # drop the element leaving the window
+                    old = nums[i - k]
+                    count[old] -= 1
+                    if count[old] == 0:
+                        del count[old]
+                    window -= old
+                if i >= k - 1 and len(count) == k:   # k distinct keys = no repeats
+                    best = max(best, window)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def maximum_subarray_sum(self, nums, k):
+            best = 0
+            for i in range(len(nums) - k + 1):
+                w = nums[i:i + k]
+                if len(set(w)) == k:
+                    best = max(best, sum(w))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = rng.choice([4, 20, 100000])
+      return {"nums": [rng.randint(1, top) for _ in range(n)], "k": rng.randint(1, min(n, 6)) if size != "max" else 1000}
+complexity: {time: "O(n)", space: "O(k)"}
+hints:
+  1: |
+    Slide a window of length k. Besides its sum, what do you need to know to tell
+    whether all its elements are different?
+  2: |
+    A count per value inside the window. The window is valid when the number of
+    distinct keys equals k. Update the counts and the sum as one element enters
+    and one leaves.
+  3: |
+    [6, 1, 6, 2, 5, 3], k = 3: windows [6, 1, 6] ✗, [1, 6, 2] = 9, [6, 2, 5] = 13,
+    [2, 5, 3] = 10 → 13.
+  4: |
+    ```
+    for i, x: add x; if i >= k: remove nums[i-k]
+        if i >= k-1 and len(count) == k: best = max(best, window_sum)
+    ```
+tests:
+  visible:
+    - input: {nums: [6, 1, 6, 2, 5, 3], k: 3}
+      expected: 13
+    - input: {nums: [2, 2, 2, 2], k: 3}
+      expected: 0
+  hidden:
+    - input: {nums: [5], k: 1}
+      expected: 5
+    - input: {nums: [1, 2], k: 2}
+      expected: 3
+    - input: {nums: [2, 2], k: 1}
+      expected: 2
+    - input: {nums: [1, 2, 1, 2, 1], k: 2}
+      expected: 3
+    - input: {nums: [1, 2, 1, 2, 1], k: 3}
+      expected: 0
+    - input: {nums: [9, 9, 1, 2, 3, 9], k: 4}
+      expected: 15
+    - input: {nums: [7, 3, 7, 3, 1, 8, 2], k: 3}
+      expected: 12
+    - input: {nums: [100000, 99999, 100000, 1], k: 2}
+      expected: 199999

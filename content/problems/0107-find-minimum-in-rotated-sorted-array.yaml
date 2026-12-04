@@ -1,0 +1,105 @@
+slug: find-minimum-in-rotated-sorted-array
+title: Find Minimum in Rotated Sorted Array
+difficulty: medium
+source: classic
+leetcode: {number: 153, url: "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/"}
+lists: [blind75, neetcode150]
+concepts: [binary-search, arrays]
+description: |
+  A list of **distinct** integers, sorted in increasing order, has been
+  rotated some number of times: the last element was moved to the front, then
+  again, and so on (possibly 0 times). For example, `[2, 5, 8, 9]` rotated twice
+  is `[8, 9, 2, 5]`.
+
+  Given the rotated list `nums`, return its **smallest** element in
+  O(log n) time.
+examples:
+  - input: {nums: [8, 9, 2, 5]}
+    output: 2
+  - input: {nums: [1, 3, 6]}
+    output: 1
+    explanation: Not rotated at all.
+constraints:
+  - "1 <= len(nums) <= 5000"
+  - "-5000 <= nums[i] <= 5000, all distinct"
+signature:
+  function: find_min
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_min(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_min(self, nums: List[int]) -> int:
+            lo, hi = 0, len(nums) - 1
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if nums[mid] > nums[hi]:
+                    lo = mid + 1   # the drop (and the minimum) is right of mid
+                else:
+                    hi = mid       # mid..hi is sorted, so the minimum is at mid or left of it
+            return nums[lo]
+brute_force:
+  python: |
+    class Solution:
+        def find_min(self, nums):
+            best = nums[0]
+            for x in nums:
+                if x < best:
+                    best = x
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 5000}[size]
+      nums = sorted(rng.sample(range(-5000, 5001), n))
+      r = rng.randrange(n)
+      return {"nums": nums[r:] + nums[:r]}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    A rotated sorted list is two sorted runs, and the minimum is where the
+    second run starts. Compare the middle element with the **last** one. What
+    can you conclude?
+  2: |
+    If `nums[mid] > nums[hi]`, the drop is somewhere right of mid, so search
+    `mid+1..hi`. Otherwise `mid..hi` is sorted and the minimum is at mid or to
+    its left, so search `lo..mid`. Stop when `lo == hi`.
+  3: |
+    [8, 9, 2, 5]: lo 0, hi 3, mid 1: 9 > 5 → lo 2. mid 2: 2 ≤ 5 → hi 2. Done → 2.
+    Note `hi = mid`, not `mid − 1`: mid itself may be the minimum.
+  4: |
+    ```
+    lo, hi = 0, n-1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if nums[mid] > nums[hi]: lo = mid + 1 else: hi = mid
+    return nums[lo]
+    ```
+tests:
+  visible:
+    - input: {nums: [8, 9, 2, 5]}
+      expected: 2
+    - input: {nums: [1, 3, 6]}
+      expected: 1
+  hidden:
+    - input: {nums: [7]}
+      expected: 7
+    - input: {nums: [2, 1]}
+      expected: 1
+    - input: {nums: [1, 2]}
+      expected: 1
+    - input: {nums: [6, 7, 8, 9, 1]}
+      expected: 1
+    - input: {nums: [9, 1, 2, 3, 4]}
+      expected: 1
+    - input: {nums: [-5, -2, 0, 3]}
+      expected: -5
+    - input: {nums: [3, 5000, -5000, -1]}
+      expected: -5000
+    - input: {nums: [12, 14, 18, 20, 3, 5, 9]}
+      expected: 3

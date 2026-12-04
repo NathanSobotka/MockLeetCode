@@ -1,0 +1,116 @@
+slug: satisfiability-of-equality-equations
+title: Satisfiability of Equality Equations
+difficulty: medium
+source: classic
+leetcode: {number: 990, url: "https://leetcode.com/problems/satisfiability-of-equality-equations/"}
+lists: []
+concepts: [graphs, strings]
+description: |
+  Each string in `equations` has length 4 and looks like `"a==b"` or `"a!=b"`,
+  where the two letters are variable names (lowercase letters). Return `true`
+  if you can give each variable an integer value so that all equations hold.
+examples:
+  - input: {equations: ["p==q", "q==r", "r!=p"]}
+    output: false
+    explanation: "p = q = r, so r != p can't hold."
+  - input: {equations: ["m==n", "n!=o", "o==o"]}
+    output: true
+constraints:
+  - "1 <= len(equations) <= 500"
+signature:
+  function: equations_possible
+  params:
+    - {name: equations, type: "list[str]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def equations_possible(self, equations: List[str]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def equations_possible(self, equations: List[str]) -> bool:
+            parent = list(range(26))
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+            idx = lambda ch: ord(ch) - ord("a")
+            for e in equations:                    # first, merge everything that must be equal
+                if e[1] == "=":
+                    parent[find(idx(e[0]))] = find(idx(e[3]))
+            for e in equations:                    # then check every inequality
+                if e[1] == "!" and find(idx(e[0])) == find(idx(e[3])):
+                    return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def equations_possible(self, equations):
+            letters = sorted({e[0] for e in equations} | {e[3] for e in equations})
+            same = {(a, a) for a in letters}
+            for e in equations:
+                if e[1] == "=":
+                    same.add((e[0], e[3])); same.add((e[3], e[0]))
+            changed = True
+            while changed:                         # transitive closure of "=="
+                changed = False
+                for (a, b) in list(same):
+                    for (c, d) in list(same):
+                        if b == c and (a, d) not in same:
+                            same.add((a, d)); changed = True
+            return all((e[0], e[3]) not in same for e in equations if e[1] == "!")
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 4), "large": rng.randint(2, 10), "max": 26}[size]
+      m = {"small": rng.randint(1, 6), "large": rng.randint(1, 40), "max": 500}[size]
+      letters = "abcdefghijklmnopqrstuvwxyz"[:k]
+      eqs = []
+      for _ in range(m):
+          a, b = rng.choice(letters), rng.choice(letters)
+          op = "==" if rng.random() < (0.85 if size == "max" else 0.6) else "!="
+          eqs.append(a + op + b)
+      return {"equations": eqs}
+complexity: {time: "O(n · α(26))", space: "O(1)"}
+hints:
+  1: |
+    "==" is contagious: a == b and b == c force a == c. What structure keeps
+    track of groups that must be equal?
+  2: |
+    **Union-find** over the 26 letters. First union every "==" pair, then
+    check each "!=" pair: if both sides share a root, it's impossible. Doing
+    the two passes in that order matters.
+  3: |
+    p==q and q==r put p, q, r in one group. "r!=p" asks two members of the same
+    group to differ → false. Note "x!=x" is always false.
+  4: |
+    ```
+    for "a==b": union(a, b)
+    for "a!=b": if find(a) == find(b): return False
+    return True
+    ```
+tests:
+  visible:
+    - input: {equations: ["p==q", "q==r", "r!=p"]}
+      expected: false
+    - input: {equations: ["m==n", "n!=o", "o==o"]}
+      expected: true
+  hidden:
+    - input: {equations: ["a==a"]}
+      expected: true
+    - input: {equations: ["a!=a"]}
+      expected: false
+    - input: {equations: ["x!=y"]}
+      expected: true
+    - input: {equations: ["y==z", "x!=y", "x==z"]}
+      expected: false
+    - input: {equations: ["a==b", "c==d", "a!=c"]}
+      expected: true
+    - input: {equations: ["a==b", "c==d", "b==c", "a!=d"]}
+      expected: false
+    - input: {equations: ["e!=f", "f!=g", "e==g"]}
+      expected: true
+    - input: {equations: ["k==l", "l==m", "m==n", "n==o", "o!=p", "p==k"]}
+      expected: false

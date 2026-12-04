@@ -1,0 +1,93 @@
+slug: climbing-stairs
+title: Climbing Stairs
+difficulty: easy
+source: classic
+leetcode: {number: 70, url: "https://leetcode.com/problems/climbing-stairs/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming]
+description: |
+  A staircase has `n` steps. Each move climbs either 1 or 2 steps. In how
+  many different ways can you reach the top? (The order of moves matters.)
+examples:
+  - input: {n: 4}
+    output: 5
+    explanation: "1+1+1+1, 1+1+2, 1+2+1, 2+1+1, 2+2."
+  - input: {n: 1}
+    output: 1
+constraints:
+  - "1 <= n <= 45"
+signature:
+  function: climb_stairs
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def climb_stairs(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def climb_stairs(self, n: int) -> int:
+            # ways(i) = ways(i - 1) + ways(i - 2): the last move was 1 step or 2 steps
+            two_back, one_back = 1, 1          # ways(0), ways(1)
+            for _ in range(n - 1):
+                two_back, one_back = one_back, one_back + two_back
+            return one_back
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def climb_stairs(self, n):
+            @lru_cache(maxsize=None)
+            def ways(left):
+                if left < 0:
+                    return 0
+                if left == 0:
+                    return 1
+                return ways(left - 1) + ways(left - 2)
+            return ways(n)
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(1, 10), "large": rng.randint(1, 30), "max": 45}[size]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Think about the **last** move onto step n. Where could you have been just
+    before it?
+  2: |
+    On step n − 1 or step n − 2. So `ways(n) = ways(n − 1) + ways(n − 2)`, with
+    `ways(0) = ways(1) = 1`. Only the previous two values are needed.
+  3: |
+    ways: 1, 1, 2, 3, 5 for n = 0 … 4.
+  4: |
+    ```
+    a, b = 1, 1
+    repeat n - 1 times: a, b = b, a + b
+    return b
+    ```
+tests:
+  visible:
+    - input: {n: 4}
+      expected: 5
+    - input: {n: 1}
+      expected: 1
+  hidden:
+    - input: {n: 2}
+      expected: 2
+    - input: {n: 3}
+      expected: 3
+    - input: {n: 5}
+      expected: 8
+    - input: {n: 10}
+      expected: 89
+    - input: {n: 20}
+      expected: 10946
+    - input: {n: 33}
+      expected: 5702887
+    - input: {n: 44}
+      expected: 1134903170
+    - input: {n: 45}
+      expected: 1836311903

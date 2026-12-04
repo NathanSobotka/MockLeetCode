@@ -1,0 +1,149 @@
+slug: shortest-bridge
+title: Shortest Bridge
+difficulty: medium
+source: classic
+leetcode: {number: 934, url: "https://leetcode.com/problems/shortest-bridge/"}
+lists: []
+concepts: [graphs, queues]
+description: |
+  The `n × n` grid holds **exactly two** islands of `1` cells (connected up,
+  down, left, right); the rest is water `0`. You may turn water cells into
+  land. Return the fewest cells you must turn into land to join the two
+  islands into one.
+examples:
+  - input: {grid: [[1, 0, 0], [0, 0, 0], [0, 0, 1]]}
+    output: 3
+    explanation: "For example (0,1), (0,2) and (1,2)."
+  - input: {grid: [[1, 1, 0, 1], [1, 0, 0, 1], [0, 0, 0, 0], [0, 0, 0, 0]]}
+    output: 1
+constraints:
+  - "2 <= n <= 100; exactly two islands"
+signature:
+  function: shortest_bridge
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def shortest_bridge(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def shortest_bridge(self, grid: List[List[int]]) -> int:
+            n = len(grid)
+            dirs = ((1, 0), (-1, 0), (0, 1), (0, -1))
+            # 1. find one island with DFS
+            start = next((r, c) for r in range(n) for c in range(n) if grid[r][c])
+            first = {start}
+            stack = [start]
+            while stack:
+                r, c = stack.pop()
+                for dr, dc in dirs:
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < n and 0 <= nc < n and grid[nr][nc] and (nr, nc) not in first:
+                        first.add((nr, nc)); stack.append((nr, nc))
+            # 2. BFS outward from that whole island; the level at which we hit land is the answer
+            seen = set(first)
+            queue = deque((cell, 0) for cell in first)
+            while queue:
+                (r, c), flips = queue.popleft()
+                for dr, dc in dirs:
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < n and 0 <= nc < n and (nr, nc) not in seen:
+                        if grid[nr][nc]:
+                            return flips             # reached the other island
+                        seen.add((nr, nc))
+                        queue.append(((nr, nc), flips + 1))
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def shortest_bridge(self, grid):
+            n = len(grid)
+            land = [(r, c) for r in range(n) for c in range(n) if grid[r][c]]
+            first = {land[0]}
+            stack = [land[0]]
+            while stack:
+                r, c = stack.pop()
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < n and 0 <= nc < n and grid[nr][nc] and (nr, nc) not in first:
+                        first.add((nr, nc)); stack.append((nr, nc))
+            second = [cell for cell in land if cell not in first]
+            # the closest pair of cells is joined by a straight-ish path of water cells
+            return min(abs(a - c) + abs(b - d) for a, b in first for c, d in second) - 1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 4), "large": rng.randint(2, 12), "max": 100}[size]
+      grid = [[0] * n for _ in range(n)]
+      def near(r, c, label):
+          return any(0 <= r + dr < n and 0 <= c + dc < n and grid[r + dr][c + dc] == label
+                     for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+      def grow(label, steps):
+          cells = [(r, c) for r in range(n) for c in range(n) if grid[r][c] == 0 and not near(r, c, 3 - label)]
+          if not cells:
+              return False
+          r, c = rng.choice(cells)
+          grid[r][c] = label
+          mine = [(r, c)]
+          for _ in range(steps):
+              y, x = rng.choice(mine)
+              dy, dx = rng.choice(((1, 0), (-1, 0), (0, 1), (0, -1)))
+              ny, nx = y + dy, x + dx
+              if 0 <= ny < n and 0 <= nx < n and grid[ny][nx] == 0 and not near(ny, nx, 3 - label):
+                  grid[ny][nx] = label
+                  mine.append((ny, nx))
+          return True
+      steps = {"small": 2, "large": 15, "max": 600}[size]
+      grow(1, steps)
+      if not grow(2, steps):                # no room for a second island: fall back to two corners
+          grid = [[0] * n for _ in range(n)]
+          grid[0][0] = 1; grid[n - 1][n - 1] = 2
+      return {"grid": [[1 if v else 0 for v in row] for row in grid]}
+complexity: {time: "O(n²)", space: "O(n²)"}
+hints:
+  1: |
+    You need the shortest distance between two **sets** of cells. A BFS can
+    start from many cells at once…
+  2: |
+    First find all cells of one island (DFS from any land cell). Then run a
+    **multi-source BFS** outward from all of them through water. The BFS level
+    at which you first step onto land of the other island is the number of
+    water cells crossed.
+  3: |
+    [[1,0,0],[0,0,0],[0,0,1]]: first island {(0,0)}. Level 1: (0,1), (1,0). Level 2:
+    (0,2), (1,1), (2,0). Level 3: (1,2), (2,1). From those, the next step lands on
+    (2,2) → 3 water cells.
+  4: |
+    ```
+    first = DFS island from any land cell
+    BFS from all of first with flips = 0:
+        neighbour is land not in first → return flips
+        neighbour is water → enqueue with flips + 1
+    ```
+tests:
+  visible:
+    - input: {grid: [[1, 0, 0], [0, 0, 0], [0, 0, 1]]}
+      expected: 3
+    - input: {grid: [[1, 1, 0, 1], [1, 0, 0, 1], [0, 0, 0, 0], [0, 0, 0, 0]]}
+      expected: 1
+  hidden:
+    - input: {grid: [[1, 0, 0], [0, 0, 1], [0, 0, 1]]}
+      expected: 2
+    - input: {grid: [[1, 0, 1], [0, 0, 0], [0, 0, 0]]}
+      expected: 1
+    - input: {grid: [[1, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]}
+      expected: 5
+    - input: {grid: [[1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0], [1, 1, 1, 1]]}
+      expected: 2
+    - input: {grid: [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 0, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 1]]}
+      expected: 1
+    - input: {grid: [[1, 1, 1, 1, 0], [1, 0, 0, 1, 0], [1, 0, 0, 1, 0], [1, 1, 1, 1, 0], [0, 0, 0, 0, 1]]}
+      expected: 1
+    - input: {grid: [[0, 1, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 0, 0, 1], [0, 0, 0, 1, 1], [0, 0, 0, 0, 0]]}
+      expected: 3
+    - input: {grid: [[1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1]]}
+      expected: 9

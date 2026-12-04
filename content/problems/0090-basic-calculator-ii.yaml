@@ -1,0 +1,147 @@
+slug: basic-calculator-ii
+title: Basic Calculator II
+difficulty: medium
+source: classic
+leetcode: {number: 227, url: "https://leetcode.com/problems/basic-calculator-ii/"}
+lists: []
+concepts: [stacks, strings]
+description: |
+  Evaluate an arithmetic expression `s` made of non-negative integers, the
+  operators `+`, `-`, `*`, `/` and spaces. There are no brackets.
+
+  Use the usual precedence (`*` and `/` before `+` and `-`, left to right
+  otherwise). Integer division **truncates toward zero**. The expression is
+  valid, has no division by zero, and every intermediate value fits in a
+  32-bit signed integer. Don't use `eval`.
+examples:
+  - input: {s: "2+3*4"}
+    output: 14
+  - input: {s: " 20 / 3 - 1 "}
+    output: 5
+    explanation: "20 / 3 truncates to 6, then 6 - 1 = 5."
+constraints:
+  - "1 <= len(s) <= 3 * 10^5"
+  - "numbers are in [0, 2^31 - 1]"
+signature:
+  function: calculate
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def calculate(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def calculate(self, s: str) -> int:
+            stack = []   # terms to add up at the end
+            num = 0
+            op = "+"     # the operator before the number being read
+            for i, ch in enumerate(s):
+                if ch.isdigit():
+                    num = num * 10 + int(ch)
+                if ch in "+-*/" or i == len(s) - 1:
+                    if op == "+":
+                        stack.append(num)
+                    elif op == "-":
+                        stack.append(-num)
+                    elif op == "*":
+                        stack.append(stack.pop() * num)
+                    else:
+                        stack.append(int(stack.pop() / num))  # truncate toward zero
+                    op, num = ch, 0
+            return sum(stack)
+brute_force:
+  python: |
+    class Solution:
+        def calculate(self, s):
+            # tokenize, then collapse * and / left to right, then + and -
+            tokens, num = [], ""
+            for ch in s:
+                if ch.isdigit():
+                    num += ch
+                elif ch in "+-*/":
+                    tokens += [int(num), ch]
+                    num = ""
+            tokens.append(int(num))
+            while "*" in tokens or "/" in tokens:
+                for i, tok in enumerate(tokens):
+                    if tok in ("*", "/"):
+                        a, b = tokens[i - 1], tokens[i + 1]
+                        if tok == "*":
+                            v = a * b
+                        else:
+                            q = abs(a) // abs(b)
+                            v = q if (a >= 0) == (b >= 0) else -q
+                        tokens[i - 1:i + 2] = [v]
+                        break
+            total = tokens[0]
+            for i in range(1, len(tokens), 2):
+                total = total + tokens[i + 1] if tokens[i] == "+" else total - tokens[i + 1]
+            return total
+generator: |
+  def generate(rng, size):
+      terms = {"small": rng.randint(1, 4), "large": rng.randint(1, 300), "max": 30000}[size]
+      top = 9 if size == "small" else 999
+      parts = [str(rng.randint(0, top))]
+      for _ in range(terms - 1):
+          op = rng.choice("+-*/")
+          num = rng.randint(1, top) if op == "/" else rng.randint(0, top)
+          if op == "*" and size != "small":
+              num = rng.randint(0, 3)  # keep products small
+          sp = rng.choice(["", " "])
+          parts += [sp + op + sp, str(num)]
+      if size == "max":
+          parts = ["1"] + ["+1"] * (terms - 1) + ["*2"] * 2000
+      return {"s": "".join(parts)}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    `*` and `/` bind tighter than `+` and `-`. If you split the expression into
+    terms separated by `+` and `−`, what's left to do inside each term?
+  2: |
+    Use a **stack of terms**. Read numbers left to right, remembering the
+    operator *before* each one: `+n` pushes n, `−n` pushes −n, and `*n` or
+    `/n` replaces the top with `top * n` or `top / n`. Sum the stack at the end.
+  3: |
+    "2+3*4": +2 → [2]. +3 → [2, 3]. *4 → [2, 12]. Sum 14.
+    " 20 / 3 - 1 ": +20 → [20]. /3 → [6]. −1 → [6, −1]. Sum 5.
+    Don't forget to process the last number when you reach the end of the
+    string, and skip spaces.
+  4: |
+    ```
+    stack = []; num = 0; op = '+'
+    for i, ch in s:
+        if digit: num = num*10 + digit
+        if ch is an operator or i is the last index:
+            apply op to num (push / push −num / top *= num / top = trunc(top / num))
+            op = ch; num = 0
+    return sum(stack)
+    ```
+tests:
+  visible:
+    - input: {s: "2+3*4"}
+      expected: 14
+    - input: {s: " 20 / 3 - 1 "}
+      expected: 5
+  hidden:
+    - input: {s: "7"}
+      expected: 7
+    - input: {s: " 42 "}
+      expected: 42
+    - input: {s: "1-1"}
+      expected: 0
+    - input: {s: "2-5*2"}
+      expected: -8
+    - input: {s: "1-7/2"}
+      expected: -2
+    - input: {s: "8/2/2*3"}
+      expected: 6
+    - input: {s: "100 - 3*4 + 9/ 3"}
+      expected: 91
+    - input: {s: "2147483647+0*5"}
+      expected: 2147483647
+    - input: {s: "0*0+0/1"}
+      expected: 0

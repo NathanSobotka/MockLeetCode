@@ -1,0 +1,113 @@
+slug: advantage-shuffle
+title: Advantage Shuffle
+difficulty: medium
+source: classic
+leetcode: {number: 870, url: "https://leetcode.com/problems/advantage-shuffle/"}
+lists: []
+concepts: [greedy, two-pointers]
+description: |
+  `nums1` and `nums2` have the same length. The **advantage** is the number
+  of indexes `i` with `nums1[i] > nums2[i]`. Return any rearrangement of
+  `nums1` that maximises the advantage.
+examples:
+  - input: {nums1: [3, 6, 9, 12], nums2: [7, 2, 10, 4]}
+    output: [9, 3, 12, 6]
+    explanation: "Every position wins: 9 > 7, 3 > 2, 12 > 10, 6 > 4."
+  - input: {nums1: [1, 1], nums2: [5, 5]}
+    output: [1, 1]
+constraints:
+  - "1 <= n <= 10^5"
+  - "0 <= values <= 10^9"
+signature:
+  function: advantage_count
+  params:
+    - {name: nums1, type: "list[int]"}
+    - {name: nums2, type: "list[int]"}
+  returns: "list[int]"
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        if not isinstance(actual, list) or sorted(actual) != sorted(input["nums1"]):
+            return False
+        def adv(arr):
+            return sum(1 for a, b in zip(arr, input["nums2"]) if a > b)
+        return adv(actual) == adv(expected)
+starter_code:
+  python: |
+    class Solution:
+        def advantage_count(self, nums1: List[int], nums2: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def advantage_count(self, nums1: List[int], nums2: List[int]) -> List[int]:
+            mine = sorted(nums1)
+            lo, hi = 0, len(mine) - 1
+            out = [0] * len(nums1)
+            # face the opponents from strongest to weakest
+            for i in sorted(range(len(nums2)), key=lambda i: -nums2[i]):
+                if mine[hi] > nums2[i]:
+                    out[i] = mine[hi]; hi -= 1      # our best can win: use it
+                else:
+                    out[i] = mine[lo]; lo += 1      # nobody can win here: sacrifice our weakest
+            return out
+brute_force:
+  python: |
+    from itertools import permutations
+
+    class Solution:
+        def advantage_count(self, nums1, nums2):
+            best, best_perm = -1, None
+            for perm in permutations(nums1):
+                a = sum(1 for x, y in zip(perm, nums2) if x > y)
+                if a > best:
+                    best, best_perm = a, list(perm)
+            return best_perm
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 7), "max": 100000}[size]
+      top = 8 if size == "small" else 10**9
+      return {"nums1": [rng.randint(0, top) for _ in range(n)], "nums2": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    Think of it as a card game. Against the opponent's strongest card, if your
+    strongest can't win, which of your cards should you throw away there?
+  2: |
+    Sort your numbers. Go through opponents from strongest to weakest: if your
+    strongest remaining beats it, use it; otherwise sacrifice your weakest
+    remaining number (it was useless against anyone stronger anyway).
+  3: |
+    Mine sorted [3, 6, 9, 12]. Opponents by strength: 10 → 12 wins. 7 → 9 wins.
+    4 → 6 wins. 2 → 3 wins. Result in nums2's order: [9, 3, 12, 6].
+  4: |
+    ```
+    mine = sorted(nums1); lo, hi = 0, n-1
+    for i in indexes of nums2 by value desc:
+        if mine[hi] > nums2[i]: out[i] = mine[hi]; hi--
+        else: out[i] = mine[lo]; lo++
+    ```
+tests:
+  visible:
+    - input: {nums1: [3, 6, 9, 12], nums2: [7, 2, 10, 4]}
+      expected: [9, 3, 12, 6]
+    - input: {nums1: [1, 1], nums2: [5, 5]}
+      expected: [1, 1]
+  hidden:
+    - input: {nums1: [5], nums2: [4]}
+      expected: [5]
+    - input: {nums1: [4], nums2: [4]}
+      expected: [4]
+    - input: {nums1: [2, 2, 2], nums2: [1, 2, 3]}
+      expected: [2, 2, 2]
+    - input: {nums1: [10, 1, 5], nums2: [9, 0, 4]}
+      expected: [10, 1, 5]
+    - input: {nums1: [0, 0, 1000000000], nums2: [999999999, 5, 5]}
+      expected: [0, 0, 1000000000]
+    - input: {nums1: [6, 2, 8, 3], nums2: [5, 5, 5, 5]}
+      expected: [6, 2, 8, 3]
+    - input: {nums1: [7, 3, 5, 1, 9], nums2: [2, 8, 4, 6, 10]}
+      expected: [3, 9, 5, 7, 1]
+    - input: {nums1: [4, 4, 1, 9], nums2: [3, 8, 3, 0]}
+      expected: [4, 9, 4, 1]

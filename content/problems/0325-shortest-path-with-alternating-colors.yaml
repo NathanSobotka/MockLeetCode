@@ -1,0 +1,129 @@
+slug: shortest-path-with-alternating-colors
+title: Shortest Path with Alternating Colors
+difficulty: medium
+source: classic
+leetcode: {number: 1129, url: "https://leetcode.com/problems/shortest-path-with-alternating-colors/"}
+lists: []
+concepts: [graphs, queues]
+description: |
+  A directed graph has nodes `0 … n−1`. Its edges are coloured: `red_edges`
+  and `blue_edges` list `[from, to]` pairs (self-loops and parallel edges are
+  possible). For every node `x`, return the length of the shortest path from
+  node `0` to `x` whose edge colours **alternate**, or `-1` if there is no
+  such path. (Node 0 itself has length 0.)
+examples:
+  - input: {n: 4, red_edges: [[0, 1], [2, 3]], blue_edges: [[1, 2], [0, 3]]}
+    output: [0, 1, 2, 1]
+    explanation: "0 →red 1 →blue 2 reaches 2; node 3 is one blue edge away."
+  - input: {n: 3, red_edges: [[0, 2]], blue_edges: [[2, 1]]}
+    output: [0, 2, 1]
+constraints:
+  - "1 <= n <= 100; 0 <= len(red_edges), len(blue_edges) <= 400"
+signature:
+  function: shortest_alternating_paths
+  params:
+    - {name: n, type: int}
+    - {name: red_edges, type: "list[list[int]]"}
+    - {name: blue_edges, type: "list[list[int]]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def shortest_alternating_paths(self, n: int, red_edges: List[List[int]], blue_edges: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def shortest_alternating_paths(self, n: int, red_edges: List[List[int]], blue_edges: List[List[int]]) -> List[int]:
+            out = [[[] for _ in range(n)], [[] for _ in range(n)]]   # out[colour][node]
+            for a, b in red_edges:
+                out[0][a].append(b)
+            for a, b in blue_edges:
+                out[1][a].append(b)
+            answer = [-1] * n
+            # state = (node, colour of the edge we arrived by); start with "either colour next"
+            seen = {(0, 0), (0, 1)}
+            queue = deque([(0, 0, 0), (0, 1, 0)])
+            while queue:
+                node, last, dist = queue.popleft()
+                if answer[node] == -1:
+                    answer[node] = dist          # BFS: first arrival is shortest
+                nxt_colour = 1 - last
+                for w in out[nxt_colour][node]:
+                    if (w, nxt_colour) not in seen:
+                        seen.add((w, nxt_colour))
+                        queue.append((w, nxt_colour, dist + 1))
+            return answer
+brute_force:
+  python: |
+    class Solution:
+        def shortest_alternating_paths(self, n, red_edges, blue_edges):
+            INF = float("inf")
+            # best[c][v]: shortest alternating path to v whose last edge has colour c
+            best = [[INF] * n, [INF] * n]
+            edges = [(a, b, 0) for a, b in red_edges] + [(a, b, 1) for a, b in blue_edges]
+            for a, b, c in edges:
+                if a == 0:
+                    best[c][b] = min(best[c][b], 1)
+            for _ in range(2 * n + 2):           # Bellman-Ford over (node, colour) states
+                for a, b, c in edges:
+                    if best[1 - c][a] + 1 < best[c][b]:
+                        best[c][b] = best[1 - c][a] + 1
+            res = []
+            for v in range(n):
+                d = 0 if v == 0 else min(best[0][v], best[1][v])
+                res.append(-1 if d == INF else d)
+            return res
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 30), "max": 100}[size]
+      r = {"small": rng.randint(0, 6), "large": rng.randint(0, 60), "max": 400}[size]
+      b = {"small": rng.randint(0, 6), "large": rng.randint(0, 60), "max": 400}[size]
+      red = [[rng.randrange(n), rng.randrange(n)] for _ in range(r)]
+      blue = [[rng.randrange(n), rng.randrange(n)] for _ in range(b)]
+      return {"n": n, "red_edges": red, "blue_edges": blue}
+complexity: {time: "O(n + edges)", space: "O(n + edges)"}
+hints:
+  1: |
+    Reaching node 3 by a red edge is a different situation from reaching it
+    by a blue edge: your next move is different. How should that change what
+    a BFS "state" is?
+  2: |
+    BFS over states `(node, colour of the last edge)`. From a state that came
+    in on red, follow only blue edges, and vice versa. Start from node 0 in
+    both colours. Each node's answer is the first time either of its states
+    is reached.
+  3: |
+    Example 2: from 0 only red 0 → 2 exists (dist 1). From (2, red) take blue
+    2 → 1 (dist 2). Answer [0, 2, 1].
+  4: |
+    ```
+    queue = [(0, red, 0), (0, blue, 0)]
+    pop (v, c, d): record d for v if first; for w in edges of colour (not c) from v:
+        push (w, not c, d + 1) if unseen
+    ```
+tests:
+  visible:
+    - input: {n: 4, red_edges: [[0, 1], [2, 3]], blue_edges: [[1, 2], [0, 3]]}
+      expected: [0, 1, 2, 1]
+    - input: {n: 3, red_edges: [[0, 2]], blue_edges: [[2, 1]]}
+      expected: [0, 2, 1]
+  hidden:
+    - input: {n: 1, red_edges: [], blue_edges: []}
+      expected: [0]
+    - input: {n: 2, red_edges: [], blue_edges: []}
+      expected: [0, -1]
+    - input: {n: 2, red_edges: [[0, 0]], blue_edges: [[0, 1]]}
+      expected: [0, 1]
+    - input: {n: 3, red_edges: [[0, 1], [1, 2]], blue_edges: [[0, 1]]}
+      expected: [0, 1, 2]
+    - input: {n: 3, red_edges: [[0, 1], [0, 2]], blue_edges: [[1, 0]]}
+      expected: [0, 1, 1]
+    - input: {n: 4, red_edges: [[0, 1], [1, 2], [2, 3]], blue_edges: [[1, 1], [2, 2]]}
+      expected: [0, 1, 3, 5]
+    - input: {n: 5, red_edges: [[0, 1], [2, 3], [3, 4]], blue_edges: [[1, 2], [3, 4], [4, 3]]}
+      expected: [0, 1, 2, 3, 4]
+    - input: {n: 5, red_edges: [[0, 4], [3, 2]], blue_edges: [[4, 3], [2, 1], [0, 1]]}
+      expected: [0, 1, 3, 2, 1]

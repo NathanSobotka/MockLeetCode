@@ -1,0 +1,119 @@
+slug: video-stitching
+title: Video Stitching
+difficulty: medium
+source: classic
+leetcode: {number: 1024, url: "https://leetcode.com/problems/video-stitching/"}
+lists: []
+concepts: [intervals, greedy, dynamic-programming]
+description: |
+  `clips[i] = [start, end]` is a video clip covering seconds `start` to `end`
+  of an event. Clips may overlap and may be cut into pieces freely. Return the
+  minimum number of clips needed to cover the whole event `[0, time]`, or `-1`
+  if it can't be done.
+examples:
+  - input: {clips: [[0, 3], [2, 6], [5, 8], [1, 4]], time: 8}
+    output: 3
+    explanation: "[0, 3], [2, 6] and [5, 8] together cover 0 to 8."
+  - input: {clips: [[0, 2], [3, 5]], time: 5}
+    output: -1
+    explanation: Nothing covers the gap between 2 and 3.
+constraints:
+  - "1 <= len(clips) <= 100"
+  - "0 <= start <= end <= 100; 1 <= time <= 100"
+signature:
+  function: video_stitching
+  params:
+    - {name: clips, type: "list[list[int]]"}
+    - {name: time, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def video_stitching(self, clips: List[List[int]], time: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def video_stitching(self, clips: List[List[int]], time: int) -> int:
+            reach = [0] * (time + 1)           # reach[s] = furthest end among clips starting at s
+            for s, e in clips:
+                if s <= time:
+                    reach[s] = max(reach[s], e)
+            count, covered, best_next = 0, 0, 0
+            for s in range(time):              # same idea as "jump game II"
+                best_next = max(best_next, reach[s])
+                if s == covered:               # must pick another clip to go past `covered`
+                    if best_next <= s:
+                        return -1
+                    count += 1
+                    covered = best_next
+                    if covered >= time:
+                        return count
+            return count if covered >= time else -1
+brute_force:
+  python: |
+    class Solution:
+        def video_stitching(self, clips, time):
+            INF = float("inf")
+            dp = [0] + [INF] * time            # dp[t] = fewest clips covering [0, t]
+            for t in range(1, time + 1):
+                for s, e in clips:
+                    if s < t <= e:
+                        dp[t] = min(dp[t], dp[s] + 1)
+            return dp[time] if dp[time] < INF else -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 40), "max": 100}[size]
+      top = 12 if size == "small" else 100
+      clips = []
+      for _ in range(n):
+          s = rng.randint(0, top)
+          clips.append([s, rng.randint(s, min(top, s + (5 if size == "small" else 30)))])
+      return {"clips": clips, "time": rng.randint(1, top)}
+complexity: {time: "O(n + time)", space: "O(time)"}
+hints:
+  1: |
+    Suppose you've covered `[0, covered]`. Among clips that start inside that
+    range, which one should you add next?
+  2: |
+    The one that reaches **furthest**. Precompute, for each start second, the
+    furthest end of a clip starting there. Then sweep seconds like
+    "jump game II": when you reach the end of the covered range, add a clip
+    jumping to the furthest end seen so far; if that doesn't move past the
+    current point, the gap is uncoverable.
+  3: |
+    [[0,3],[2,6],[5,8],[1,4]], time 8: from 0, take [0,3] → covered 3. Among
+    starts 0..3, furthest end 6 → covered 6. Among starts up to 6, furthest 8 → done.
+    3 clips.
+  4: |
+    ```
+    reach[s] = max end of clips starting at s
+    for s in 0..time-1:
+        best = max(best, reach[s])
+        if s == covered:
+            if best <= s: return -1
+            count++; covered = best; if covered >= time: return count
+    ```
+tests:
+  visible:
+    - input: {clips: [[0, 3], [2, 6], [5, 8], [1, 4]], time: 8}
+      expected: 3
+    - input: {clips: [[0, 2], [3, 5]], time: 5}
+      expected: -1
+  hidden:
+    - input: {clips: [[0, 1]], time: 1}
+      expected: 1
+    - input: {clips: [[1, 5]], time: 3}
+      expected: -1
+    - input: {clips: [[0, 0], [0, 0]], time: 1}
+      expected: -1
+    - input: {clips: [[0, 100]], time: 100}
+      expected: 1
+    - input: {clips: [[0, 5], [0, 5], [5, 10]], time: 7}
+      expected: 2
+    - input: {clips: [[0, 2], [1, 9], [1, 3], [3, 6], [8, 12]], time: 12}
+      expected: 3
+    - input: {clips: [[0, 4], [4, 4], [4, 8]], time: 8}
+      expected: 2
+    - input: {clips: [[2, 7], [0, 3], [6, 9], [3, 5], [1, 2]], time: 9}
+      expected: 3

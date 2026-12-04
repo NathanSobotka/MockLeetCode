@@ -1,0 +1,116 @@
+slug: longest-repeating-character-replacement
+title: Longest Repeating Character Replacement
+difficulty: medium
+source: classic
+leetcode: {number: 424, url: "https://leetcode.com/problems/longest-repeating-character-replacement/"}
+lists: [blind75, neetcode150]
+concepts: [sliding-window, hash-maps, strings]
+description: |
+  `s` is a string of uppercase letters. You may change **at most `k`**
+  characters of `s` into any other uppercase letter.
+
+  Return the length of the longest contiguous piece of `s` that can be made
+  to consist of a single repeated letter.
+examples:
+  - input: {s: "XXYXZZ", k: 1}
+    output: 4
+    explanation: 'Change the Y to X: "XXXX".'
+  - input: {s: "PQRS", k: 0}
+    output: 1
+constraints:
+  - "1 <= len(s) <= 100000"
+  - "0 <= k <= len(s)"
+  - "s contains uppercase English letters"
+signature:
+  function: character_replacement
+  params:
+    - {name: s, type: str}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def character_replacement(self, s: str, k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def character_replacement(self, s: str, k: int) -> int:
+            counts = {}
+            start = 0
+            top = 0   # highest single-letter count seen in any window so far
+            best = 0
+            for i, ch in enumerate(s):
+                counts[ch] = counts.get(ch, 0) + 1
+                top = max(top, counts[ch])
+                # letters that would need changing = window size - most common letter
+                if (i - start + 1) - top > k:
+                    counts[s[start]] -= 1
+                    start += 1
+                best = max(best, i - start + 1)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def character_replacement(self, s, k):
+            best = 0
+            for i in range(len(s)):
+                for j in range(i + 1, len(s) + 1):
+                    piece = s[i:j]
+                    most = max(piece.count(c) for c in set(piece))
+                    if len(piece) - most <= k:
+                        best = max(best, len(piece))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 120), "max": 100000}[size]
+      letters = "AB" if size == "small" else "ABCDE"
+      s = "".join(rng.choice(letters) for _ in range(n))
+      return {"s": s, "k": rng.randint(0, n) if size == "small" else rng.randint(0, max(1, n // 10))}
+complexity: {time: "O(n)", space: "O(26)"}
+hints:
+  1: |
+    For a fixed piece of the string, how many changes does it need to become
+    one repeated letter? (Which letter should you keep?)
+  2: |
+    A window needs `size − (count of its most common letter)` changes. Use a
+    **sliding window** with letter counts: grow it on the right, and when it
+    needs more than `k` changes, shrink it from the left.
+  3: |
+    "XXYXZZ", k = 1: XXYX needs 1 change (fine, length 4). Adding Z: XXYXZ needs
+    2 → shrink to XYXZ, still 2 → … the best stays 4.
+    A subtle trick: you never need to *decrease* the tracked max count when
+    shrinking. The window only grows when a strictly better max shows up.
+  4: |
+    ```
+    counts = {}; start = 0; top = 0; best = 0
+    for i, ch in s:
+        counts[ch]++; top = max(top, counts[ch])
+        if (i - start + 1) - top > k:
+            counts[s[start]]--; start++
+        best = max(best, i - start + 1)
+    return best
+    ```
+tests:
+  visible:
+    - input: {s: "XXYXZZ", k: 1}
+      expected: 4
+    - input: {s: "PQRS", k: 0}
+      expected: 1
+  hidden:
+    - input: {s: "A", k: 0}
+      expected: 1
+    - input: {s: "A", k: 1}
+      expected: 1
+    - input: {s: "AB", k: 2}
+      expected: 2
+    - input: {s: "AAAA", k: 0}
+      expected: 4
+    - input: {s: "ABAB", k: 2}
+      expected: 4
+    - input: {s: "ABCDE", k: 1}
+      expected: 2
+    - input: {s: "BAAAB", k: 2}
+      expected: 5
+    - input: {s: "CCDCCDDDCC", k: 2}
+      expected: 6

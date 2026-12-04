@@ -1,0 +1,189 @@
+slug: seat-map
+title: 'Debug: Seat Map'
+difficulty: medium
+mode: debug
+concepts:
+- debug-state
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `seat_map` builds a `rows` x `cols` grid of 0s, then marks each booked seat
+    `[r, c]` with 1 and returns the grid.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    rows: 2
+    cols: 3
+    booked:
+    - - 0
+      - 1
+  output: &id002
+  - - 0
+    - 1
+    - 0
+  - - 0
+    - 0
+    - 0
+- input: &id003
+    rows: 1
+    cols: 2
+    booked:
+    - - 0
+      - 0
+  output: &id004
+  - - 1
+    - 0
+constraints: []
+signature:
+  function: seat_map
+  params:
+  - name: rows
+    type: int
+  - name: cols
+    type: int
+  - name: booked
+    type: list[list[int]]
+  returns: list[list[int]]
+starter_code:
+  python: |
+    class Solution:
+        def seat_map(self, rows: int, cols: int, booked: List[List[int]]) -> List[List[int]]:
+            grid = [[0] * cols] * rows
+            for r, c in booked:
+                grid[r][c] = 1
+            return grid
+reference_solution:
+  python: |
+    class Solution:
+        def seat_map(self, rows: int, cols: int, booked: List[List[int]]) -> List[List[int]]:
+            grid = [[0] * cols for _ in range(rows)]
+            for r, c in booked:
+                grid[r][c] = 1
+            return grid
+bug:
+  lines:
+  - 3
+  summary: '`[[0] * cols] * rows` repeats one row list `rows` times, so booking one seat marks it in every row.'
+complexity:
+  time: O(rows*cols)
+  space: O(rows*cols)
+hints:
+  1: One booking shows up in every row. How many different row lists does the grid really have?
+  2: Print `grid[0] is grid[1]` after building the grid.
+  3: 'Line 3: `*` on a list of lists copies references, not rows.'
+  4: 'Build each row separately: `[[0] * cols for _ in range(rows)]`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      rows: 3
+      cols: 3
+      booked: []
+    expected:
+    - - 0
+      - 0
+      - 0
+    - - 0
+      - 0
+      - 0
+    - - 0
+      - 0
+      - 0
+  - input:
+      rows: 3
+      cols: 1
+      booked:
+      - - 2
+        - 0
+    expected:
+    - - 0
+    - - 0
+    - - 1
+  - input:
+      rows: 2
+      cols: 2
+      booked:
+      - - 0
+        - 0
+      - - 1
+        - 1
+    expected:
+    - - 1
+      - 0
+    - - 0
+      - 1
+  - input:
+      rows: 4
+      cols: 2
+      booked:
+      - - 3
+        - 1
+      - - 0
+        - 0
+    expected:
+    - - 1
+      - 0
+    - - 0
+      - 0
+    - - 0
+      - 0
+    - - 0
+      - 1
+  - input:
+      rows: 1
+      cols: 1
+      booked:
+      - - 0
+        - 0
+    expected:
+    - - 1
+  - input:
+      rows: 2
+      cols: 4
+      booked:
+      - - 1
+        - 3
+    expected:
+    - - 0
+      - 0
+      - 0
+      - 0
+    - - 0
+      - 0
+      - 0
+      - 1
+  - input:
+      rows: 3
+      cols: 2
+      booked:
+      - - 1
+        - 0
+      - - 1
+        - 1
+    expected:
+    - - 0
+      - 0
+    - - 1
+      - 1
+    - - 0
+      - 0
+  - input:
+      rows: 5
+      cols: 1
+      booked:
+      - - 0
+        - 0
+      - - 4
+        - 0
+    expected:
+    - - 1
+    - - 0
+    - - 0
+    - - 0
+    - - 1

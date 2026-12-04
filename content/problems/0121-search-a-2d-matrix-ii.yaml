@@ -1,0 +1,110 @@
+slug: search-a-2d-matrix-ii
+title: Search a 2D Matrix II
+difficulty: medium
+source: classic
+leetcode: {number: 240, url: "https://leetcode.com/problems/search-a-2d-matrix-ii/"}
+lists: []
+concepts: [binary-search, two-pointers, arrays]
+description: |
+  In the `m × n` grid `matrix`, every row is sorted left to right and every
+  column is sorted top to bottom (both in increasing order). Unlike the
+  first version, a row does **not** have to start after the previous row ends.
+
+  Return `true` if `target` is in the grid. Aim for O(m + n).
+examples:
+  - input: {matrix: [[1, 5, 9], [3, 6, 11], [8, 10, 14]], target: 6}
+    output: true
+  - input: {matrix: [[1, 5, 9], [3, 6, 11], [8, 10, 14]], target: 7}
+    output: false
+constraints:
+  - "1 <= m, n <= 300"
+  - "-10^9 <= values, target <= 10^9"
+signature:
+  function: search_matrix
+  params:
+    - {name: matrix, type: "list[list[int]]"}
+    - {name: target, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def search_matrix(self, matrix: List[List[int]], target: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def search_matrix(self, matrix: List[List[int]], target: int) -> bool:
+            r, c = 0, len(matrix[0]) - 1  # start at the top-right corner
+            while r < len(matrix) and c >= 0:
+                value = matrix[r][c]
+                if value == target:
+                    return True
+                if value > target:
+                    c -= 1   # everything below in this column is even bigger
+                else:
+                    r += 1   # everything left in this row is even smaller
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def search_matrix(self, matrix, target):
+            return any(target in row for row in matrix)
+generator: |
+  def generate(rng, size):
+      top = {"small": 3, "large": 40, "max": 300}[size]
+      m = rng.randint(1, top) if size != "max" else top
+      n = rng.randint(1, top) if size != "max" else top
+      step = 3 if size == "small" else 1000
+      grid = [[0] * n for _ in range(m)]
+      for r in range(m):
+          for c in range(n):
+              base = max(grid[r - 1][c] if r else -10**6, grid[r][c - 1] if c else -10**6)
+              grid[r][c] = base + rng.randint(1, step)
+      flat = [x for row in grid for x in row]
+      target = rng.choice(flat) if rng.random() < 0.5 else rng.randint(min(flat) - 2, max(flat) + 2)
+      return {"matrix": grid, "target": target}
+complexity: {time: "O(m + n)", space: "O(1)"}
+hints:
+  1: |
+    Look at the **top-right** corner. Moving left makes values smaller and
+    moving down makes them bigger. Does that give you a clear decision at each
+    step?
+  2: |
+    Start at the top-right. If the value is too big, the whole rest of its
+    column is too big too, so move left. If it's too small, the rest of its row
+    is too small, so move down. Each step discards a row or a column.
+  3: |
+    Target 6: start (0,2) = 9 > 6 → left → (0,1) = 5 < 6 → down → (1,1) = 6 ✓.
+    Target 7: 9 → 5 → (1,1) 6 < 7 → down → (2,1) 10 > 7 → left → (2,0) 8 > 7 →
+    left → off the grid → false.
+  4: |
+    ```
+    r, c = 0, n-1
+    while r < m and c >= 0:
+        if matrix[r][c] == target: return true
+        if matrix[r][c] > target: c-- else: r++
+    return false
+    ```
+tests:
+  visible:
+    - input: {matrix: [[1, 5, 9], [3, 6, 11], [8, 10, 14]], target: 6}
+      expected: true
+    - input: {matrix: [[1, 5, 9], [3, 6, 11], [8, 10, 14]], target: 7}
+      expected: false
+  hidden:
+    - input: {matrix: [[4]], target: 4}
+      expected: true
+    - input: {matrix: [[4]], target: 5}
+      expected: false
+    - input: {matrix: [[1, 2, 3]], target: 3}
+      expected: true
+    - input: {matrix: [[1], [2], [3]], target: 0}
+      expected: false
+    - input: {matrix: [[1, 5, 9], [3, 6, 11], [8, 10, 14]], target: 8}
+      expected: true
+    - input: {matrix: [[1, 5, 9], [3, 6, 11], [8, 10, 14]], target: 15}
+      expected: false
+    - input: {matrix: [[-5, -1], [0, 2], [3, 7]], target: -5}
+      expected: true
+    - input: {matrix: [[2, 4, 6, 8], [3, 5, 7, 9]], target: 5}
+      expected: true

@@ -1,0 +1,99 @@
+slug: removing-stars-from-a-string
+title: Removing Stars From a String
+difficulty: medium
+source: classic
+leetcode: {number: 2390, url: "https://leetcode.com/problems/removing-stars-from-a-string/"}
+lists: []
+concepts: [stacks, strings]
+description: |
+  `s` contains lowercase letters and stars `*`. Each star deletes itself and
+  the closest letter to its left that hasn't been deleted yet. Apply all the
+  stars and return what remains. Every star is guaranteed to have a letter to
+  delete.
+examples:
+  - input: {s: "ab*c**de*f"}
+    output: "df"
+    explanation: "The first star removes b, the next two remove c and a, the last removes e."
+  - input: {s: "x*"}
+    output: ""
+constraints:
+  - "1 <= len(s) <= 10^5; s has lowercase letters and *; the operation is always possible"
+signature:
+  function: remove_stars
+  params:
+    - {name: s, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def remove_stars(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_stars(self, s: str) -> str:
+            kept = []                         # a stack: the top is the closest surviving letter
+            for ch in s:
+                if ch == "*":
+                    kept.pop()
+                else:
+                    kept.append(ch)
+            return "".join(kept)
+brute_force:
+  python: |
+    class Solution:
+        def remove_stars(self, s):
+            while "*" in s:                   # repeatedly remove the first star and its letter
+                i = s.index("*")
+                s = s[:i - 1] + s[i + 1:]
+            return s
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      out, letters = [], 0
+      for _ in range(n):
+          if letters and rng.random() < 0.4:
+              out.append("*")
+              letters -= 1
+          else:
+              out.append(rng.choice("abcxyz"))
+              letters += 1
+      return {"s": "".join(out)}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    A star always removes the most recent surviving letter. Which data structure
+    hands you the most recently added item?
+  2: |
+    A stack: push letters, pop on a star. Whatever is left on the stack, bottom to
+    top, is the answer.
+  3: |
+    "ab*c**de*f": a, ab, a, ac, a, (empty), d, de, d, df.
+  4: |
+    ```
+    for ch in s: stack.pop() if ch == "*" else stack.append(ch)
+    return "".join(stack)
+    ```
+tests:
+  visible:
+    - input: {s: "ab*c**de*f"}
+      expected: "df"
+    - input: {s: "x*"}
+      expected: ""
+  hidden:
+    - input: {s: "a"}
+      expected: "a"
+    - input: {s: "abc"}
+      expected: "abc"
+    - input: {s: "abc***"}
+      expected: ""
+    - input: {s: "a*b*c*d"}
+      expected: "d"
+    - input: {s: "aaa*b"}
+      expected: "aab"
+    - input: {s: "xy**z"}
+      expected: "z"
+    - input: {s: "hello**world*"}
+      expected: "helworl"
+    - input: {s: "stack*s*ars"}
+      expected: "stacars"

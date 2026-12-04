@@ -1,0 +1,123 @@
+slug: edit-steps
+title: 'Debug: Edit Steps'
+difficulty: hard
+mode: debug
+concepts:
+- debug-off-by-one
+- dynamic-programming
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `edit_steps` returns the fewest single-character insertions, deletions or
+    replacements that turn word `a` into word `b`.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    a: ''
+    b: abc
+  output: 3
+- input: &id002
+    a: kitten
+    b: sitting
+  output: 3
+constraints: []
+signature:
+  function: edit_steps
+  params:
+  - name: a
+    type: str
+  - name: b
+    type: str
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def edit_steps(self, a: str, b: str) -> int:
+            rows, cols = len(a) + 1, len(b) + 1
+            dp = [[0] * cols for _ in range(rows)]
+            for i in range(rows):
+                dp[i][0] = i
+            for j in range(cols):
+                dp[0][j] = 0
+            for i in range(1, rows):
+                for j in range(1, cols):
+                    if a[i - 1] == b[j - 1]:
+                        dp[i][j] = dp[i - 1][j - 1]
+                    else:
+                        dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+            return dp[-1][-1]
+reference_solution:
+  python: |
+    class Solution:
+        def edit_steps(self, a: str, b: str) -> int:
+            rows, cols = len(a) + 1, len(b) + 1
+            dp = [[0] * cols for _ in range(rows)]
+            for i in range(rows):
+                dp[i][0] = i
+            for j in range(cols):
+                dp[0][j] = j
+            for i in range(1, rows):
+                for j in range(1, cols):
+                    if a[i - 1] == b[j - 1]:
+                        dp[i][j] = dp[i - 1][j - 1]
+                    else:
+                        dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+            return dp[-1][-1]
+bug:
+  lines:
+  - 8
+  summary: The first row says turning "" into the first j letters of b costs 0, but it costs j insertions.
+complexity:
+  time: O(n·m)
+  space: O(n·m)
+hints:
+  1: Turning "" into "abc" should take 3 steps. What does the code return?
+  2: 'The recurrence looks right. Check the base cases: what do dp[i][0] and dp[0][j] mean?'
+  3: Line 8 fills the first row with 0.
+  4: '`dp[0][j] = j` (j insertions).'
+tests:
+  visible:
+  - input: *id001
+    expected: 3
+  - input: *id002
+    expected: 3
+  hidden:
+  - input:
+      a: ''
+      b: ''
+    expected: 0
+  - input:
+      a: abc
+      b: ''
+    expected: 3
+  - input:
+      a: same
+      b: same
+    expected: 0
+  - input:
+      a: a
+      b: b
+    expected: 1
+  - input:
+      a: ab
+      b: ba
+    expected: 2
+  - input:
+      a: flaw
+      b: lawn
+    expected: 2
+  - input:
+      a: x
+      b: xyz
+    expected: 2
+  - input:
+      a: intention
+      b: execution
+    expected: 5
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 6), "large": rng.randint(50, 200), "max": 600}[size]
+      m = {"small": rng.randint(0, 6), "large": rng.randint(50, 200), "max": 600}[size]
+      pick = lambda k: "".join(rng.choice("abcd") for _ in range(k))
+      return {"a": pick(n), "b": pick(m)}

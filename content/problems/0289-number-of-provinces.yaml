@@ -1,0 +1,117 @@
+slug: number-of-provinces
+title: Number of Provinces
+difficulty: medium
+source: classic
+leetcode: {number: 547, url: "https://leetcode.com/problems/number-of-provinces/"}
+lists: []
+concepts: [graphs]
+description: |
+  There are `n` cities. `is_connected[i][j] = 1` if cities `i` and `j` are
+  directly connected (the matrix is symmetric, with 1s on the diagonal).
+  A **province** is a group of cities connected directly or indirectly, and
+  no city outside it. Return the number of provinces.
+examples:
+  - input: {is_connected: [[1, 0, 0, 1], [0, 1, 1, 0], [0, 1, 1, 0], [1, 0, 0, 1]]}
+    output: 2
+    explanation: "{0, 3} and {1, 2}."
+  - input: {is_connected: [[1]]}
+    output: 1
+constraints:
+  - "1 <= n <= 200"
+signature:
+  function: find_circle_num
+  params:
+    - {name: is_connected, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_circle_num(self, is_connected: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_circle_num(self, is_connected: List[List[int]]) -> int:
+            n = len(is_connected)
+            seen = [False] * n
+            provinces = 0
+            for start in range(n):
+                if seen[start]:
+                    continue
+                provinces += 1                 # a new, unexplored province
+                seen[start] = True
+                stack = [start]
+                while stack:
+                    city = stack.pop()
+                    for other, linked in enumerate(is_connected[city]):
+                        if linked and not seen[other]:
+                            seen[other] = True
+                            stack.append(other)
+            return provinces
+brute_force:
+  python: |
+    class Solution:
+        def find_circle_num(self, is_connected):
+            n = len(is_connected)
+            parent = list(range(n))
+            def find(x):
+                while parent[x] != x:
+                    x = parent[x]
+                return x
+            for i in range(n):
+                for j in range(i + 1, n):
+                    if is_connected[i][j]:
+                        parent[find(i)] = find(j)
+            return len({find(i) for i in range(n)})
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 40), "max": 200}[size]
+      p = rng.choice([0.02, 0.1, 0.3]) if size != "small" else rng.random()
+      m = [[0] * n for _ in range(n)]
+      for i in range(n):
+          m[i][i] = 1
+          for j in range(i + 1, n):
+              if rng.random() < p:
+                  m[i][j] = m[j][i] = 1
+      return {"is_connected": m}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    The matrix is an adjacency matrix of an undirected graph. What are you
+    counting in graph terms?
+  2: |
+    **Connected components.** Loop over cities; whenever one is unvisited,
+    count a new province and DFS/BFS from it, marking every city it reaches.
+    (Union-find works too.)
+  3: |
+    City 0 → reaches 3 → province 1. City 1 → reaches 2 → province 2. Cities 2
+    and 3 are already visited. Total 2.
+  4: |
+    ```
+    for each city not yet seen:
+        provinces += 1; DFS marking every reachable city
+    return provinces
+    ```
+tests:
+  visible:
+    - input: {is_connected: [[1, 0, 0, 1], [0, 1, 1, 0], [0, 1, 1, 0], [1, 0, 0, 1]]}
+      expected: 2
+    - input: {is_connected: [[1]]}
+      expected: 1
+  hidden:
+    - input: {is_connected: [[1, 0], [0, 1]]}
+      expected: 2
+    - input: {is_connected: [[1, 1], [1, 1]]}
+      expected: 1
+    - input: {is_connected: [[1, 1, 0], [1, 1, 1], [0, 1, 1]]}
+      expected: 1
+    - input: {is_connected: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]}
+      expected: 4
+    - input: {is_connected: [[1, 0, 0, 0, 1], [0, 1, 1, 0, 0], [0, 1, 1, 0, 0], [0, 0, 0, 1, 0], [1, 0, 0, 0, 1]]}
+      expected: 3
+    - input: {is_connected: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]]}
+      expected: 1
+    - input: {is_connected: [[1, 0, 0, 1, 0], [0, 1, 0, 0, 1], [0, 0, 1, 0, 0], [1, 0, 0, 1, 0], [0, 1, 0, 0, 1]]}
+      expected: 3
+    - input: {is_connected: [[1, 0, 1, 0, 0, 0], [0, 1, 0, 0, 0, 1], [1, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0], [0, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1]]}
+      expected: 3

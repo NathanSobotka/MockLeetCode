@@ -1,0 +1,139 @@
+slug: word-search
+title: Word Search
+difficulty: medium
+source: classic
+leetcode: {number: 79, url: "https://leetcode.com/problems/word-search/"}
+lists: [blind75, neetcode150]
+concepts: [backtracking, graphs]
+description: |
+  `board` is a grid of letters. Return `true` if `word` can be traced through
+  the grid by moving between neighbouring cells (up, down, left, right),
+  using each cell **at most once**.
+examples:
+  - input: {board: [[c, a, t], [x, r, s], [o, a, d]], word: "cars"}
+    output: true
+    explanation: "c (0,0) → a (0,1) → r (1,1) → s (1,2)."
+  - input: {board: [[a, b], [c, d]], word: "abca"}
+    output: false
+    explanation: "The only a would be used twice."
+constraints:
+  - "1 <= rows, cols <= 6; 1 <= len(word) <= 15; lowercase or uppercase letters"
+signature:
+  function: exist
+  params:
+    - {name: board, type: "list[list[str]]"}
+    - {name: word, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def exist(self, board: List[List[str]], word: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def exist(self, board: List[List[str]], word: str) -> bool:
+            rows, cols = len(board), len(board[0])
+            have = Counter(ch for row in board for ch in row)
+            if any(have[ch] < k for ch, k in Counter(word).items()):
+                return False                       # not enough letters at all
+            if have[word[0]] > have[word[-1]]:
+                word = word[::-1]                  # start from the rarer end: fewer starting points
+
+            def dfs(r, c, i):
+                if board[r][c] != word[i]:
+                    return False
+                if i == len(word) - 1:
+                    return True
+                saved, board[r][c] = board[r][c], "#"   # mark as used on this path
+                found = any(0 <= nr < rows and 0 <= nc < cols and dfs(nr, nc, i + 1)
+                            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)))
+                board[r][c] = saved                # unmark when backing out
+                return found
+
+            return any(dfs(r, c, 0) for r in range(rows) for c in range(cols))
+brute_force:
+  python: |
+    class Solution:
+        def exist(self, board, word):
+            rows, cols = len(board), len(board[0])
+            def go(path):                          # extend explicit paths of cells
+                if len(path) == len(word):
+                    return True
+                r, c = path[-1]
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if (0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in path
+                            and board[nr][nc] == word[len(path)]):
+                        if go(path + [(nr, nc)]):
+                            return True
+                return False
+            return any(board[r][c] == word[0] and go([(r, c)]) for r in range(rows) for c in range(cols))
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 3), "large": rng.randint(1, 5), "max": 6}[size]
+      cols = {"small": rng.randint(1, 3), "large": rng.randint(1, 5), "max": 6}[size]
+      letters = "ab" if size != "large" else "abc"
+      board = [[rng.choice(letters) for _ in range(cols)] for _ in range(rows)]
+      if rng.random() < 0.5:                        # trace a real path for a "true" case
+          r, c = rng.randrange(rows), rng.randrange(cols)
+          path = [(r, c)]
+          for _ in range(rng.randint(0, min(14, rows * cols - 1))):
+              opts = [(r + dr, c + dc) for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                      if 0 <= r + dr < rows and 0 <= c + dc < cols and (r + dr, c + dc) not in path]
+              if not opts:
+                  break
+              r, c = rng.choice(opts); path.append((r, c))
+          word = "".join(board[y][x] for y, x in path)
+      else:
+          word = "".join(rng.choice(letters) for _ in range(rng.randint(1, min(15, rows * cols + 1))))
+      if size == "max":
+          board = [["a"] * cols for _ in range(rows)]
+          board[rows - 1][cols - 1] = "b"
+          word = "a" * 14 + "c"                      # worst case for naive search: lots of a-paths, no c
+      return {"board": board, "word": word}
+complexity: {time: "O(R · C · 3^L)", space: "O(L)"}
+hints:
+  1: |
+    From each cell that matches the first letter, try to extend the word one
+    neighbour at a time. What stops you reusing a cell on the same path?
+  2: |
+    **DFS with backtracking**: mark the current cell as used (e.g. overwrite it
+    with "#"), recurse into the 4 neighbours for the next letter, then restore
+    it. Return true as soon as the whole word is matched.
+  3: |
+    Cheap pruning that matters a lot: if the board doesn't contain enough of
+    each letter, return false immediately. Also, starting from whichever end of
+    the word is rarer on the board cuts the search a lot.
+  4: |
+    ```
+    def dfs(r, c, i):
+        if board[r][c] != word[i]: return False
+        if i == last: return True
+        mark; found = any(dfs(neighbour, i + 1)); unmark; return found
+    return any(dfs(r, c, 0) for every cell)
+    ```
+tests:
+  visible:
+    - input: {board: [[c, a, t], [x, r, s], [o, a, d]], word: "cars"}
+      expected: true
+    - input: {board: [[a, b], [c, d]], word: "abca"}
+      expected: false
+  hidden:
+    - input: {board: [[z]], word: "z"}
+      expected: true
+    - input: {board: [[z]], word: "y"}
+      expected: false
+    - input: {board: [[a, a]], word: "aaa"}
+      expected: false
+    - input: {board: [[a, b], [d, c]], word: "abcd"}
+      expected: true
+    - input: {board: [[a, b], [d, c]], word: "acdb"}
+      expected: false
+    - input: {board: [[m, o, o], [x, o, n], [x, x, x]], word: "moon"}
+      expected: true
+    - input: {board: [[r, a, c, e], [x, x, x, c], [x, a, r, a]], word: "racecar"}
+      expected: true
+    - input: {board: [[A, b], [B, a]], word: "Aba"}
+      expected: true

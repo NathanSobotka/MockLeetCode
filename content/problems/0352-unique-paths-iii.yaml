@@ -1,0 +1,136 @@
+slug: unique-paths-iii
+title: Unique Paths III
+difficulty: hard
+source: classic
+leetcode: {number: 980, url: "https://leetcode.com/problems/unique-paths-iii/"}
+lists: []
+concepts: [backtracking, graphs]
+description: |
+  In `grid`, `1` is the start, `2` is the end, `0` is an empty cell and `-1`
+  is a wall. Count the walks from start to end, moving up, down, left or
+  right, that step on **every non-wall cell exactly once**.
+examples:
+  - input: {grid: [[1, 0, 0], [0, 0, 0], [0, 0, 2]]}
+    output: 2
+    explanation: "One snake goes row by row, the other column by column."
+  - input: {grid: [[1, -1], [0, 2]]}
+    output: 1
+constraints:
+  - "1 <= rows · cols <= 20; exactly one start and one end"
+signature:
+  function: unique_paths_iii
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def unique_paths_iii(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def unique_paths_iii(self, grid: List[List[int]]) -> int:
+            rows, cols = len(grid), len(grid[0])
+            to_visit = 0
+            for r in range(rows):
+                for c in range(cols):
+                    if grid[r][c] != -1:
+                        to_visit += 1
+                    if grid[r][c] == 1:
+                        sr, sc = r, c
+
+            def walk(r, c, left):
+                if grid[r][c] == 2:
+                    return 1 if left == 1 else 0     # the end must be the very last cell
+                saved, grid[r][c] = grid[r][c], -1    # block this cell for the rest of the walk
+                total = 0
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] != -1:
+                        total += walk(nr, nc, left - 1)
+                grid[r][c] = saved
+                return total
+
+            return walk(sr, sc, to_visit)
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def unique_paths_iii(self, grid):
+            rows, cols = len(grid), len(grid[0])
+            cells = [(r, c) for r in range(rows) for c in range(cols) if grid[r][c] != -1]
+            index = {cell: i for i, cell in enumerate(cells)}
+            start = next(index[x] for x in cells if grid[x[0]][x[1]] == 1)
+            end = next(index[x] for x in cells if grid[x[0]][x[1]] == 2)
+            full = (1 << len(cells)) - 1
+
+            @lru_cache(maxsize=None)
+            def ways(i, mask):                    # Hamiltonian-path DP over visited sets
+                if i == end:
+                    return 1 if mask == full else 0
+                r, c = cells[i]
+                total = 0
+                for nb in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    j = index.get(nb)
+                    if j is not None and not mask >> j & 1:
+                        total += ways(j, mask | 1 << j)
+                return total
+            return ways(start, 1 << start)
+generator: |
+  def generate(rng, size):
+      cap = {"small": 6, "large": 12, "max": 20}[size]
+      while True:
+          rows = rng.randint(1, cap)
+          cols = rng.randint(1, cap // rows)
+          if rows * cols >= 2:
+              break
+      if size == "max":
+          rows, cols = 4, 5
+      grid = [[-1 if rng.random() < 0.15 else 0 for _ in range(cols)] for _ in range(rows)]
+      cells = [(r, c) for r in range(rows) for c in range(cols)]
+      (a, b), (c, d) = rng.sample(cells, 2)
+      grid[a][b], grid[c][d] = 1, 2
+      return {"grid": grid}
+complexity: {time: "O(3^cells)", space: "O(cells)"}
+hints:
+  1: |
+    You need to count walks that cover **all** empty cells. What do you have
+    to remember while walking, and when does a walk count?
+  2: |
+    **Backtracking DFS** from the start: mark the current cell as a wall,
+    recurse into each open neighbour, then unmark. Count the number of cells
+    still to visit; reaching the end counts only if it's the last one.
+  3: |
+    In the 3 × 3 example there are 9 cells to cover. Walks that reach the end
+    early (with cells left over) don't count, which leaves the two snakes.
+  4: |
+    ```
+    to_visit = count of non-wall cells
+    def walk(r, c, left):
+        if end: return left == 1
+        block cell; total = sum(walk(neighbour, left - 1)); unblock; return total
+    ```
+tests:
+  visible:
+    - input: {grid: [[1, 0, 0], [0, 0, 0], [0, 0, 2]]}
+      expected: 2
+    - input: {grid: [[1, -1], [0, 2]]}
+      expected: 1
+  hidden:
+    - input: {grid: [[1, 2]]}
+      expected: 1
+    - input: {grid: [[2, 0, 1]]}
+      expected: 1
+    - input: {grid: [[1, 0, 2]]}
+      expected: 1
+    - input: {grid: [[0, 1, 0, 2]]}
+      expected: 0
+    - input: {grid: [[1, 0], [0, 0], [0, 2]]}
+      expected: 1
+    - input: {grid: [[1, 0, 0, 0], [0, -1, -1, 0], [2, 0, 0, 0]]}
+      expected: 0
+    - input: {grid: [[0, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 0, 0, 2], [0, 0, 0, 0, 0]]}
+      expected: 0
+    - input: {grid: [[1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 2]]}
+      expected: 20

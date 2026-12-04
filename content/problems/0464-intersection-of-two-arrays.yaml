@@ -1,0 +1,94 @@
+slug: intersection-of-two-arrays
+title: Intersection of Two Arrays
+difficulty: easy
+source: classic
+leetcode: {number: 349, url: "https://leetcode.com/problems/intersection-of-two-arrays/"}
+lists: []
+concepts: [hash-maps, arrays]
+description: |
+  Return the distinct values that appear in both `nums1` and `nums2`, in any
+  order.
+examples:
+  - input: {nums1: [4, 7, 4, 1], nums2: [7, 4, 4, 2]}
+    output: [4, 7]
+  - input: {nums1: [5], nums2: [6]}
+    output: []
+constraints:
+  - "1 <= len(nums1), len(nums2) <= 1000; 0 <= values <= 1000"
+signature:
+  function: intersection
+  params:
+    - {name: nums1, type: "list[int]"}
+    - {name: nums2, type: "list[int]"}
+  returns: "list[int]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def intersection(self, nums1: List[int], nums2: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def intersection(self, nums1: List[int], nums2: List[int]) -> List[int]:
+            seen = set(nums1)                 # O(1) membership checks
+            out = []
+            for x in nums2:
+                if x in seen:
+                    out.append(x)
+                    seen.remove(x)            # report each value once
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def intersection(self, nums1, nums2):
+            out = []
+            for x in nums1:
+                if x in nums2 and x not in out:
+                    out.append(x)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 100), "max": 1000}[size]
+      m = {"small": rng.randint(1, 6), "large": rng.randint(1, 100), "max": 1000}[size]
+      top = rng.choice([5, 50, 1000])
+      return {"nums1": [rng.randint(0, top) for _ in range(n)], "nums2": [rng.randint(0, top) for _ in range(m)]}
+complexity: {time: "O(n + m)", space: "O(n)"}
+hints:
+  1: |
+    For each value of `nums2`, you need to know quickly whether it occurs in
+    `nums1`. Which structure answers that in O(1)?
+  2: |
+    Put `nums1` in a set. Walk `nums2` and keep values found in the set, removing
+    each one once found so duplicates aren't reported twice. (Or intersect two
+    sets directly.)
+  3: |
+    {4, 7, 1} from nums1; nums2 gives 7 (yes), 4 (yes), 4 (already used), 2 (no).
+  4: |
+    ```
+    seen = set(nums1)
+    for x in nums2: if x in seen: out.append(x); seen.remove(x)
+    ```
+tests:
+  visible:
+    - input: {nums1: [4, 7, 4, 1], nums2: [7, 4, 4, 2]}
+      expected: [4, 7]
+    - input: {nums1: [5], nums2: [6]}
+      expected: []
+  hidden:
+    - input: {nums1: [0], nums2: [0]}
+      expected: [0]
+    - input: {nums1: [1, 1, 1], nums2: [1]}
+      expected: [1]
+    - input: {nums1: [1, 2, 3], nums2: [3, 2, 1]}
+      expected: [1, 2, 3]
+    - input: {nums1: [1, 2], nums2: [3, 4, 5, 6]}
+      expected: []
+    - input: {nums1: [10, 20, 30, 40], nums2: [40, 40, 25, 10]}
+      expected: [10, 40]
+    - input: {nums1: [1000, 0, 500], nums2: [500, 1000]}
+      expected: [1000, 500]
+    - input: {nums1: [3, 1, 4, 1, 5, 9, 2, 6], nums2: [2, 7, 1, 8, 2, 8]}
+      expected: [1, 2]
+    - input: {nums1: [8, 8, 8, 8], nums2: [9, 9, 8]}
+      expected: [8]

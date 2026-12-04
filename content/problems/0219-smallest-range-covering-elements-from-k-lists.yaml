@@ -1,0 +1,119 @@
+slug: smallest-range-covering-elements-from-k-lists
+title: Smallest Range Covering Elements from K Lists
+difficulty: hard
+source: classic
+leetcode: {number: 632, url: "https://leetcode.com/problems/smallest-range-covering-elements-from-k-lists/"}
+lists: []
+concepts: [heaps, sliding-window]
+description: |
+  `nums` holds `k` lists, each sorted in non-decreasing order. Find the
+  smallest range `[a, b]` that contains **at least one number from every
+  list**. Range `[a, b]` is smaller than `[c, d]` if `b − a < d − c`, or if
+  they are equally wide and `a < c`. Return `[a, b]`.
+examples:
+  - input: {nums: [[1, 8, 20], [4, 12], [9, 15, 30]]}
+    output: [8, 12]
+    explanation: "8 from the first list, 12 from the second, 9 from the third."
+  - input: {nums: [[5], [5], [5]]}
+    output: [5, 5]
+constraints:
+  - "1 <= k <= 3500; 1 <= len(nums[i]) <= 50"
+  - "-10^5 <= values <= 10^5"
+signature:
+  function: smallest_range
+  params:
+    - {name: nums, type: "list[list[int]]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def smallest_range(self, nums: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def smallest_range(self, nums: List[List[int]]) -> List[int]:
+            heap = [(row[0], r, 0) for r, row in enumerate(nums)]   # one pointer per list
+            heapq.heapify(heap)
+            high = max(row[0] for row in nums)                       # current window is [heap min, high]
+            best = [heap[0][0], high]
+            while True:
+                low, r, i = heapq.heappop(heap)
+                if high - low < best[1] - best[0]:
+                    best = [low, high]
+                if i + 1 == len(nums[r]):      # this list is used up: the window can't move on
+                    return best
+                nxt = nums[r][i + 1]           # advance the list holding the minimum
+                high = max(high, nxt)
+                heapq.heappush(heap, (nxt, r, i + 1))
+brute_force:
+  python: |
+    class Solution:
+        def smallest_range(self, nums):
+            candidates = sorted({v for row in nums for v in row})
+            best = None
+            for a in candidates:
+                b = a
+                for row in nums:                  # nearest value >= a in each row
+                    ok = [v for v in row if v >= a]
+                    if not ok:
+                        b = None
+                        break
+                    b = max(b, min(ok))
+                if b is not None and (best is None or b - a < best[1] - best[0]):
+                    best = [a, b]
+            return best
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 4), "large": rng.randint(1, 40), "max": 3500}[size]
+      span = 15 if size == "small" else 10**5
+      return {"nums": [sorted(rng.randint(-span, span) for _ in range(rng.randint(1, 4 if size == "small" else 50))) for _ in range(k)]}
+complexity: {time: "O(N log k) for N numbers in total", space: "O(k)"}
+hints:
+  1: |
+    A valid range is determined by one chosen element from each list. With
+    one pointer per list, the range is `[min, max]` of the pointed-at values.
+    Which pointer should move to try for a smaller range?
+  2: |
+    Only moving the pointer at the **minimum** can shrink the range (moving any
+    other only raises the max). Keep the pointed-at values in a **min-heap** and
+    track the current max; pop the min, record the range, advance that list.
+    Stop when a list runs out.
+  3: |
+    [[1,8,20],[4,12],[9,15,30]]: start {1, 4, 9}, range [1, 9]. Pop 1 → 8: {4, 8, 9}
+    → [4, 9]. Pop 4 → 12: [8, 12] (width 4). Pop 8 → 20: [9, 20]. Pop 9 → 15:
+    [12, 20]. Pop 12 → list 2 is used up → answer [8, 12].
+    Using `<` (not `<=`) keeps the earlier, smaller start when widths tie.
+  4: |
+    ```
+    heap = [(row[0], r, 0)]; high = max of firsts; best = [min, high]
+    loop:
+        low, r, i = pop(); update best with [low, high]
+        if i + 1 == len(nums[r]): return best
+        push(nums[r][i+1]); high = max(high, nums[r][i+1])
+    ```
+tests:
+  visible:
+    - input: {nums: [[1, 8, 20], [4, 12], [9, 15, 30]]}
+      expected: [8, 12]
+    - input: {nums: [[5], [5], [5]]}
+      expected: [5, 5]
+  hidden:
+    - input: {nums: [[3]]}
+      expected: [3, 3]
+    - input: {nums: [[1, 2, 3]]}
+      expected: [1, 1]
+    - input: {nums: [[1], [100000]]}
+      expected: [1, 100000]
+    - input: {nums: [[1, 5], [2, 6], [3, 7]]}
+      expected: [1, 3]
+    - input: {nums: [[-5, 0, 5], [-4, 6], [-3, 7]]}
+      expected: [-5, -3]
+    - input: {nums: [[10, 10], [11, 11], [10, 11]]}
+      expected: [10, 11]
+    - input: {nums: [[1, 3, 5, 7, 9], [2, 4, 6, 8, 10], [5, 6]]}
+      expected: [4, 5]
+    - input: {nums: [[0, 20, 40], [15, 35], [18, 50]]}
+      expected: [15, 20]

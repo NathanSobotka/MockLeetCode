@@ -1,0 +1,90 @@
+slug: unique-number-of-occurrences
+title: Unique Number of Occurrences
+difficulty: easy
+source: classic
+leetcode: {number: 1207, url: "https://leetcode.com/problems/unique-number-of-occurrences/"}
+lists: []
+concepts: [hash-maps]
+description: |
+  Return `true` if every distinct value in `arr` occurs a **different**
+  number of times from every other value.
+examples:
+  - input: {arr: [2, 2, 5, 5, 5, 9]}
+    output: true
+    explanation: "2 occurs twice, 5 three times, 9 once."
+  - input: {arr: [3, 4]}
+    output: false
+constraints:
+  - "1 <= len(arr) <= 1000; -1000 <= arr[i] <= 1000"
+signature:
+  function: unique_occurrences
+  params:
+    - {name: arr, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def unique_occurrences(self, arr: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def unique_occurrences(self, arr: List[int]) -> bool:
+            counts = Counter(arr).values()
+            return len(set(counts)) == len(counts)    # no two values share a count
+brute_force:
+  python: |
+    class Solution:
+        def unique_occurrences(self, arr):
+            vals = list(set(arr))
+            cnt = [arr.count(v) for v in vals]
+            return all(cnt[i] != cnt[j] for i in range(len(cnt)) for j in range(i + 1, len(cnt)))
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 4), "large": rng.randint(1, 15), "max": 40}[size]
+      vals = rng.sample(range(-1000, 1001), k)
+      arr = []
+      for v in vals:
+          arr += [v] * rng.randint(1, {"small": 3, "large": 10, "max": 25}[size])
+      rng.shuffle(arr)
+      return {"arr": arr[:1000]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    First count how often each value appears. Then what do you need to check
+    about those counts?
+  2: |
+    That no count repeats: put the counts into a set and compare its size with the
+    number of distinct values.
+  3: |
+    [3, 4]: both occur once → counts {1, 1} collapse to one → false.
+  4: |
+    ```
+    counts = Counter(arr).values()
+    return len(set(counts)) == len(counts)
+    ```
+tests:
+  visible:
+    - input: {arr: [2, 2, 5, 5, 5, 9]}
+      expected: true
+    - input: {arr: [3, 4]}
+      expected: false
+  hidden:
+    - input: {arr: [1]}
+      expected: true
+    - input: {arr: [7, 7]}
+      expected: true
+    - input: {arr: [1, 2, 2]}
+      expected: true
+    - input: {arr: [1, 1, 2, 2]}
+      expected: false
+    - input: {arr: [-1, -1, -1, 0, 0, 5]}
+      expected: true
+    - input: {arr: [4, 4, 4, 4, 3, 3, 3, 2, 2, 1]}
+      expected: true
+    - input: {arr: [9, 8, 9, 8, 9, 7]}
+      expected: true
+    - input: {arr: [1000, -1000, 1000, 0, 0, 0, -1000]}
+      expected: false

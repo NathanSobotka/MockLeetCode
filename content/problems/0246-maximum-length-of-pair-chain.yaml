@@ -1,0 +1,101 @@
+slug: maximum-length-of-pair-chain
+title: Maximum Length of Pair Chain
+difficulty: medium
+source: classic
+leetcode: {number: 646, url: "https://leetcode.com/problems/maximum-length-of-pair-chain/"}
+lists: []
+concepts: [intervals, greedy, dynamic-programming]
+description: |
+  Each pair `[a, b]` has `a < b`. Pair `[c, d]` can follow `[a, b]` in a chain
+  if `b < c`. Using pairs in any order (each at most once), return the length
+  of the longest chain.
+examples:
+  - input: {pairs: [[3, 4], [1, 6], [7, 9], [5, 6]]}
+    output: 3
+    explanation: "[3, 4] → [5, 6] → [7, 9]."
+  - input: {pairs: [[1, 5], [2, 3]]}
+    output: 1
+constraints:
+  - "1 <= len(pairs) <= 1000"
+  - "-1000 <= a < b <= 1000"
+signature:
+  function: find_longest_chain
+  params:
+    - {name: pairs, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_longest_chain(self, pairs: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_longest_chain(self, pairs: List[List[int]]) -> int:
+            length, last = 0, float("-inf")
+            for a, b in sorted(pairs, key=lambda p: p[1]):   # earliest end leaves the most room
+                if a > last:
+                    length += 1
+                    last = b
+            return length
+brute_force:
+  python: |
+    class Solution:
+        def find_longest_chain(self, pairs):
+            p = sorted(pairs)
+            best = [1] * len(p)
+            for i in range(len(p)):
+                for j in range(i):
+                    if p[j][1] < p[i][0]:
+                        best[i] = max(best[i], best[j] + 1)
+            return max(best)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 200), "max": 1000}[size]
+      top = 12 if size == "small" else 1000
+      out = []
+      for _ in range(n):
+          a = rng.randint(-top, top - 1)
+          out.append([a, rng.randint(a + 1, min(top, a + (6 if size == "small" else 100)))])
+      return {"pairs": out}
+complexity: {time: "O(n log n)", space: "O(n) for sorting"}
+hints:
+  1: |
+    This is "keep the most non-overlapping intervals", except that chained
+    pairs may not even touch (`b < c`, strictly).
+  2: |
+    Greedy: sort by the **second** number. Take a pair whenever its first
+    number is greater than the end of the last pair taken.
+    (An O(n²) DP like longest increasing subsequence also works.)
+  3: |
+    Sorted by end: [3,4], [1,6], [5,6], [7,9]. Take [3,4]. [1,6]: 1 ≤ 4 → skip.
+    [5,6]: 5 > 4 → take. [7,9]: 7 > 6 → take. Length 3.
+  4: |
+    ```
+    length, last = 0, -inf
+    for a, b in sorted by b:
+        if a > last: length += 1; last = b
+    ```
+tests:
+  visible:
+    - input: {pairs: [[3, 4], [1, 6], [7, 9], [5, 6]]}
+      expected: 3
+    - input: {pairs: [[1, 5], [2, 3]]}
+      expected: 1
+  hidden:
+    - input: {pairs: [[0, 1]]}
+      expected: 1
+    - input: {pairs: [[4, 6], [6, 8]]}
+      expected: 1
+    - input: {pairs: [[1, 2], [3, 4], [5, 6], [7, 8]]}
+      expected: 4
+    - input: {pairs: [[-1000, 1000], [-5, -4], [4, 5]]}
+      expected: 2
+    - input: {pairs: [[2, 9], [2, 9], [2, 9]]}
+      expected: 1
+    - input: {pairs: [[6, 20], [14, 22], [25, 31], [40, 47]]}
+      expected: 3
+    - input: {pairs: [[-6, -2], [-3, 0], [1, 3], [-1, 1], [2, 5]]}
+      expected: 3
+    - input: {pairs: [[10, 11], [1, 3], [4, 9], [2, 5], [6, 12]]}
+      expected: 3

@@ -1,0 +1,167 @@
+slug: lowest-common-ancestor-of-a-binary-tree
+title: Lowest Common Ancestor of a Binary Tree
+difficulty: medium
+source: classic
+leetcode: {number: 236, url: "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/"}
+lists: []
+concepts: [trees]
+description: |
+  `root` is an ordinary binary tree (**not** a search tree) with distinct
+  values. `p` and `q` are two different values that are both in the tree.
+  Return the **value** of their lowest common ancestor: the deepest node
+  with both of them in its subtree. A node is in its own subtree.
+examples:
+  - input: {root: [4, 7, 1, 2, 6, 0, 8, null, null, 5, 3], p: 2, q: 3}
+    output: 7
+  - input: {root: [4, 7, 1, 2, 6, 0, 8, null, null, 5, 3], p: 6, q: 5}
+    output: 6
+constraints:
+  - "2 <= number of nodes <= 10^5"
+  - "values distinct; p != q; both present"
+signature:
+  function: lowest_common_ancestor
+  params:
+    - {name: root, type: TreeNode}
+    - {name: p, type: int}
+    - {name: q, type: int}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def lowest_common_ancestor(self, root: TreeNode, p: int, q: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def lowest_common_ancestor(self, root: TreeNode, p: int, q: int) -> int:
+            # Iterative parent map (avoids deep recursion), then walk up from p and q.
+            parent = {root.val: None}
+            stack = [root]
+            while p not in parent or q not in parent:
+                node = stack.pop()
+                for child in (node.left, node.right):
+                    if child:
+                        parent[child.val] = node.val
+                        stack.append(child)
+            ancestors = set()
+            while p is not None:
+                ancestors.add(p)
+                p = parent[p]
+            while q not in ancestors:   # first ancestor of q that is also an ancestor of p
+                q = parent[q]
+            return q
+brute_force:
+  python: |
+    class Solution:
+        def lowest_common_ancestor(self, root, p, q):
+            def contains(node, v):
+                return bool(node) and (node.val == v or contains(node.left, v) or contains(node.right, v))
+            node = root
+            while True:   # step into whichever child still holds both values
+                if contains(node.left, p) and contains(node.left, q):
+                    node = node.left
+                elif contains(node.right, p) and contains(node.right, q):
+                    node = node.right
+                else:
+                    return node.val
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 9), "large": rng.randint(2, 500), "max": 100000}[size]
+      children = random_shape(rng, n)
+      values = rng.sample(range(-10**9, 10**9), n)
+      vals = dict(zip(children, values))
+      p, q = rng.sample(values, 2)
+      return {"root": level_order(children, vals), "p": p, "q": q}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Without the BST ordering you can't tell which side p and q are on by
+    comparing values. What could each subtree report back to its parent?
+  2: |
+    Recursive idea: return the node if it is p or q; otherwise ask both
+    children. If both sides return something, this node is the answer; if only
+    one does, pass that up. (An iterative alternative: build a parent map,
+    collect p's ancestors, and walk up from q until you hit one.)
+  3: |
+    p 2, q 3: 2 is in 7's left subtree and 3 is under 6 in 7's right subtree,
+    so they first meet at 7.
+    p 6, q 5: 5 is under 6, so 6 itself is the answer.
+  4: |
+    ```
+    lca(node):
+        if not node or node.val in (p, q): return node
+        l, r = lca(node.left), lca(node.right)
+        if l and r: return node
+        return l or r
+    ```
+tests:
+  visible:
+    - input: {root: [4, 7, 1, 2, 6, 0, 8, null, null, 5, 3], p: 2, q: 3}
+      expected: 7
+    - input: {root: [4, 7, 1, 2, 6, 0, 8, null, null, 5, 3], p: 6, q: 5}
+      expected: 6
+  hidden:
+    - input: {root: [1, 2], p: 1, q: 2}
+      expected: 1
+    - input: {root: [1, 2, 3], p: 2, q: 3}
+      expected: 1
+    - input: {root: [1, null, 2, null, 3], p: 3, q: 2}
+      expected: 2
+    - input: {root: [4, 7, 1, 2, 6, 0, 8, null, null, 5, 3], p: 5, q: 8}
+      expected: 4
+    - input: {root: [4, 7, 1, 2, 6, 0, 8, null, null, 5, 3], p: 0, q: 8}
+      expected: 1
+    - input: {root: [10, 20, 30, 40, 50, null, null, 60, 70], p: 60, q: 50}
+      expected: 20
+    - input: {root: [-1, 0, 3, -2, 4, null, null, 8], p: 8, q: 4}
+      expected: 0
+    - input: {root: [9, 5, 2, null, 7, null, null, 6], p: 6, q: 5}
+      expected: 5

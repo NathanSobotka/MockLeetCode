@@ -1,0 +1,149 @@
+slug: path-sum
+title: Path Sum
+difficulty: easy
+source: classic
+leetcode: {number: 112, url: "https://leetcode.com/problems/path-sum/"}
+lists: []
+concepts: [trees]
+description: |
+  Return `true` if the tree has a **root-to-leaf** path whose values add up to
+  `target_sum`. A leaf is a node with no children. An empty tree has no paths.
+examples:
+  - input: {root: [3, 9, 1, null, null, 4, 6], target_sum: 8}
+    output: true
+    explanation: "3 → 1 → 4."
+  - input: {root: [3, 9, 1], target_sum: 3}
+    output: false
+    explanation: "The root alone isn't a leaf, so 3 doesn't count."
+constraints:
+  - "0 <= number of nodes <= 5000"
+  - "-1000 <= val, target_sum <= 1000"
+signature:
+  function: has_path_sum
+  params:
+    - {name: root, type: TreeNode}
+    - {name: target_sum, type: int}
+  returns: bool
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def has_path_sum(self, root: Optional[TreeNode], target_sum: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def has_path_sum(self, root: Optional[TreeNode], target_sum: int) -> bool:
+            if not root:
+                return False
+            remaining = target_sum - root.val
+            if not root.left and not root.right:     # only leaves end a path
+                return remaining == 0
+            return self.has_path_sum(root.left, remaining) or self.has_path_sum(root.right, remaining)
+brute_force:
+  python: |
+    class Solution:
+        def has_path_sum(self, root, target_sum):
+            sums, stack = [], [(root, 0)] if root else []
+            while stack:
+                node, s = stack.pop()
+                s += node.val
+                if not node.left and not node.right:
+                    sums.append(s)
+                for c in (node.left, node.right):
+                    if c:
+                        stack.append((c, s))
+            return target_sum in sums
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 300), "max": 5000}[size]
+      span = 5 if size == "small" else 1000
+      return {"root": random_tree(rng, n, -span, span), "target_sum": rng.randint(-span, span)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    As you walk down, how does the remaining amount you need change?
+  2: |
+    DFS while subtracting each node's value from the target. At a **leaf**,
+    check whether what remains is exactly 0. Don't stop at a non-leaf just
+    because the sum matches there.
+  3: |
+    target 8: 3 → need 5 → node 1 → need 4 → leaf 4 → need 0 ✓.
+  4: |
+    ```
+    has(node, t):
+        if not node: return False
+        t -= node.val
+        if leaf: return t == 0
+        return has(node.left, t) or has(node.right, t)
+    ```
+tests:
+  visible:
+    - input: {root: [3, 9, 1, null, null, 4, 6], target_sum: 8}
+      expected: true
+    - input: {root: [3, 9, 1], target_sum: 3}
+      expected: false
+  hidden:
+    - input: {root: [], target_sum: 0}
+      expected: false
+    - input: {root: [5], target_sum: 5}
+      expected: true
+    - input: {root: [5], target_sum: 0}
+      expected: false
+    - input: {root: [1, 2], target_sum: 1}
+      expected: false
+    - input: {root: [1, 2], target_sum: 3}
+      expected: true
+    - input: {root: [-2, null, -3], target_sum: -5}
+      expected: true
+    - input: {root: [0, 1, 1], target_sum: 1}
+      expected: true
+    - input: {root: [6, 4, -2, 1, 3, null, 9, 2, -1, null, 1], target_sum: 13}
+      expected: true

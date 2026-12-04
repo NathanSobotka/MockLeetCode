@@ -1,0 +1,158 @@
+slug: vending-machine
+title: Snack Vending Machine
+difficulty: easy
+target_minutes: 40
+prompt: |
+  Design the software for a snack vending machine.
+
+  The machine has a grid of slots, each holding one product with a price and a quantity.
+  A customer selects a slot, inserts coins and notes, and receives the product and any change.
+  They can cancel before the product is dispensed and get their money back. An operator can
+  restock products, change prices and collect cash.
+
+  Focus on the classes and the machine's behaviour. Start by asking clarifying questions.
+
+stages:
+  clarify:
+    goal: "Clarify payment methods, how change is given, what happens when a product or change runs out, and operator actions."
+    interviewer_focus:
+      - Does the student ask whether payment comes before or after selection?
+      - Do they ask what to do if exact change cannot be given?
+      - Do they ask about card payments now or later?
+      - Do they consider sold-out slots and maintenance mode?
+  classes:
+    goal: "Identify the classes, especially how the machine's current situation is represented."
+    interviewer_focus:
+      - VendingMachine, Slot/Inventory, Product, CoinBox/CashInventory, Transaction
+      - Is the machine's mode (idle, has money, dispensing) modelled explicitly?
+      - Change-making separated from the machine
+      - Operator interface separated from customer interface
+  relationships:
+    goal: "Walk through a purchase and a cancellation through your classes."
+    interviewer_focus:
+      - select -> insert money -> dispense + change, with each step validated
+      - How the inserted amount is tracked per transaction
+      - What updates inventory and cash, and in which order
+      - Refund path on cancel or failure
+  patterns:
+    goal: "Use patterns that make the machine's behaviour predictable and extensible."
+    interviewer_focus:
+      - State pattern (Idle, ProductSelected, HasMoney, Dispensing, OutOfService)
+      - Strategy for change-making (greedy vs exact search)
+      - Payment methods behind an interface
+      - Never losing money if dispensing fails (ordering of operations)
+  new_requirement:
+    goal: "Extend the machine for the new requirement without rewriting the purchase flow."
+    interviewer_focus:
+      - Adding card or mobile payments behind the existing payment abstraction
+      - Promotions such as "second item half price"
+      - Telemetry for remote restocking
+      - New failure modes (payment declined, network down)
+
+rubric:
+  requirements:
+    strong: Asks about payment order, change availability, sold out, cancellation, and operator actions; states assumptions.
+    weak: Assumes exact change and infinite stock; never mentions cancellation.
+  class_design:
+    strong: Machine, Inventory/Slot, Product, CashInventory, Transaction with clear responsibilities; machine mode is explicit.
+    weak: One VendingMachine class with many booleans and all logic inside.
+  solid:
+    strong: State pattern for modes, change-making strategy, payment interface; each class has one job.
+    weak: Big switch on the machine mode in every method; payment types hard-coded.
+  extensibility:
+    strong: New payment types, promotions and states can be added without editing the existing flow.
+    weak: Adding card payment requires rewriting insert/dispense logic.
+  edge_cases:
+    strong: Handles cannot-make-change, sold out after selection, dispense jam with refund, invalid coins, timeouts, and cancel at every step.
+    weak: Only the exact-payment happy path is considered.
+
+hints:
+  1: What different situations can the machine be in, and which buttons should work in each one?
+  2: Give each situation (idle, product selected, has money, dispensing) its own object that decides what each action does.
+  3: "VendingMachine holds the current State. Idle.select(slot) checks stock and moves to ProductSelected. HasMoney.insert(amount) adds to the Transaction; when paid >= price, a ChangeMaker checks change can be made BEFORE dispensing. Dispensing updates inventory and cash, returns change, and goes back to Idle. cancel() in any paying state refunds the Transaction."
+  4: |
+    insert(money):
+      tx.paid += money.value
+      if tx.paid >= slot.price:
+        change = change_maker.make(tx.paid - slot.price, cash)   # None -> cannot make change
+        if change is None: refund(tx); state = Idle; return "exact change only"
+        if not slot.dispense(): refund(tx); state = OutOfService; return
+        cash.add(tx.inserted); cash.remove(change); state = Idle; return change
+
+new_requirement: |
+  The owner wants to add **card and phone payments** and a **"buy 2, get the cheapest
+  half price"** promotion that applies when a customer buys two items in one transaction.
+  The machine should also report low stock to a central server.
+  How does your design change?
+
+reference_design: |
+  **Core idea:** model the machine's modes with the State pattern so every action is valid
+  only where it should be; keep money, inventory and change-making in their own classes.
+
+  ```mermaid
+  classDiagram
+    class VendingMachine {
+      +state: MachineState
+      +inventory: Inventory
+      +cash: CashInventory
+      +transaction: Transaction
+      +select(slot_id)
+      +insert(payment)
+      +cancel()
+    }
+    class MachineState {
+      <<interface>>
+      +select(machine, slot_id)
+      +insert(machine, payment)
+      +cancel(machine)
+    }
+    class Inventory {
+      +slots: Map~str,Slot~
+      +dispense(slot_id) bool
+      +restock(slot_id, qty)
+    }
+    class Slot {
+      +product: Product
+      +price: Money
+      +quantity: int
+    }
+    class CashInventory {
+      +coins: Map~Denomination,int~
+    }
+    class ChangeMaker {
+      <<interface>>
+      +make(amount, cash) Map
+    }
+    class Payment {
+      <<interface>>
+      +authorize(amount) bool
+    }
+    class Transaction {
+      +slot: Slot
+      +paid: Money
+      +items: List~Slot~
+    }
+    VendingMachine --> MachineState
+    VendingMachine *-- Inventory
+    VendingMachine *-- CashInventory
+    VendingMachine --> ChangeMaker
+    Inventory "1" *-- "many" Slot
+    MachineState <|.. Idle
+    MachineState <|.. ProductSelected
+    MachineState <|.. HasMoney
+    MachineState <|.. OutOfService
+    Payment <|.. CashPayment
+    Payment <|.. CardPayment
+  ```
+
+  **Key decisions**
+  - State pattern: e.g. `insert()` in `Idle` is rejected, and `cancel()` in `HasMoney` refunds.
+  - Check that change can be made **before** dispensing, so the machine never takes money it can't settle.
+  - Dispense first, then commit cash; on a jam, refund and go out of service.
+
+  **New requirement:** `CardPayment` / `PhonePayment` implement `Payment` (authorise, then capture
+  after dispense). A `PricingRule` chain (promotion objects) computes the transaction total over
+  several items. An `InventoryObserver` reports low stock to the server.
+
+  **Edge cases:** no change available, sold out between selection and payment, invalid or foreign
+  coins, payment declined, dispense jam, customer timeout, power loss mid-transaction.

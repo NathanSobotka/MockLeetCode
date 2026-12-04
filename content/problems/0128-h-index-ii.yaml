@@ -1,0 +1,102 @@
+slug: h-index-ii
+title: H-Index II
+difficulty: medium
+source: classic
+leetcode: {number: 275, url: "https://leetcode.com/problems/h-index-ii/"}
+lists: []
+concepts: [binary-search, arrays]
+description: |
+  `citations[i]` is how many times a researcher's paper `i` was cited, and the
+  list is sorted in **increasing** order. The researcher's **h-index** is the
+  largest `h` such that at least `h` papers have `h` or more citations each.
+
+  Return the h-index in O(log n) time.
+examples:
+  - input: {citations: [0, 2, 3, 7, 9]}
+    output: 3
+    explanation: "Three papers (3, 7, 9) have at least 3 citations; there aren't four with at least 4."
+  - input: {citations: [5, 5]}
+    output: 2
+constraints:
+  - "1 <= len(citations) <= 10^5"
+  - "0 <= citations[i] <= 1000, sorted increasing"
+signature:
+  function: h_index
+  params:
+    - {name: citations, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def h_index(self, citations: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def h_index(self, citations: List[int]) -> int:
+            n = len(citations)
+            lo, hi = 0, n   # find the first index i where citations[i] >= n - i
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if citations[mid] >= n - mid:   # the n - mid papers from mid on all have enough
+                    hi = mid
+                else:
+                    lo = mid + 1
+            return n - lo
+brute_force:
+  python: |
+    class Solution:
+        def h_index(self, citations):
+            best = 0
+            for h in range(len(citations) + 1):
+                if sum(1 for c in citations if c >= h) >= h:
+                    best = h
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 1000), "max": 100000}[size]
+      top = 8 if size == "small" else 1000
+      return {"citations": sorted(rng.randint(0, top) for _ in range(n))}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    Because the list is sorted, if the paper at index `i` has at least
+    `n − i` citations, then every paper from `i` to the end does too. That's
+    `n − i` papers with at least `n − i` citations.
+  2: |
+    **Binary search** for the first index `i` with `citations[i] ≥ n − i`.
+    The answer is `n − i` (0 if no such index).
+  3: |
+    [0, 2, 3, 7, 9], n = 5: i = 2: 3 ≥ 3 ✓. i = 1: 2 ≥ 4 ✗. First good index
+    is 2 → h = 3.
+  4: |
+    ```
+    lo, hi = 0, n
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if citations[mid] >= n - mid: hi = mid else: lo = mid + 1
+    return n - lo
+    ```
+tests:
+  visible:
+    - input: {citations: [0, 2, 3, 7, 9]}
+      expected: 3
+    - input: {citations: [5, 5]}
+      expected: 2
+  hidden:
+    - input: {citations: [0]}
+      expected: 0
+    - input: {citations: [1]}
+      expected: 1
+    - input: {citations: [0, 0, 0]}
+      expected: 0
+    - input: {citations: [1000, 1000, 1000]}
+      expected: 3
+    - input: {citations: [1, 1, 1, 1]}
+      expected: 1
+    - input: {citations: [0, 1, 4, 4, 5, 6]}
+      expected: 4
+    - input: {citations: [2, 2, 2, 2, 2, 2]}
+      expected: 2
+    - input: {citations: [0, 3, 3, 3, 10, 12, 15]}
+      expected: 3

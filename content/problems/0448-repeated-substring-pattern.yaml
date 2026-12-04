@@ -1,0 +1,95 @@
+slug: repeated-substring-pattern
+title: Repeated Substring Pattern
+difficulty: easy
+source: classic
+leetcode: {number: 459, url: "https://leetcode.com/problems/repeated-substring-pattern/"}
+lists: []
+concepts: [strings]
+description: |
+  Return `true` if `s` can be built by writing some shorter substring two or
+  more times in a row.
+examples:
+  - input: {s: "xyzxyz"}
+    output: true
+    explanation: "\"xyz\" twice."
+  - input: {s: "abcab"}
+    output: false
+constraints:
+  - "1 <= len(s) <= 10^4; lowercase letters"
+signature:
+  function: repeated_substring_pattern
+  params:
+    - {name: s, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def repeated_substring_pattern(self, s: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def repeated_substring_pattern(self, s: str) -> bool:
+            # if s = p repeated, then s also appears inside (s + s) at a shift of len(p);
+            # cutting the first and last character rules out the two trivial matches
+            return s in (s + s)[1:-1]
+brute_force:
+  python: |
+    class Solution:
+        def repeated_substring_pattern(self, s):
+            n = len(s)
+            for k in range(1, n // 2 + 1):        # try every block length that divides n
+                if n % k == 0 and s[:k] * (n // k) == s:
+                    return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 10000}[size]
+      pool = rng.choice(["a", "ab", "abc"])
+      if rng.random() < 0.5:
+          k = rng.randint(1, max(1, n // 2))
+          block = "".join(rng.choice(pool) for _ in range(k))
+          s = block * max(2, n // k)
+          if rng.random() < 0.3:
+              s = s[:-1] + ("z" if s[-1] != "z" else "y")
+          return {"s": s[:10000]}
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n) with a linear-time substring search", space: "O(n)"}
+hints:
+  1: |
+    If `s` is a block repeated, the block's length must divide `len(s)`. Trying
+    each such length is already fast enough. Is there a neater test?
+  2: |
+    Look at `s + s`. If `s` is periodic with period k < n, then `s` also appears
+    in `s + s` starting at index k. Remove the first and last characters (to rule
+    out the copies at 0 and n) and check whether `s` is still inside.
+  3: |
+    "xyzxyz" + "xyzxyz" = "xyzxyzxyzxyz"; with the ends cut off it is
+    "yzxyzxyzxyz", which contains "xyzxyz" at index 2. For "abcab" it doesn't.
+  4: |
+    ```
+    return s in (s + s)[1:-1]
+    ```
+tests:
+  visible:
+    - input: {s: "xyzxyz"}
+      expected: true
+    - input: {s: "abcab"}
+      expected: false
+  hidden:
+    - input: {s: "a"}
+      expected: false
+    - input: {s: "aa"}
+      expected: true
+    - input: {s: "ab"}
+      expected: false
+    - input: {s: "aaa"}
+      expected: true
+    - input: {s: "abaababaab"}
+      expected: true
+    - input: {s: "ababba"}
+      expected: false
+    - input: {s: "zzzzzzzy"}
+      expected: false
+    - input: {s: "pqrspqrspqrs"}
+      expected: true

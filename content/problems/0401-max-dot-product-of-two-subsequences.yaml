@@ -1,0 +1,109 @@
+slug: max-dot-product-of-two-subsequences
+title: Max Dot Product of Two Subsequences
+difficulty: hard
+source: classic
+leetcode: {number: 1458, url: "https://leetcode.com/problems/max-dot-product-of-two-subsequences/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Pick a **non-empty** subsequence of `nums1` and a subsequence of `nums2` of
+  the same length (each keeps its elements in order). Their dot product is
+  the sum of the products of matching positions. Return the largest dot
+  product possible.
+examples:
+  - input: {nums1: [3, -2, 5], nums2: [1, 4, -1]}
+    output: 23
+    explanation: "[3, 5] · [1, 4] = 3 + 20."
+  - input: {nums1: [-5, -1], nums2: [3, 2, 6]}
+    output: -2
+    explanation: "Every product is negative; the least bad is −1 · 2."
+constraints:
+  - "1 <= len(nums1), len(nums2) <= 500; -1000 <= values <= 1000"
+signature:
+  function: max_dot_product
+  params:
+    - {name: nums1, type: "list[int]"}
+    - {name: nums2, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_dot_product(self, nums1: List[int], nums2: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_dot_product(self, nums1: List[int], nums2: List[int]) -> int:
+            m = len(nums2)
+            NEG = float("-inf")
+            prev = [NEG] * (m + 1)      # best non-empty pick from nums1[:i-1] and nums2[:j]
+            for a in nums1:
+                cur = [NEG] * (m + 1)
+                for j in range(m):
+                    pair = a * nums2[j]
+                    cur[j + 1] = max(pair + max(prev[j], 0),   # pair them, maybe after earlier pairs
+                                     prev[j + 1],              # skip a
+                                     cur[j])                   # skip nums2[j]
+                prev = cur
+            return prev[m]
+brute_force:
+  python: |
+    from itertools import combinations
+
+    class Solution:
+        def max_dot_product(self, nums1, nums2):
+            best = None
+            for k in range(1, min(len(nums1), len(nums2)) + 1):
+                for xs in combinations(nums1, k):
+                    for ys in combinations(nums2, k):
+                        d = sum(x * y for x, y in zip(xs, ys))
+                        best = d if best is None else max(best, d)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 60), "max": 500}[size]
+      m = {"small": rng.randint(1, 6), "large": rng.randint(1, 60), "max": 500}[size]
+      lo = rng.choice([-1000, -1000, 0])
+      hi = rng.choice([1000, 1000, 0]) if lo < 0 else 1000
+      return {"nums1": [rng.randint(lo, hi) for _ in range(n)], "nums2": [rng.randint(-1000, 1000) for _ in range(m)]}
+complexity: {time: "O(n · m)", space: "O(m)"}
+hints:
+  1: |
+    This looks like LCS: at each pair of positions you either pair the two
+    numbers or skip one of them. What's different about the "non-empty" rule?
+  2: |
+    `best[i][j] = max(a·b + max(best[i−1][j−1], 0), best[i−1][j], best[i][j−1])`.
+    The `max(…, 0)` lets the pair start a fresh subsequence instead of adding
+    to a negative earlier total. Start the table at −∞ so an empty pick never wins.
+  3: |
+    In example 2 every product is negative. Starting at 0 would wrongly answer 0;
+    with −∞ the DP is forced to take one pair, the least negative: −1 · 2 = −2.
+  4: |
+    ```
+    prev = [-inf] * (m + 1)
+    for a in nums1: cur[j+1] = max(a*b + max(prev[j], 0), prev[j+1], cur[j])
+    return prev[m]
+    ```
+tests:
+  visible:
+    - input: {nums1: [3, -2, 5], nums2: [1, 4, -1]}
+      expected: 23
+    - input: {nums1: [-5, -1], nums2: [3, 2, 6]}
+      expected: -2
+  hidden:
+    - input: {nums1: [7], nums2: [-3]}
+      expected: -21
+    - input: {nums1: [0], nums2: [0]}
+      expected: 0
+    - input: {nums1: [1, 2, 3], nums2: [4, 5, 6]}
+      expected: 32
+    - input: {nums1: [-1, -2, -3], nums2: [-4, -5]}
+      expected: 23
+    - input: {nums1: [5, -4, 3], nums2: [-2, 6, -1]}
+      expected: 34
+    - input: {nums1: [2, -1, 2, -1], nums2: [-1, 2]}
+      expected: 5
+    - input: {nums1: [1000, -1000], nums2: [-1000, 1000]}
+      expected: 1000000
+    - input: {nums1: [4, -3, 0, 2, -5, 6], nums2: [-1, 3, -2, 5, 0]}
+      expected: 52

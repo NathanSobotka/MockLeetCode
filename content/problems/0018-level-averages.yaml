@@ -1,0 +1,153 @@
+slug: level-averages
+title: Level Averages
+difficulty: medium
+concepts: [trees, queues]
+description: |
+  A company's reporting chart is a binary tree where every node holds one
+  employee's weekly hours. Management wants the **average** hours per
+  management level: the root alone is level 0, its children are level 1, and
+  so on.
+
+  Return a list with the average value of the nodes on each level, from the
+  top level down. Answers within `1e-5` of the exact value are accepted.
+examples:
+  - input: {root: [40, 30, 50, null, null, 45, 35]}
+    output: [40.0, 40.0, 40.0]
+  - input: {root: [10, 3]}
+    output: [10.0, 3.0]
+  - input: {root: []}
+    output: []
+constraints:
+  - "0 <= number of nodes <= 10000"
+  - "-100000 <= node value <= 100000"
+signature:
+  function: level_averages
+  params:
+    - {name: root, type: TreeNode}
+  returns: "list[float]"
+comparator: "float:1e-5"
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def level_averages(self, root: Optional[TreeNode]) -> List[float]:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+    class Solution:
+        def level_averages(self, root: Optional[TreeNode]) -> List[float]:
+            if root is None:
+                return []
+            result = []
+            queue = deque([root])
+            while queue:
+                size = len(queue)
+                total = 0
+                for _ in range(size):
+                    node = queue.popleft()
+                    total += node.val
+                    if node.left:
+                        queue.append(node.left)
+                    if node.right:
+                        queue.append(node.right)
+                result.append(total / size)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def level_averages(self, root):
+            sums, counts = [], []
+            def walk(node, depth):
+                if node is None:
+                    return
+                if depth == len(sums):
+                    sums.append(0)
+                    counts.append(0)
+                sums[depth] += node.val
+                counts[depth] += 1
+                walk(node.left, depth + 1)
+                walk(node.right, depth + 1)
+            walk(root, 0)
+            return [s / c for s, c in zip(sums, counts)]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(0, 2000), "max": 10000}[size]
+      if n == 0:
+          return {"root": []}
+      children = {0: [None, None]}
+      free = [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      vals = {v: rng.randint(-100000, 100000) for v in children}
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return {"root": out}
+generated_tests: 15
+cross_check_trials: 300
+complexity: {time: "O(n)", space: "O(w) where w is the widest level"}
+hints:
+  1: |
+    You need to process the tree one level at a time. Which order of visiting
+    nodes naturally finishes all of level 1 before starting level 2?
+  2: |
+    **Breadth-first search with a queue**. At the start of each level, the
+    queue holds exactly the nodes of that level.
+  3: |
+    Tree 40 -> (30), (50 -> 45, 35). Queue [40]: size 1, sum 40, avg 40.0;
+    enqueue 30, 50. Queue [30, 50]: size 2, sum 80, avg 40.0; enqueue 45, 35.
+    Queue [45, 35]: avg 40.0. Answer [40.0, 40.0, 40.0].
+  4: |
+    ```
+    if root is null: return []
+    queue = [root]; result = []
+    while queue not empty:
+        size = len(queue); total = 0
+        repeat size times:
+            node = dequeue; total += node.val
+            enqueue node's non-null children
+        result.append(total / size)
+    return result
+    ```
+tests:
+  visible:
+    - input: {root: [40, 30, 50, null, null, 45, 35]}
+      expected: [40.0, 40.0, 40.0]
+    - input: {root: [10, 3]}
+      expected: [10.0, 3.0]
+    - input: {root: []}
+      expected: []
+  hidden:
+    - input: {root: [5]}
+      expected: [5.0]
+    - input: {root: [1, 2, 3]}
+      expected: [1.0, 2.5]
+    - input: {root: [1, -1, -2]}
+      expected: [1.0, -1.5]
+    - input: {root: [3, 9, 20, null, null, 15, 7]}
+      expected: [3.0, 14.5, 11.0]
+    - input: {root: [1, null, 2, null, 3]}
+      expected: [1.0, 2.0, 3.0]
+    - input: {root: [100000, 100000, 100000]}
+      expected: [100000.0, 100000.0]
+    - input: {root: [0, 1, 2, 3, 4, 5, 6, 7]}
+      expected: [0.0, 1.5, 4.5, 7.0]
+    - input: {root: [2, 1, null, 4, 5]}
+      expected: [2.0, 1.0, 4.5]

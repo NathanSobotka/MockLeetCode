@@ -1,0 +1,97 @@
+slug: k-radius-subarray-averages
+title: K Radius Subarray Averages
+difficulty: medium
+source: classic
+leetcode: {number: 2090, url: "https://leetcode.com/problems/k-radius-subarray-averages/"}
+lists: []
+concepts: [sliding-window, arrays]
+description: |
+  For each index `i`, its **k-radius average** is the average of
+  `nums[i − k .. i + k]` (both ends included), rounded **down** to an
+  integer. If that range sticks out of the array, the average is `-1`.
+  Return all the k-radius averages.
+examples:
+  - input: {nums: [4, 1, 7, 2, 5, 3, 6], k: 1}
+    output: [-1, 4, 3, 4, 3, 4, -1]
+    explanation: "Index 1: (4 + 1 + 7) / 3 = 4. The two ends don't have a full radius."
+  - input: {nums: [9], k: 0}
+    output: [9]
+constraints:
+  - "1 <= len(nums) <= 10^5; 0 <= nums[i], k <= 10^5"
+signature:
+  function: get_averages
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def get_averages(self, nums: List[int], k: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def get_averages(self, nums: List[int], k: int) -> List[int]:
+            n, width = len(nums), 2 * k + 1
+            out = [-1] * n
+            if width > n:
+                return out
+            window = sum(nums[:width])        # the window centred at index k
+            for centre in range(k, n - k):
+                out[centre] = window // width
+                if centre + k + 1 < n:        # slide: add the next element, drop the oldest
+                    window += nums[centre + k + 1] - nums[centre - k]
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def get_averages(self, nums, k):
+            n = len(nums)
+            return [sum(nums[i - k:i + k + 1]) // (2 * k + 1) if i - k >= 0 and i + k < n else -1
+                    for i in range(n)]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      k = rng.randint(0, {"small": 4, "large": 60, "max": 1000}[size])
+      return {"nums": [rng.randint(0, 100000) for _ in range(n)], "k": k}
+complexity: {time: "O(n)", space: "O(1) besides the output"}
+hints:
+  1: |
+    Every average uses a window of exactly `2k + 1` elements. Neighbouring windows
+    overlap almost completely. How do you avoid summing each one from scratch?
+  2: |
+    Sum the first full window, then slide it: add the element entering on the
+    right, subtract the one leaving on the left. Indices without a full window
+    stay −1. (Prefix sums work too.)
+  3: |
+    Windows of width 3: 4 + 1 + 7 = 12 → 4; then −4 + 2 → 10 → 3; −1 + 5 → 14 → 4; and so on.
+  4: |
+    ```
+    out = [-1] * n; if 2k + 1 > n: return out
+    window = sum(nums[:2k+1])
+    for c in k..n-k-1: out[c] = window // (2k+1); slide the window right
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 1, 7, 2, 5, 3, 6], k: 1}
+      expected: [-1, 4, 3, 4, 3, 4, -1]
+    - input: {nums: [9], k: 0}
+      expected: [9]
+  hidden:
+    - input: {nums: [9], k: 1}
+      expected: [-1]
+    - input: {nums: [1, 2], k: 0}
+      expected: [1, 2]
+    - input: {nums: [1, 2, 3], k: 1}
+      expected: [-1, 2, -1]
+    - input: {nums: [5, 5, 5, 5, 5], k: 2}
+      expected: [-1, -1, 5, -1, -1]
+    - input: {nums: [0, 0, 100000, 0, 0], k: 2}
+      expected: [-1, -1, 20000, -1, -1]
+    - input: {nums: [3, 8, 1, 9, 4, 7, 2, 6], k: 2}
+      expected: [-1, -1, 5, 5, 4, 5, -1, -1]
+    - input: {nums: [10, 20, 30, 40], k: 3}
+      expected: [-1, -1, -1, -1]
+    - input: {nums: [1, 3, 5, 7, 9, 11, 13], k: 3}
+      expected: [-1, -1, -1, 7, -1, -1, -1]

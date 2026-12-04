@@ -1,0 +1,109 @@
+slug: number-of-longest-increasing-subsequence
+title: Number of Longest Increasing Subsequence
+difficulty: medium
+source: classic
+leetcode: {number: 673, url: "https://leetcode.com/problems/number-of-longest-increasing-subsequence/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Return how many **strictly increasing** subsequences of `nums` have the
+  maximum possible length. Subsequences that use different positions count
+  separately, even if their values are the same.
+examples:
+  - input: {nums: [2, 6, 3, 7, 4]}
+    output: 3
+    explanation: "Length 3: 2-6-7, 2-3-7, 2-3-4."
+  - input: {nums: [5, 5, 5]}
+    output: 3
+    explanation: "The longest length is 1, and each of the three 5s is one."
+constraints:
+  - "1 <= len(nums) <= 2000; -10^6 <= nums[i] <= 10^6; the answer fits in a 32-bit integer"
+signature:
+  function: find_number_of_lis
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_number_of_lis(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_number_of_lis(self, nums: List[int]) -> int:
+            n = len(nums)
+            length = [1] * n          # longest increasing subsequence ending at i
+            count = [1] * n           # how many of that length end at i
+            for i in range(n):
+                for j in range(i):
+                    if nums[j] < nums[i]:
+                        if length[j] + 1 > length[i]:
+                            length[i], count[i] = length[j] + 1, count[j]   # a longer kind: reset
+                        elif length[j] + 1 == length[i]:
+                            count[i] += count[j]                            # another way to tie
+            top = max(length)
+            return sum(c for l, c in zip(length, count) if l == top)
+brute_force:
+  python: |
+    class Solution:
+        def find_number_of_lis(self, nums):
+            n = len(nums)
+            best, ways = 0, 0
+            for mask in range(1, 1 << n):             # every non-empty subsequence
+                seq = [nums[i] for i in range(n) if mask >> i & 1]
+                if all(a < b for a, b in zip(seq, seq[1:])):
+                    if len(seq) > best:
+                        best, ways = len(seq), 1
+                    elif len(seq) == best:
+                        ways += 1
+            return ways
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 14), "max": 2000}[size]
+      top = {"small": 5, "large": 20, "max": 10**6}[size]
+      if size == "max":                          # keep the count small: mostly increasing
+          return {"nums": [i * 3 + rng.randint(0, 4) for i in range(n)]}
+      return {"nums": [rng.randint(-top, top) for _ in range(n)]}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    The usual LIS DP stores the best length ending at each index. What else do
+    you need to store to count?
+  2: |
+    Also store `count[i]`, the number of best-length subsequences ending at i.
+    For each earlier `j` with a smaller value: a longer length resets `count[i]`
+    to `count[j]`; an equal length adds `count[j]`.
+  3: |
+    [2, 6, 3, 7, 4]: lengths 1, 2, 2, 3, 3 with counts 1, 1, 1, 2, 1. The longest
+    length is 3; total count 2 + 1 = 3.
+  4: |
+    ```
+    for i: for j < i with nums[j] < nums[i]:
+        if length[j] + 1 > length[i]: length[i], count[i] = length[j] + 1, count[j]
+        elif equal: count[i] += count[j]
+    return sum of count where length == max
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 6, 3, 7, 4]}
+      expected: 3
+    - input: {nums: [5, 5, 5]}
+      expected: 3
+  hidden:
+    - input: {nums: [1]}
+      expected: 1
+    - input: {nums: [1, 2]}
+      expected: 1
+    - input: {nums: [2, 1]}
+      expected: 2
+    - input: {nums: [1, 2, 3, 4]}
+      expected: 1
+    - input: {nums: [4, 3, 2, 1]}
+      expected: 4
+    - input: {nums: [1, 1, 2, 2]}
+      expected: 4
+    - input: {nums: [3, 1, 2, 5, 4, 6]}
+      expected: 2
+    - input: {nums: [-1, 3, 0, 4, 1, 5, 2, 6]}
+      expected: 4

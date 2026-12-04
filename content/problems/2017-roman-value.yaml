@@ -1,0 +1,114 @@
+slug: roman-value
+title: 'Refactor: Roman Value'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-data-driven
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** converts a valid Roman numeral (I, V, X, L, C, D, M, with subtractive pairs like IV and
+    CM) to an integer.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    numeral: XIV
+  output: 14
+- input: &id002
+    numeral: MCMXCIV
+  output: 1994
+constraints: []
+signature:
+  function: value
+  params:
+  - name: numeral
+    type: str
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def value(self, numeral: str) -> int:
+            t = 0
+            i = 0
+            while i < len(numeral):
+                c = numeral[i]
+                if c == "I":
+                    v = 1
+                elif c == "V":
+                    v = 5
+                elif c == "X":
+                    v = 10
+                elif c == "L":
+                    v = 50
+                elif c == "C":
+                    v = 100
+                elif c == "D":
+                    v = 500
+                else:
+                    v = 1000
+                if i + 1 < len(numeral):
+                    d = numeral[i + 1]
+                    if (c == "I" and d in "VX") or (c == "X" and d in "LC") or (c == "C" and d in "DM"):
+                        t = t - v
+                    else:
+                        t = t + v
+                else:
+                    t = t + v
+                i = i + 1
+            return t
+reference_solution:
+  python: |
+    SYMBOLS = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+    class Solution:
+        def value(self, numeral: str) -> int:
+            values = [SYMBOLS[ch] for ch in numeral]
+            total = 0
+            for current, following in zip(values, values[1:] + [0]):
+                total += -current if current < following else current
+            return total
+refactor_goals:
+- A lookup table for the symbol values
+- The subtractive rule as one comparison
+- No manual index
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: The first seven branches are a table. Write it as a dict.
+  2: 'Look at the subtractive pairs: in each, a smaller value comes before a bigger one. Is that the whole rule?'
+  3: 'It is: subtract a value when the next value is larger, otherwise add it.'
+  4: Map the numeral to values, pair each with the next (`zip(values, values[1:] + [0])`), and add or subtract.
+tests:
+  visible:
+  - input: *id001
+    expected: 14
+  - input: *id002
+    expected: 1994
+  hidden:
+  - input:
+      numeral: I
+    expected: 1
+  - input:
+      numeral: IV
+    expected: 4
+  - input:
+      numeral: IX
+    expected: 9
+  - input:
+      numeral: LVIII
+    expected: 58
+  - input:
+      numeral: XL
+    expected: 40
+  - input:
+      numeral: CD
+    expected: 400
+  - input:
+      numeral: MMMCMXCIX
+    expected: 3999
+  - input:
+      numeral: DCCCXC
+    expected: 890

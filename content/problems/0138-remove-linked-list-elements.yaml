@@ -1,0 +1,108 @@
+slug: remove-linked-list-elements
+title: Remove Linked List Elements
+difficulty: easy
+source: classic
+leetcode: {number: 203, url: "https://leetcode.com/problems/remove-linked-list-elements/"}
+lists: []
+concepts: [linked-lists]
+description: |
+  Remove every node whose value equals `val` from the linked list and return
+  the new head.
+examples:
+  - input: {head: [4, 1, 4, 2, 4], val: 4}
+    output: [1, 2]
+  - input: {head: [8, 8], val: 8}
+    output: []
+constraints:
+  - "0 <= number of nodes <= 10^4"
+  - "1 <= node values, val <= 50"
+signature:
+  function: remove_elements
+  params:
+    - {name: head, type: ListNode}
+    - {name: val, type: int}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def remove_elements(self, head: Optional[ListNode], val: int) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_elements(self, head: Optional[ListNode], val: int) -> Optional[ListNode]:
+            dummy = ListNode(0, head)   # lets us delete the head like any other node
+            cur = dummy
+            while cur.next:
+                if cur.next.val == val:
+                    cur.next = cur.next.next
+                else:
+                    cur = cur.next
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def remove_elements(self, head, val):
+            keep = []
+            while head:
+                if head.val != val:
+                    keep.append(head.val)
+                head = head.next
+            vals = keep
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 2000), "max": 10000}[size]
+      top = 3 if size == "small" else 50
+      return {"head": [rng.randint(1, top) for _ in range(n)], "val": rng.randint(1, top)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Deleting a node means changing the `next` of the node **before** it. What
+    about when the head itself must go?
+  2: |
+    Put a **dummy node** in front of the head. Then every real node has a
+    predecessor, and the head is no longer a special case.
+  3: |
+    [4, 1, 4, 2, 4], val 4: dummy → 4 (skip) → 1 (keep) → 4 (skip) → 2 (keep) →
+    4 (skip). Result [1, 2]. After skipping, don't advance: the new next might
+    also need deleting.
+  4: |
+    ```
+    dummy = ListNode(0, head); cur = dummy
+    while cur.next:
+        if cur.next.val == val: cur.next = cur.next.next
+        else: cur = cur.next
+    return dummy.next
+    ```
+tests:
+  visible:
+    - input: {head: [4, 1, 4, 2, 4], val: 4}
+      expected: [1, 2]
+    - input: {head: [8, 8], val: 8}
+      expected: []
+  hidden:
+    - input: {head: [], val: 1}
+      expected: []
+    - input: {head: [1], val: 1}
+      expected: []
+    - input: {head: [1], val: 2}
+      expected: [1]
+    - input: {head: [1, 2, 3], val: 4}
+      expected: [1, 2, 3]
+    - input: {head: [2, 2, 3, 2, 2], val: 2}
+      expected: [3]
+    - input: {head: [5, 6, 5, 6], val: 6}
+      expected: [5, 5]
+    - input: {head: [50, 1, 50], val: 1}
+      expected: [50, 50]
+    - input: {head: [7, 3, 7, 7, 9, 7], val: 7}
+      expected: [3, 9]

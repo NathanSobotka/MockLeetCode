@@ -1,0 +1,132 @@
+slug: scramble-string
+title: Scramble String
+difficulty: hard
+source: classic
+leetcode: {number: 87, url: "https://leetcode.com/problems/scramble-string/"}
+lists: []
+concepts: [dynamic-programming, strings]
+description: |
+  To **scramble** a string of length > 1: cut it into two non-empty parts,
+  optionally swap the two parts, and then scramble each part the same way
+  (recursively). A string of length 1 stays as it is.
+
+  Given `s1` and `s2` of equal length, return `true` if `s2` is a possible
+  scramble of `s1`.
+examples:
+  - input: {s1: "night", s2: "thing"}
+    output: true
+    explanation: "night → nig|ht → swap → ht|nig; then ht → th and nig → ing."
+  - input: {s1: "abcd", s2: "bdac"}
+    output: false
+constraints:
+  - "1 <= len(s1) == len(s2) <= 30; lowercase letters"
+signature:
+  function: is_scramble
+  params:
+    - {name: s1, type: str}
+    - {name: s2, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_scramble(self, s1: str, s2: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def is_scramble(self, s1: str, s2: str) -> bool:
+            @lru_cache(maxsize=None)
+            def can(i, j, n):            # is s2[j:j+n] a scramble of s1[i:i+n]?
+                a, b = s1[i:i + n], s2[j:j + n]
+                if a == b:
+                    return True
+                if sorted(a) != sorted(b):   # different letters: impossible, prune early
+                    return False
+                for k in range(1, n):
+                    # cut after k letters, kept in order...
+                    if can(i, j, k) and can(i + k, j + k, n - k):
+                        return True
+                    # ...or swapped: s1's first k letters end up at the end of s2's block
+                    if can(i, j + n - k, k) and can(i + k, j, n - k):
+                        return True
+                return False
+            return len(s1) == len(s2) and can(0, 0, len(s1))
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def is_scramble(self, s1, s2):
+            @lru_cache(maxsize=None)
+            def all_scrambles(s):        # every string reachable from s
+                if len(s) == 1:
+                    return frozenset([s])
+                out = set()
+                for k in range(1, len(s)):
+                    for x in all_scrambles(s[:k]):
+                        for y in all_scrambles(s[k:]):
+                            out.add(x + y)
+                            out.add(y + x)
+                return frozenset(out)
+            return s2 in all_scrambles(s1)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 12), "max": 30}[size]
+      pool = rng.choice(["ab", "abcd", "abcdefghijklmnopqrstuvwxyz"])
+      s1 = "".join(rng.choice(pool) for _ in range(n))
+      def scramble(s):
+          if len(s) == 1:
+              return s
+          k = rng.randint(1, len(s) - 1)
+          x, y = scramble(s[:k]), scramble(s[k:])
+          return y + x if rng.random() < 0.5 else x + y
+      if rng.random() < 0.5:
+          s2 = scramble(s1)
+      else:
+          letters = list(s1)
+          rng.shuffle(letters)               # same letters, but usually not a scramble
+          s2 = "".join(letters)
+      return {"s1": s1, "s2": s2}
+complexity: {time: "O(n⁴)", space: "O(n³)"}
+hints:
+  1: |
+    The first cut of `s1` splits it into a left part of length k and a right part.
+    Where can those two parts end up inside `s2`?
+  2: |
+    Either in the same order (`s2[:k]` scrambles `s1[:k]` and the rest matches the
+    rest) or swapped (`s2[n−k:]` scrambles `s1[:k]` and `s2[:n−k]` scrambles
+    `s1[k:]`). Recurse on (start in s1, start in s2, length) and memoise.
+  3: |
+    Prune: if the two blocks don't contain the same letters, answer False right
+    away. "abcd" vs "bdac": no cut makes both halves contain matching letters
+    in both orders, so it's False.
+  4: |
+    ```
+    can(i, j, n): equal → True; different letter counts → False
+        any k: (can(i, j, k) and can(i+k, j+k, n-k)) or (can(i, j+n-k, k) and can(i+k, j, n-k))
+    ```
+tests:
+  visible:
+    - input: {s1: "night", s2: "thing"}
+      expected: true
+    - input: {s1: "abcd", s2: "bdac"}
+      expected: false
+  hidden:
+    - input: {s1: "a", s2: "a"}
+      expected: true
+    - input: {s1: "ab", s2: "ba"}
+      expected: true
+    - input: {s1: "abc", s2: "bca"}
+      expected: true
+    - input: {s1: "abc", s2: "acb"}
+      expected: true
+    - input: {s1: "abcd", s2: "cdab"}
+      expected: true
+    - input: {s1: "tops", s2: "spot"}
+      expected: true
+    - input: {s1: "aabb", s2: "abab"}
+      expected: true
+    - input: {s1: "abcdef", s2: "fecabd"}
+      expected: true

@@ -1,0 +1,121 @@
+slug: coldest-reading
+title: 'Debug: Coldest Reading'
+difficulty: easy
+mode: debug
+concepts:
+- debug-conditions
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  A weather station logs temperatures in °C. `coldest` should return the **lowest** reading.
+    The list always has at least one reading, and readings can be negative.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    readings:
+    - 3
+    - -2
+    - 5
+  output: -2
+- input: &id002
+    readings:
+    - 12
+    - 8
+    - 15
+  output: 8
+constraints:
+- 1 <= len(readings) <= 10000
+- -100 <= readings[i] <= 100
+signature:
+  function: coldest
+  params:
+  - name: readings
+    type: list[int]
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def coldest(self, readings: List[int]) -> int:
+            low = 0
+            for r in readings:
+                if r < low:
+                    low = r
+            return low
+reference_solution:
+  python: |
+    class Solution:
+        def coldest(self, readings: List[int]) -> int:
+            low = readings[0]
+            for r in readings:
+                if r < low:
+                    low = r
+            return low
+bug:
+  lines:
+  - 3
+  summary: low starts at 0, so when every reading is above zero the answer stays 0 instead of the real minimum.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: Which inputs fail? Look at whether their readings are all positive.
+  2: The answer for all-positive readings is 0, a value that isn't even in the list. Where could 0 come from?
+  3: 'Line 3: what should the running minimum start as?'
+  4: 'Start from a real reading: `low = readings[0]` (or `float(''inf'')`).'
+tests:
+  visible:
+  - input: *id001
+    expected: -2
+  - input: *id002
+    expected: 8
+  hidden:
+  - input:
+      readings:
+      - 7
+    expected: 7
+  - input:
+      readings:
+      - -1
+    expected: -1
+  - input:
+      readings:
+      - 0
+      - 0
+    expected: 0
+  - input:
+      readings:
+      - 5
+      - 4
+      - 3
+      - 2
+      - 1
+    expected: 1
+  - input:
+      readings:
+      - -5
+      - -9
+      - -1
+    expected: -9
+  - input:
+      readings:
+      - 100
+      - 1
+      - 100
+    expected: 1
+  - input:
+      readings:
+      - 2
+      - 2
+      - 2
+    expected: 2
+  - input:
+      readings:
+      - 40
+      - -40
+    expected: -40
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(100, 1000), "max": 10000}[size]
+      return {"readings": [rng.randint(-100, 100) for _ in range(n)]}

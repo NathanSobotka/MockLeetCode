@@ -1,0 +1,100 @@
+slug: wiggle-subsequence
+title: Wiggle Subsequence
+difficulty: medium
+source: classic
+leetcode: {number: 376, url: "https://leetcode.com/problems/wiggle-subsequence/"}
+lists: []
+concepts: [dynamic-programming, greedy]
+description: |
+  A sequence **wiggles** if the differences between neighbours strictly
+  alternate between positive and negative (a single element, or two
+  different elements, also count). Return the length of the longest
+  wiggling subsequence of `nums`.
+examples:
+  - input: {nums: [3, 8, 4, 9, 9, 2]}
+    output: 5
+    explanation: "3, 8, 4, 9, 2 (up, down, up, down)."
+  - input: {nums: [5, 5]}
+    output: 1
+constraints:
+  - "1 <= len(nums) <= 1000; 0 <= nums[i] <= 1000"
+signature:
+  function: wiggle_max_length
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def wiggle_max_length(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def wiggle_max_length(self, nums: List[int]) -> int:
+            up = down = 1      # longest wiggle so far ending with a rise / with a fall
+            for i in range(1, len(nums)):
+                if nums[i] > nums[i - 1]:
+                    up = down + 1          # extend a sequence that last went down
+                elif nums[i] < nums[i - 1]:
+                    down = up + 1
+            return max(up, down)
+brute_force:
+  python: |
+    class Solution:
+        def wiggle_max_length(self, nums):
+            n = len(nums)
+            up = [1] * n           # O(n²) DP over the previous chosen element
+            down = [1] * n
+            for i in range(n):
+                for j in range(i):
+                    if nums[j] < nums[i]:
+                        up[i] = max(up[i], down[j] + 1)
+                    elif nums[j] > nums[i]:
+                        down[i] = max(down[i], up[j] + 1)
+            return max(max(up), max(down))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 1000}[size]
+      top = rng.choice([2, 10, 1000])
+      return {"nums": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Keep two numbers: the longest wiggle so far that ends going **up**, and the
+    longest that ends going **down**. How does a new element change them?
+  2: |
+    If it's higher than the previous element, `up = down + 1`; if lower,
+    `down = up + 1`; if equal, nothing changes. Using only the previous element
+    is enough: in a run of rises, keeping the latest (highest) value is never worse.
+  3: |
+    [3, 8, 4, 9, 9, 2]: up/down go (2, 1), (2, 3), (4, 3), (4, 3), (4, 5) → 5.
+  4: |
+    ```
+    up = down = 1
+    for i in 1..n-1: if rise: up = down + 1 elif fall: down = up + 1
+    return max(up, down)
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 8, 4, 9, 9, 2]}
+      expected: 5
+    - input: {nums: [5, 5]}
+      expected: 1
+  hidden:
+    - input: {nums: [7]}
+      expected: 1
+    - input: {nums: [1, 2]}
+      expected: 2
+    - input: {nums: [1, 2, 3, 4, 5]}
+      expected: 2
+    - input: {nums: [5, 4, 3, 2, 1]}
+      expected: 2
+    - input: {nums: [2, 2, 2, 3]}
+      expected: 2
+    - input: {nums: [1, 3, 2, 4, 3, 5]}
+      expected: 6
+    - input: {nums: [0, 0, 5, 5, 0, 0, 5]}
+      expected: 4
+    - input: {nums: [10, 20, 15, 15, 30, 25, 25, 40, 5]}
+      expected: 7

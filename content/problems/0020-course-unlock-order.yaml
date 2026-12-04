@@ -1,0 +1,151 @@
+slug: course-unlock-order
+title: Course Unlock Order
+difficulty: medium
+concepts: [graphs]
+description: |
+  An online academy has `n` courses numbered `0` to `n - 1`. Each pair
+  `[a, b]` in `unlocks` means course `b` must be finished **before** course
+  `a` becomes available.
+
+  Return any order in which a student can take all `n` courses while
+  respecting every rule. If the rules contain a loop so that no such order
+  exists, return an empty list.
+examples:
+  - input: {n: 4, unlocks: [[1, 0], [2, 0], [3, 1], [3, 2]]}
+    output: [0, 1, 2, 3]
+    explanation: "[0, 2, 1, 3] is also correct."
+  - input: {n: 2, unlocks: [[0, 1], [1, 0]]}
+    output: []
+    explanation: "Each course needs the other first."
+constraints:
+  - "1 <= n <= 10000"
+  - "0 <= len(unlocks) <= 50000"
+  - "0 <= a, b < n and a != b"
+  - "pairs may repeat"
+signature:
+  function: course_order
+  params:
+    - {name: n, type: int}
+    - {name: unlocks, type: "list[list[int]]"}
+  returns: "list[int]"
+comparator:
+  type: checker
+  code: |
+    def check(inp, expected, actual):
+        n, pairs = inp["n"], inp["unlocks"]
+        if expected == []:
+            return actual == []
+        if not isinstance(actual, list) or sorted(actual) != list(range(n)):
+            return False
+        pos = {c: i for i, c in enumerate(actual)}
+        return all(pos[b] < pos[a] for a, b in pairs)
+starter_code:
+  python: |
+    class Solution:
+        def course_order(self, n: int, unlocks: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+    class Solution:
+        def course_order(self, n: int, unlocks: List[List[int]]) -> List[int]:
+            after = [[] for _ in range(n)]
+            needs = [0] * n
+            for a, b in unlocks:
+                after[b].append(a)
+                needs[a] += 1
+            queue = deque(c for c in range(n) if needs[c] == 0)
+            order = []
+            while queue:
+                c = queue.popleft()
+                order.append(c)
+                for nxt in after[c]:
+                    needs[nxt] -= 1
+                    if needs[nxt] == 0:
+                        queue.append(nxt)
+            return order if len(order) == n else []
+brute_force:
+  python: |
+    class Solution:
+        def course_order(self, n, unlocks):
+            done, order = set(), []
+            while len(order) < n:
+                progress = False
+                for c in range(n):
+                    if c not in done and all(b in done for a, b in unlocks if a == c):
+                        done.add(c)
+                        order.append(c)
+                        progress = True
+                        break
+                if not progress:
+                    return []
+            return order
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          n, m = rng.randint(1, 6), rng.randint(0, 8)
+      elif size == "large":
+          n, m = rng.randint(1, 500), rng.randint(0, 1500)
+      else:
+          n, m = 10000, 50000
+      perm = list(range(n))
+      rng.shuffle(perm)
+      pairs = []
+      if n >= 2:
+          for _ in range(m):
+              i, j = sorted(rng.sample(range(n), 2))
+              pairs.append([perm[j], perm[i]])  # perm[i] before perm[j]: acyclic
+          if size != "max" and rng.random() < 0.3:
+              a, b = rng.sample(range(n), 2)
+              pairs += [[a, b], [b, a]]  # force a cycle
+      return {"n": n, "unlocks": pairs}
+generated_tests: 15
+cross_check_trials: 300
+complexity: {time: "O(n + m)", space: "O(n + m)"}
+hints:
+  1: |
+    Which courses can a brand-new student take on day one? After they finish
+    one, how does that change what's available?
+  2: |
+    This is **topological sorting** of a directed graph. Kahn's algorithm:
+    track how many unmet prerequisites each course has, and keep a queue of
+    courses with zero.
+  3: |
+    n = 4, unlocks = [[1,0],[2,0],[3,1],[3,2]]. Needs: [0, 1, 1, 2].
+    Queue [0]. Take 0: courses 1 and 2 drop to 0 needs -> queue [1, 2].
+    Take 1: course 3 drops to 1. Take 2: course 3 drops to 0 -> queue [3].
+    Take 3. Order [0, 1, 2, 3], all 4 courses, so it's valid.
+  4: |
+    ```
+    build list after[b] of courses that need b; needs[a] = count
+    queue = courses with needs == 0
+    order = []
+    while queue: c = pop; order.append(c)
+        for nxt in after[c]: needs[nxt] -= 1; if 0: push nxt
+    return order if len(order) == n else []
+    ```
+tests:
+  visible:
+    - input: {n: 4, unlocks: [[1, 0], [2, 0], [3, 1], [3, 2]]}
+      expected: [0, 1, 2, 3]
+    - input: {n: 2, unlocks: [[0, 1], [1, 0]]}
+      expected: []
+    - input: {n: 1, unlocks: []}
+      expected: [0]
+  hidden:
+    - input: {n: 3, unlocks: []}
+      expected: [0, 1, 2]
+    - input: {n: 3, unlocks: [[1, 0], [2, 1]]}
+      expected: [0, 1, 2]
+    - input: {n: 3, unlocks: [[0, 1], [1, 2], [2, 0]]}
+      expected: []
+    - input: {n: 3, unlocks: [[1, 0], [1, 0]]}
+      expected: [0, 1, 2]
+    - input: {n: 5, unlocks: [[4, 3], [3, 2], [2, 1], [1, 0]]}
+      expected: [0, 1, 2, 3, 4]
+    - input: {n: 4, unlocks: [[1, 0], [2, 1], [3, 2], [1, 3]]}
+      expected: []
+    - input: {n: 6, unlocks: [[5, 0], [5, 1], [4, 2], [3, 4]]}
+      expected: [0, 1, 2, 4, 3, 5]
+    - input: {n: 2, unlocks: [[0, 1]]}
+      expected: [1, 0]

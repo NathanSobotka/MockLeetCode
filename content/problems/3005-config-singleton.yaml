@@ -1,0 +1,324 @@
+slug: config-singleton
+title: 'Pattern: App Config (Singleton)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-creational
+pattern: singleton
+description: |
+  All parts of an app read the same settings. Implement a configuration store as a **Singleton**:
+  every `ConfigClient` must see the same single settings object.
+
+  | Call | Returns |
+  |---|---|
+  | `ConfigClient()` | |
+  | `reset()` | clears every setting (each test starts with this) |
+  | `set(key, value)` | |
+  | `get(key)` | the value, or `None` |
+  | `from_new_client(key)` | what a brand-new `ConfigClient()` reads for `key` |
+  | `same_store()` | True if this client and a brand-new client share the same settings object |
+
+  **Design goal:** one settings class that can only ever have one instance (for example through
+  `__new__` and a class attribute, or a cached accessor function). Read the lesson's caution: in real
+  code, passing the object in is usually better.
+examples:
+- input: &id001
+    operations:
+    - ConfigClient
+    - reset
+    - set
+    - from_new_client
+    - same_store
+    arguments:
+    - []
+    - []
+    - - theme
+      - dark
+    - - theme
+    - []
+  output: &id002
+  - null
+  - null
+  - null
+  - dark
+  - true
+constraints: []
+signature:
+  class_name: ConfigClient
+  returns: list
+starter_code:
+  python: |
+    class ConfigClient:
+        """Singleton: every client must share ONE settings object, created once."""
+
+        def reset(self) -> None:
+            raise NotImplementedError
+
+        def set(self, key: str, value) -> None:
+            raise NotImplementedError
+
+        def get(self, key: str):
+            raise NotImplementedError
+
+        def from_new_client(self, key: str):
+            raise NotImplementedError
+
+        def same_store(self) -> bool:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class AppConfig:
+        _instance = None
+
+        def __new__(cls):
+            if cls._instance is None:
+                cls._instance = super().__new__(cls)
+                cls._instance.values = {}
+            return cls._instance
+
+
+    class ConfigClient:
+        def __init__(self):
+            self.config = AppConfig()
+
+        def reset(self) -> None:
+            self.config.values.clear()
+
+        def set(self, key: str, value) -> None:
+            self.config.values[key] = value
+
+        def get(self, key: str):
+            return self.config.values.get(key)
+
+        def from_new_client(self, key: str):
+            return ConfigClient().get(key)
+
+        def same_store(self) -> bool:
+            return ConfigClient().config is self.config
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      has_new = any("__new__" in methods(c) for c in classes(tree).values())
+      has_instance_attr = any(
+          isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and "instance" in t.id.lower() for t in n.targets)
+          for c in classes(tree).values() for n in c.body)
+      cached = any(isinstance(d, (ast.Name, ast.Attribute)) and getattr(d, "id", getattr(d, "attr", "")) in ("cache", "lru_cache")
+                   or isinstance(d, ast.Call) and getattr(d.func, "id", getattr(d.func, "attr", "")) in ("cache", "lru_cache")
+                   for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) for d in n.decorator_list)
+      if not (has_new or has_instance_attr or cached):
+          return ["Expected a single shared settings instance: __new__ with a class attribute such as _instance, "
+                  "or a cached accessor function (functools.cache)."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: If each client creates its own dict, what does a second client see?
+  2: The settings must be created once and handed to everyone. Who should remember that single instance?
+  3: A class attribute `_instance = None` plus `__new__` that creates it only the first time.
+  4: ConfigClient.__init__ does `self.config = AppConfig()` - every call returns the same object, so `is` comparisons
+    are True.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - get
+      arguments:
+      - []
+      - []
+      - - missing
+    expected:
+    - null
+    - null
+    - null
+  hidden:
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - from_new_client
+      arguments:
+      - []
+      - []
+      - - theme
+    expected:
+    - null
+    - null
+    - null
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - set
+      - set
+      - get
+      - from_new_client
+      arguments:
+      - []
+      - []
+      - - a
+        - 1
+      - - a
+        - 2
+      - - a
+      - - a
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - 2
+    - 2
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - set
+      - reset
+      - get
+      arguments:
+      - []
+      - []
+      - - x
+        - true
+      - []
+      - - x
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - null
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - same_store
+      - same_store
+      arguments:
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - true
+    - true
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - set
+      - from_new_client
+      arguments:
+      - []
+      - []
+      - - list
+        - - 1
+          - 2
+      - - list
+    expected:
+    - null
+    - null
+    - null
+    - - 1
+      - 2
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - set
+      - get
+      arguments:
+      - []
+      - []
+      - - k
+        - null
+      - - k
+    expected:
+    - null
+    - null
+    - null
+    - null
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - set
+      - set
+      - from_new_client
+      - get
+      arguments:
+      - []
+      - []
+      - - lang
+        - en
+      - - tz
+        - UTC
+      - - tz
+      - - lang
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - UTC
+    - en
+  - input:
+      operations:
+      - ConfigClient
+      - reset
+      - get
+      arguments:
+      - []
+      - []
+      - - lang
+    expected:
+    - null
+    - null
+    - null

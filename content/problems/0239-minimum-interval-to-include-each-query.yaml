@@ -1,0 +1,116 @@
+slug: minimum-interval-to-include-each-query
+title: Minimum Interval to Include Each Query
+difficulty: hard
+source: classic
+leetcode: {number: 1851, url: "https://leetcode.com/problems/minimum-interval-to-include-each-query/"}
+lists: [neetcode150]
+concepts: [intervals, heaps, binary-search]
+description: |
+  `intervals[i] = [left, right]` is a closed interval of size
+  `right − left + 1`. For each value in `queries`, find the **size of the
+  smallest interval** that contains it (`left <= q <= right`), or `-1` if no
+  interval does. Return the answers in the order of `queries`.
+examples:
+  - input: {intervals: [[2, 5], [3, 4], [6, 9]], queries: [3, 5, 7, 10]}
+    output: [2, 4, 4, -1]
+    explanation: "3 is in [2,5] (size 4) and [3,4] (size 2). 5 only in [2,5]. 7 in [6,9]. 10 in none."
+  - input: {intervals: [[1, 1]], queries: [1, 2]}
+    output: [1, -1]
+constraints:
+  - "1 <= len(intervals), len(queries) <= 10^5"
+  - "1 <= left <= right <= 10^7; 1 <= queries[j] <= 10^7"
+signature:
+  function: min_interval
+  params:
+    - {name: intervals, type: "list[list[int]]"}
+    - {name: queries, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def min_interval(self, intervals: List[List[int]], queries: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def min_interval(self, intervals: List[List[int]], queries: List[int]) -> List[int]:
+            intervals = sorted(intervals)
+            answer = {}
+            heap, i = [], 0                    # (size, right) of intervals that started at or before q
+            for q in sorted(set(queries)):     # answer queries offline, smallest first
+                while i < len(intervals) and intervals[i][0] <= q:
+                    left, right = intervals[i]
+                    heapq.heappush(heap, (right - left + 1, right))
+                    i += 1
+                while heap and heap[0][1] < q:  # ended before q: useless now and for later queries
+                    heapq.heappop(heap)
+                answer[q] = heap[0][0] if heap else -1
+            return [answer[q] for q in queries]
+brute_force:
+  python: |
+    class Solution:
+        def min_interval(self, intervals, queries):
+            out = []
+            for q in queries:
+                sizes = [r - l + 1 for l, r in intervals if l <= q <= r]
+                out.append(min(sizes) if sizes else -1)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 200), "max": 100000}[size]
+      m = {"small": rng.randint(1, 6), "large": rng.randint(1, 200), "max": 100000}[size]
+      top = 15 if size == "small" else 10**7
+      out = []
+      for _ in range(n):
+          l = rng.randint(1, top)
+          out.append([l, rng.randint(l, min(top, l + (6 if size == "small" else top // 50)))])
+      return {"intervals": out, "queries": [rng.randint(1, top) for _ in range(m)]}
+complexity: {time: "O((n + q) log n + q log q)", space: "O(n + q)"}
+hints:
+  1: |
+    Checking every interval for every query is O(n·q). What if you process
+    the queries in **sorted order**: which intervals become relevant, and
+    which stop being relevant?
+  2: |
+    Sort intervals by left end and queries by value. For each query, push
+    every interval with `left <= q` into a **min-heap keyed by size**. Then pop
+    intervals from the top whose `right < q`: they can't contain this query or
+    any larger one. The top is the answer.
+  3: |
+    Intervals [2,5], [3,4], [6,9]. q = 3: push (4, 5), (2, 4) → top size 2.
+    q = 5: top (2, 4) ends at 4 < 5 → pop → top (4, 5) → 4. q = 7: push (4, 9);
+    pop (4, 5) → 4. q = 10: pop (4, 9) → empty → −1.
+    Remember to report answers in the original query order.
+  4: |
+    ```
+    sort intervals; for q in sorted(queries):
+        push (r - l + 1, r) for intervals with l <= q
+        pop while heap top's r < q
+        ans[q] = top size or -1
+    return [ans[q] for q in queries]
+    ```
+tests:
+  visible:
+    - input: {intervals: [[2, 5], [3, 4], [6, 9]], queries: [3, 5, 7, 10]}
+      expected: [2, 4, 4, -1]
+    - input: {intervals: [[1, 1]], queries: [1, 2]}
+      expected: [1, -1]
+  hidden:
+    - input: {intervals: [[5, 5]], queries: [4, 5, 6]}
+      expected: [-1, 1, -1]
+    - input: {intervals: [[1, 10], [4, 6]], queries: [5, 5, 1]}
+      expected: [3, 3, 10]
+    - input: {intervals: [[1, 3], [3, 5], [5, 7]], queries: [3, 5, 8]}
+      expected: [3, 3, -1]
+    - input: {intervals: [[2, 2], [1, 3], [2, 4]], queries: [2, 1, 4]}
+      expected: [1, 3, 3]
+    - input: {intervals: [[1, 10000000]], queries: [10000000, 1]}
+      expected: [10000000, 10000000]
+    - input: {intervals: [[8, 12], [9, 9], [10, 20], [1, 30]], queries: [9, 15, 25, 31]}
+      expected: [1, 11, 30, -1]
+    - input: {intervals: [[3, 6], [3, 6], [4, 5]], queries: [6, 4]}
+      expected: [4, 2]
+    - input: {intervals: [[7, 8], [2, 3]], queries: [1, 5, 9]}
+      expected: [-1, -1, -1]

@@ -1,0 +1,99 @@
+slug: happy-number
+title: Happy Number
+difficulty: easy
+source: classic
+leetcode: {number: 202, url: "https://leetcode.com/problems/happy-number/"}
+lists: []
+concepts: [hash-maps, two-pointers]
+description: |
+  Repeatedly replace `n` by the sum of the squares of its digits. If this
+  eventually reaches `1`, `n` is **happy**; otherwise the process loops
+  forever without reaching 1. Return `true` if `n` is happy.
+examples:
+  - input: {n: 13}
+    output: true
+    explanation: "13 → 1 + 9 = 10 → 1 + 0 = 1."
+  - input: {n: 4}
+    output: false
+    explanation: "4 → 16 → 37 → 58 → 89 → 145 → 42 → 20 → 4: a loop."
+constraints:
+  - "1 <= n <= 2^31 − 1"
+signature:
+  function: is_happy
+  params:
+    - {name: n, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_happy(self, n: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_happy(self, n: int) -> bool:
+            def step(x):
+                total = 0
+                while x:
+                    x, d = divmod(x, 10)
+                    total += d * d
+                return total
+            # Floyd's cycle detection: the fast pointer moves two steps per loop
+            slow, fast = n, step(n)
+            while fast != 1 and slow != fast:
+                slow = step(slow)
+                fast = step(step(fast))
+            return fast == 1
+brute_force:
+  python: |
+    class Solution:
+        def is_happy(self, n):
+            seen = set()                      # remember every value; a repeat means a loop
+            while n != 1 and n not in seen:
+                seen.add(n)
+                n = sum(int(d) ** 2 for d in str(n))
+            return n == 1
+generator: |
+  def generate(rng, size):
+      top = {"small": 100, "large": 10**6, "max": 2**31 - 1}[size]
+      return {"n": rng.randint(1, top)}
+complexity: {time: "O(log n) per step; the sequence quickly drops below 1000", space: "O(1)"}
+hints:
+  1: |
+    The process either reaches 1 or repeats a value (once n is small, there are
+    only so many possible values). How do you detect a repeat?
+  2: |
+    Keep a set of values seen so far; stop at 1 or at a repeat. For O(1) memory,
+    use Floyd's tortoise and hare: one pointer steps once, the other twice; they
+    meet inside a loop, or the fast one reaches 1.
+  3: |
+    13 → 10 → 1: happy. 4 enters the loop 4 → 16 → 37 → 58 → 89 → 145 → 42 → 20 → 4.
+  4: |
+    ```
+    slow, fast = n, step(n)
+    while fast != 1 and slow != fast: slow = step(slow); fast = step(step(fast))
+    return fast == 1
+    ```
+tests:
+  visible:
+    - input: {n: 13}
+      expected: true
+    - input: {n: 4}
+      expected: false
+  hidden:
+    - input: {n: 1}
+      expected: true
+    - input: {n: 3}
+      expected: false
+    - input: {n: 7}
+      expected: true
+    - input: {n: 10}
+      expected: true
+    - input: {n: 100}
+      expected: true
+    - input: {n: 145}
+      expected: false
+    - input: {n: 1111111}
+      expected: true
+    - input: {n: 2147483647}
+      expected: false

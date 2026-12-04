@@ -1,0 +1,115 @@
+slug: employee-free-time
+title: Employee Free Time
+difficulty: hard
+source: classic
+leetcode: {number: 759, url: "https://leetcode.com/problems/employee-free-time/"}
+lists: []
+concepts: [intervals, heaps]
+description: |
+  `schedule[k]` lists the busy intervals `[start, end]` of employee `k`,
+  sorted and non-overlapping. Return the intervals of **positive length** when
+  every employee is free, sorted. Ignore the time before the first busy
+  interval and after the last one.
+examples:
+  - input: {schedule: [[[2, 4], [9, 10]], [[3, 5]], [[7, 8]]]}
+    output: [[5, 7], [8, 9]]
+    explanation: "Someone is busy during 2–5, 7–8 and 9–10."
+  - input: {schedule: [[[1, 2]], [[2, 3]]]}
+    output: []
+    explanation: "The busy times touch at 2, so there's no free gap."
+constraints:
+  - "1 <= len(schedule), len(schedule[k]) <= 50"
+  - "0 <= start < end <= 10^8"
+signature:
+  function: employee_free_time
+  params:
+    - {name: schedule, type: "list[list[list[int]]]"}
+  returns: "list[list[int]]"
+starter_code:
+  python: |
+    class Solution:
+        def employee_free_time(self, schedule: List[List[List[int]]]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def employee_free_time(self, schedule: List[List[List[int]]]) -> List[List[int]]:
+            # k-way merge of the sorted per-employee lists, tracking the end of busy time so far
+            heap = [(emp[0][0], k, 0) for k, emp in enumerate(schedule) if emp]
+            heapq.heapify(heap)
+            free, busy_until = [], None
+            while heap:
+                start, k, i = heapq.heappop(heap)
+                end = schedule[k][i][1]
+                if busy_until is not None and start > busy_until:
+                    free.append([busy_until, start])     # a gap where nobody is busy
+                busy_until = end if busy_until is None else max(busy_until, end)
+                if i + 1 < len(schedule[k]):
+                    heapq.heappush(heap, (schedule[k][i + 1][0], k, i + 1))
+            return free
+brute_force:
+  python: |
+    class Solution:
+        def employee_free_time(self, schedule):
+            all_iv = sorted(iv for emp in schedule for iv in emp)
+            merged = []
+            for s, e in all_iv:
+                if merged and s <= merged[-1][1]:
+                    merged[-1][1] = max(merged[-1][1], e)
+                else:
+                    merged.append([s, e])
+            return [[merged[i][1], merged[i + 1][0]] for i in range(len(merged) - 1)]
+generator: |
+  def generate(rng, size):
+      people = {"small": rng.randint(1, 3), "large": rng.randint(1, 20), "max": 50}[size]
+      per = {"small": 3, "large": 15, "max": 50}[size]
+      top = 30 if size == "small" else 10**8
+      schedule = []
+      for _ in range(people):
+          k = rng.randint(1, per)
+          pts = sorted(rng.sample(range(top + 1), 2 * k))
+          schedule.append([[pts[2 * i], pts[2 * i + 1]] for i in range(k)])
+      return {"schedule": schedule}
+complexity: {time: "O(N log k) for N intervals and k employees", space: "O(k)"}
+hints:
+  1: |
+    Who is busy doesn't matter, only **when** anyone is busy. Can you combine
+    everyone's intervals into one picture of busy time?
+  2: |
+    Merge all intervals (overlapping or touching ones combine); the gaps between
+    consecutive merged blocks are the answer. Since each employee's list is
+    already sorted, a **heap-based k-way merge** avoids a full sort.
+  3: |
+    In start order: [2,4], [3,5], [7,8], [9,10]. Busy until 4, then 5. 7 > 5 → gap [5,7].
+    Busy until 8. 9 > 8 → gap [8,9].
+  4: |
+    ```
+    heap of (first start, employee, 0)
+    pop in start order: if start > busy_until: free.append([busy_until, start])
+                        busy_until = max(busy_until, end); push that employee's next interval
+    ```
+tests:
+  visible:
+    - input: {schedule: [[[2, 4], [9, 10]], [[3, 5]], [[7, 8]]]}
+      expected: [[5, 7], [8, 9]]
+    - input: {schedule: [[[1, 2]], [[2, 3]]]}
+      expected: []
+  hidden:
+    - input: {schedule: [[[0, 1]]]}
+      expected: []
+    - input: {schedule: [[[0, 1], [3, 4]]]}
+      expected: [[1, 3]]
+    - input: {schedule: [[[0, 10]], [[2, 3], [5, 6]]]}
+      expected: []
+    - input: {schedule: [[[1, 2], [5, 6]], [[1, 3]], [[4, 10]]]}
+      expected: [[3, 4]]
+    - input: {schedule: [[[3, 4]], [[1, 2]], [[5, 6]]]}
+      expected: [[2, 3], [4, 5]]
+    - input: {schedule: [[[0, 100000000]], [[50, 60]]]}
+      expected: []
+    - input: {schedule: [[[1, 4], [6, 8], [12, 15]], [[2, 5], [9, 11]], [[16, 18]]]}
+      expected: [[5, 6], [8, 9], [11, 12], [15, 16]]
+    - input: {schedule: [[[5, 7], [10, 12]], [[6, 11]], [[13, 14], [20, 21]]]}
+      expected: [[12, 13], [14, 20]]

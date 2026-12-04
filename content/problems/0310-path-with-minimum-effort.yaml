@@ -1,0 +1,121 @@
+slug: path-with-minimum-effort
+title: Path With Minimum Effort
+difficulty: medium
+source: classic
+leetcode: {number: 1631, url: "https://leetcode.com/problems/path-with-minimum-effort/"}
+lists: []
+concepts: [graphs, heaps, binary-search]
+description: |
+  `heights` is a `rows × cols` grid. A hiker walks from the top-left cell to
+  the bottom-right cell, moving up, down, left or right. A route's **effort**
+  is the largest absolute height difference between two consecutive cells on
+  it. Return the minimum possible effort.
+examples:
+  - input: {heights: [[1, 4, 2], [2, 9, 3], [3, 5, 4]]}
+    output: 2
+    explanation: "Down the left column (1, 2, 3), then 5 and 4: the biggest step is 3 → 5."
+  - input: {heights: [[5, 5, 5, 5]]}
+    output: 0
+constraints:
+  - "1 <= rows, cols <= 100"
+  - "1 <= heights[r][c] <= 10^6"
+signature:
+  function: minimum_effort_path
+  params:
+    - {name: heights, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def minimum_effort_path(self, heights: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def minimum_effort_path(self, heights: List[List[int]]) -> int:
+            rows, cols = len(heights), len(heights[0])
+            best = [[float("inf")] * cols for _ in range(rows)]
+            best[0][0] = 0
+            heap = [(0, 0, 0)]
+            while heap:                       # Dijkstra where a path's "length" is its max step
+                effort, r, c = heapq.heappop(heap)
+                if effort > best[r][c]:
+                    continue
+                if (r, c) == (rows - 1, cols - 1):
+                    return effort
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < cols:
+                        e = max(effort, abs(heights[nr][nc] - heights[r][c]))
+                        if e < best[nr][nc]:
+                            best[nr][nc] = e
+                            heapq.heappush(heap, (e, nr, nc))
+            return 0
+brute_force:
+  python: |
+    class Solution:
+        def minimum_effort_path(self, heights):
+            rows, cols = len(heights), len(heights[0])
+            steps = sorted({abs(heights[r][c] - heights[nr][nc])
+                            for r in range(rows) for c in range(cols)
+                            for nr, nc in ((r + 1, c), (r, c + 1)) if nr < rows and nc < cols} | {0})
+            for limit in steps:               # the answer is one of the step sizes: try each
+                seen, stack = {(0, 0)}, [(0, 0)]
+                while stack:
+                    r, c = stack.pop()
+                    for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                        if (0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in seen
+                                and abs(heights[nr][nc] - heights[r][c]) <= limit):
+                            seen.add((nr, nc)); stack.append((nr, nc))
+                if (rows - 1, cols - 1) in seen:
+                    return limit
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 4), "large": rng.randint(1, 12), "max": 100}[size]
+      cols = {"small": rng.randint(1, 4), "large": rng.randint(1, 12), "max": 100}[size]
+      top = 9 if size == "small" else 10**6
+      return {"heights": [[rng.randint(1, top) for _ in range(cols)] for _ in range(rows)]}
+complexity: {time: "O(R·C · log(R·C))", space: "O(R·C)"}
+hints:
+  1: |
+    A route's cost isn't a sum here; it's the **maximum** step. Does Dijkstra
+    still work if "distance" means "largest step so far"?
+  2: |
+    Yes: extending a route can only keep or raise its maximum, so the
+    greedy "settle the cheapest cell first" argument still holds. Run Dijkstra
+    with `effort = max(effort, |step|)`. (Binary search on the limit plus a
+    flood fill, or union-find over edges sorted by size, also work.)
+  3: |
+    From 1: going right costs 3 (to 4), going down costs 1 (to 2). Follow the
+    cheapest: 2 (1), 3 (1), 5 (2), 4 (1). Max step 2. Any route through 9 or
+    the top row costs at least 3.
+  4: |
+    ```
+    best[0][0] = 0; heap = [(0, 0, 0)]
+    pop (e, r, c); skip if stale; return e at the target
+    for neighbour: ne = max(e, |diff|); if ne < best: update and push
+    ```
+tests:
+  visible:
+    - input: {heights: [[1, 4, 2], [2, 9, 3], [3, 5, 4]]}
+      expected: 2
+    - input: {heights: [[5, 5, 5, 5]]}
+      expected: 0
+  hidden:
+    - input: {heights: [[7]]}
+      expected: 0
+    - input: {heights: [[1], [10]]}
+      expected: 9
+    - input: {heights: [[1, 1000000]]}
+      expected: 999999
+    - input: {heights: [[1, 2], [4, 3]]}
+      expected: 1
+    - input: {heights: [[1, 9, 9], [2, 9, 9], [3, 4, 5]]}
+      expected: 1
+    - input: {heights: [[10, 1, 10], [10, 1, 10], [10, 1, 10]]}
+      expected: 9
+    - input: {heights: [[4, 8, 3, 6], [7, 2, 9, 1], [5, 6, 2, 7]]}
+      expected: 5
+    - input: {heights: [[1, 3, 5, 7, 9], [100, 100, 100, 100, 11], [21, 19, 17, 15, 13]]}
+      expected: 2

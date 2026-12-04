@@ -1,0 +1,112 @@
+slug: interval-list-intersections
+title: Interval List Intersections
+difficulty: medium
+source: classic
+leetcode: {number: 986, url: "https://leetcode.com/problems/interval-list-intersections/"}
+lists: []
+concepts: [intervals, two-pointers]
+description: |
+  `first` and `second` are each lists of **closed** intervals `[start, end]`,
+  pairwise disjoint within their own list and sorted. Return the
+  intersections of the two lists, sorted. A single shared point (`[5, 5]`)
+  counts as an intersection.
+examples:
+  - input: {first: [[1, 4], [6, 9]], second: [[3, 7], [8, 10]]}
+    output: [[3, 4], [6, 7], [8, 9]]
+  - input: {first: [[1, 2]], second: []}
+    output: []
+constraints:
+  - "0 <= len(first), len(second) <= 1000"
+  - "0 <= start <= end <= 10^9; end of one interval < start of the next in the same list"
+signature:
+  function: interval_intersection
+  params:
+    - {name: first, type: "list[list[int]]"}
+    - {name: second, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+starter_code:
+  python: |
+    class Solution:
+        def interval_intersection(self, first: List[List[int]], second: List[List[int]]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def interval_intersection(self, first: List[List[int]], second: List[List[int]]) -> List[List[int]]:
+            i = j = 0
+            out = []
+            while i < len(first) and j < len(second):
+                lo = max(first[i][0], second[j][0])
+                hi = min(first[i][1], second[j][1])
+                if lo <= hi:
+                    out.append([lo, hi])
+                # the interval that ends first can't meet anything further on
+                if first[i][1] < second[j][1]:
+                    i += 1
+                else:
+                    j += 1
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def interval_intersection(self, first, second):
+            out = []
+            for a, b in first:
+                for c, d in second:
+                    if max(a, c) <= min(b, d):
+                        out.append([max(a, c), min(b, d)])
+            return sorted(out)
+generator: |
+  def generate(rng, size):
+      def make(n, top):
+          pts = sorted(rng.sample(range(top + 1), min(2 * n, top + 1)))
+          out = [[pts[i], pts[i + 1]] for i in range(0, len(pts) - 1, 2)]
+          for iv in out:
+              if rng.random() < 0.15:
+                  iv[1] = iv[0]               # some single-point intervals
+          return out
+      n = {"small": 4, "large": 100, "max": 1000}[size]
+      top = 25 if size == "small" else 10**9
+      return {"first": make(rng.randint(0, n), top), "second": make(rng.randint(0, n), top)}
+complexity: {time: "O(m + n)", space: "O(m + n) for the output"}
+hints:
+  1: |
+    How do you intersect just two intervals `[a, b]` and `[c, d]`? Then,
+    since both lists are sorted, can you walk them together like a merge?
+  2: |
+    Two intervals intersect in `[max(a, c), min(b, d)]` if that's non-empty.
+    Use **two pointers**; after comparing, advance the one whose interval ends
+    first (it can't overlap anything later in the other list).
+  3: |
+    [1,4] vs [3,7] → [3,4]; 4 < 7 → advance first. [6,9] vs [3,7] → [6,7]; 9 > 7 →
+    advance second. [6,9] vs [8,10] → [8,9]; 9 < 10 → advance first → done.
+  4: |
+    ```
+    while i < len(A) and j < len(B):
+        lo = max(A[i].start, B[j].start); hi = min(A[i].end, B[j].end)
+        if lo <= hi: out.append([lo, hi])
+        if A[i].end < B[j].end: i++ else: j++
+    ```
+tests:
+  visible:
+    - input: {first: [[1, 4], [6, 9]], second: [[3, 7], [8, 10]]}
+      expected: [[3, 4], [6, 7], [8, 9]]
+    - input: {first: [[1, 2]], second: []}
+      expected: []
+  hidden:
+    - input: {first: [], second: []}
+      expected: []
+    - input: {first: [[1, 5]], second: [[5, 9]]}
+      expected: [[5, 5]]
+    - input: {first: [[1, 5]], second: [[6, 9]]}
+      expected: []
+    - input: {first: [[0, 100]], second: [[1, 2], [4, 5], [7, 7]]}
+      expected: [[1, 2], [4, 5], [7, 7]]
+    - input: {first: [[3, 3]], second: [[3, 3]]}
+      expected: [[3, 3]]
+    - input: {first: [[1, 3], [5, 7], [9, 11]], second: [[2, 10]]}
+      expected: [[2, 3], [5, 7], [9, 10]]
+    - input: {first: [[2, 4], [8, 12]], second: [[1, 2], [4, 8], [12, 15]]}
+      expected: [[2, 2], [4, 4], [8, 8], [12, 12]]
+    - input: {first: [[0, 1000000000]], second: [[999999999, 1000000000]]}
+      expected: [[999999999, 1000000000]]

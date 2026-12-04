@@ -1,0 +1,109 @@
+slug: number-of-recent-calls
+title: Number of Recent Calls
+difficulty: easy
+source: classic
+leetcode: {number: 933, url: "https://leetcode.com/problems/number-of-recent-calls/"}
+lists: []
+concepts: [queues]
+kind: class
+description: |
+  Count how many requests arrived in the last 3000 milliseconds.
+
+  Implement `RecentCounter`:
+  - `RecentCounter()` starts with no requests.
+  - `ping(t)` records a request at time `t` (in milliseconds) and returns
+    how many requests happened in the time range `[t − 3000, t]`, including
+    this one.
+
+  Every call uses a strictly larger `t` than the previous one.
+examples:
+  - input:
+      operations: [RecentCounter, ping, ping, ping, ping]
+      arguments: [[], [10], [2000], [3010], [3011]]
+    output: [null, 1, 2, 3, 3]
+    explanation: "At 3011 the range is [11, 3011], so the request at 10 no longer counts."
+constraints:
+  - "1 <= t <= 10^9"
+  - "at most 10^5 calls to ping"
+signature:
+  class_name: RecentCounter
+  returns: "list"
+starter_code:
+  python: |
+    class RecentCounter:
+        def __init__(self):
+            pass
+
+        def ping(self, t: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class RecentCounter:
+        def __init__(self):
+            self.window = deque()  # times still inside the last 3000 ms, oldest first
+
+        def ping(self, t: int) -> int:
+            self.window.append(t)
+            while self.window[0] < t - 3000:
+                self.window.popleft()
+            return len(self.window)
+brute_force:
+  python: |
+    class RecentCounter:
+        def __init__(self):
+            self.times = []
+
+        def ping(self, t):
+            self.times.append(t)
+            return sum(1 for x in self.times if t - 3000 <= x <= t)
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      t, times = 0, []
+      gap = {"small": 2500, "large": 400, "max": 3}[size]
+      for _ in range(calls):
+          t += rng.randint(1, gap)
+          times.append(t)
+      return {"operations": ["RecentCounter"] + ["ping"] * calls, "arguments": [[]] + [[x] for x in times]}
+complexity: {time: "amortized O(1) per ping", space: "O(requests in the window)"}
+hints:
+  1: |
+    Times only ever increase. Once a request is too old for one ping, can it
+    ever count again?
+  2: |
+    Keep the recent times in a **queue**. On each ping, add the new time at
+    the back and remove times older than `t − 3000` from the front. The queue
+    length is the answer.
+  3: |
+    10 → [10] → 1. 2000 → [10, 2000] → 2. 3010 → 3010 − 3000 = 10, and 10 is
+    not older than that → [10, 2000, 3010] → 3. 3011 → 10 < 11, drop it → 3.
+  4: |
+    ```
+    ping(t):
+        queue.push_back(t)
+        while queue.front < t - 3000: queue.pop_front()
+        return len(queue)
+    ```
+tests:
+  visible:
+    - input: {operations: [RecentCounter, ping, ping, ping, ping], arguments: [[], [10], [2000], [3010], [3011]]}
+      expected: [null, 1, 2, 3, 3]
+  hidden:
+    - input: {operations: [RecentCounter, ping], arguments: [[], [1]]}
+      expected: [null, 1]
+    - input: {operations: [RecentCounter, ping, ping], arguments: [[], [1], [3001]]}
+      expected: [null, 1, 2]
+    - input: {operations: [RecentCounter, ping, ping], arguments: [[], [1], [3002]]}
+      expected: [null, 1, 1]
+    - input: {operations: [RecentCounter, ping, ping, ping], arguments: [[], [5000], [9000], [12001]]}
+      expected: [null, 1, 1, 1]
+    - input: {operations: [RecentCounter, ping, ping, ping, ping, ping], arguments: [[], [1], [2], [3], [4], [5]]}
+      expected: [null, 1, 2, 3, 4, 5]
+    - input: {operations: [RecentCounter, ping, ping, ping], arguments: [[], [100], [100000], [1000000000]]}
+      expected: [null, 1, 1, 1]
+    - input: {operations: [RecentCounter, ping, ping, ping, ping], arguments: [[], [1000], [2500], [4000], [5501]]}
+      expected: [null, 1, 2, 3, 2]
+    - input: {operations: [RecentCounter, ping, ping, ping, ping, ping], arguments: [[], [3000], [3001], [6000], [6001], [6002]]}
+      expected: [null, 1, 2, 3, 3, 3]

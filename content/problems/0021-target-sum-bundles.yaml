@@ -1,0 +1,133 @@
+slug: target-sum-bundles
+title: Target Sum Bundles
+difficulty: medium
+concepts: [backtracking]
+description: |
+  A gift shop sells items at a few different prices (all distinct, positive).
+  A customer has a voucher worth exactly `target` and wants to see every
+  different **bundle** of items whose prices add up to exactly `target`. The
+  same price may be used as many times as they like.
+
+  Two bundles are the same if they contain the same prices the same number of
+  times, regardless of order. Return all different bundles, each as a list of
+  prices. Bundles and the prices inside them may be in any order.
+examples:
+  - input: {prices: [2, 3, 5], target: 8}
+    output: [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+  - input: {prices: [4], target: 6}
+    output: []
+constraints:
+  - "1 <= len(prices) <= 20"
+  - "2 <= prices[i] <= 40, all distinct"
+  - "1 <= target <= 40"
+  - "the answer has at most 300 bundles"
+signature:
+  function: bundles
+  params:
+    - {name: prices, type: "list[int]"}
+    - {name: target, type: int}
+  returns: "list[list[int]]"
+comparator: unordered_nested
+starter_code:
+  python: |
+    class Solution:
+        def bundles(self, prices: List[int], target: int) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def bundles(self, prices: List[int], target: int) -> List[List[int]]:
+            prices = sorted(prices)
+            result, current = [], []
+            def build(start, remaining):
+                if remaining == 0:
+                    result.append(list(current))
+                    return
+                for i in range(start, len(prices)):
+                    p = prices[i]
+                    if p > remaining:
+                        break
+                    current.append(p)
+                    build(i, remaining - p)
+                    current.pop()
+            build(0, target)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def bundles(self, prices, target):
+            # Enumerate how many of each price, via DP over multisets.
+            ways = {0: [()]}
+            for p in sorted(prices):
+                new = {}
+                for total, combos in ways.items():
+                    k = 0
+                    while total + k * p <= target:
+                        for c in combos:
+                            new.setdefault(total + k * p, []).append(c + (p,) * k)
+                        k += 1
+                ways = new
+            return [list(c) for c in ways.get(target, [])]
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          k, target = rng.randint(1, 4), rng.randint(1, 15)
+      else:
+          k, target = rng.randint(1, 8), rng.randint(1, 30)
+      prices = rng.sample(range(2, 41), k)
+      if size == "max":
+          prices, target = [2, 3, 5, 7, 11, 13], 40
+      return {"prices": prices, "target": target}
+generated_tests: 15
+cross_check_trials: 200
+complexity: {time: "O(number of bundles * target) roughly; exponential in the worst case", space: "O(target) recursion depth"}
+hints:
+  1: |
+    [2, 3, 3] and [3, 2, 3] are the same bundle. How could you build bundles so
+    that each one is produced in exactly one order?
+  2: |
+    **Backtracking**: choose prices in non-decreasing order. At each step,
+    try every price at or after the last one you chose, recurse with the
+    smaller remainder, then undo the choice.
+  3: |
+    prices = [2, 3, 5], target = 8. Start with 2 (remaining 6): pick 2 again
+    (4), again (2), again (0) -> [2,2,2,2]. Back up: [2,2,2] + 3? 3 > 2, stop.
+    [2,2] + 3 (rem 1): nothing fits. [2] + 3 (3) + 3 (0) -> [2,3,3].
+    Starting at 3: [3] + 5 (0) -> [3,5]. Starting at 5: 5 + 5 > 8.
+  4: |
+    ```
+    sort prices
+    build(start, remaining):
+        if remaining == 0: record copy of current; return
+        for i from start to end:
+            if prices[i] > remaining: break
+            current.push(prices[i])
+            build(i, remaining - prices[i])   # i, not i + 1: reuse allowed
+            current.pop()
+    build(0, target)
+    ```
+tests:
+  visible:
+    - input: {prices: [2, 3, 5], target: 8}
+      expected: [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+    - input: {prices: [4], target: 6}
+      expected: []
+    - input: {prices: [2], target: 2}
+      expected: [[2]]
+  hidden:
+    - input: {prices: [3], target: 1}
+      expected: []
+    - input: {prices: [2, 3], target: 6}
+      expected: [[3, 3], [2, 2, 2]]
+    - input: {prices: [7, 3, 2], target: 18}
+      expected: [[3, 3, 3, 3, 3, 3], [2, 2, 2, 3, 3, 3, 3], [2, 2, 2, 2, 2, 2, 3, 3], [2, 2, 2, 2, 2, 2, 2, 2, 2], [2, 3, 3, 3, 7], [2, 2, 2, 2, 3, 7], [2, 2, 7, 7]]
+    - input: {prices: [5, 10], target: 20}
+      expected: [[10, 10], [5, 5, 10], [5, 5, 5, 5]]
+    - input: {prices: [40], target: 40}
+      expected: [[40]]
+    - input: {prices: [6, 4], target: 9}
+      expected: []
+    - input: {prices: [2, 4, 6, 8], target: 8}
+      expected: [[8], [4, 4], [2, 2, 4], [2, 2, 2, 2], [2, 6]]
+    - input: {prices: [3, 5, 8], target: 11}
+      expected: [[3, 8], [3, 3, 5]]

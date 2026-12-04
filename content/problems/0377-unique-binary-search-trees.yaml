@@ -1,0 +1,87 @@
+slug: unique-binary-search-trees
+title: Unique Binary Search Trees
+difficulty: medium
+source: classic
+leetcode: {number: 96, url: "https://leetcode.com/problems/unique-binary-search-trees/"}
+lists: []
+concepts: [dynamic-programming, trees]
+description: |
+  Count the structurally different binary search trees that store exactly
+  the values `1 … n`.
+examples:
+  - input: {n: 4}
+    output: 14
+  - input: {n: 2}
+    output: 2
+    explanation: "Root 1 with right child 2, or root 2 with left child 1."
+constraints:
+  - "1 <= n <= 19"
+signature:
+  function: num_trees
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_trees(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def num_trees(self, n: int) -> int:
+            trees = [1] + [0] * n                 # trees[k]: BSTs on k values (empty tree counts once)
+            for k in range(1, n + 1):
+                for root in range(1, k + 1):      # root splits values into root-1 left and k-root right
+                    trees[k] += trees[root - 1] * trees[k - root]
+            return trees[n]
+brute_force:
+  python: |
+    from math import comb
+
+    class Solution:
+        def num_trees(self, n):
+            return comb(2 * n, n) // (n + 1)      # the n-th Catalan number
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(1, 6), "large": rng.randint(1, 14), "max": 19}[size]}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Fix the root value r. Which values must go into the left subtree, and which
+    into the right? Do the actual values matter, or only how many there are?
+  2: |
+    Values below r go left (r − 1 of them), values above go right (n − r). Only
+    the counts matter, so `trees[k] = Σ trees[r − 1] · trees[k − r]` over r = 1…k,
+    with `trees[0] = 1`.
+  3: |
+    trees: 1, 1, 2, 5, then trees[4] = 5 + 2 + 2 + 5 = 14 (root 1: 1·5, root 2: 1·2,
+    root 3: 2·1, root 4: 5·1).
+  4: |
+    ```
+    trees = [1] + [0] * n
+    for k in 1..n: for r in 1..k: trees[k] += trees[r-1] * trees[k-r]
+    ```
+tests:
+  visible:
+    - input: {n: 4}
+      expected: 14
+    - input: {n: 2}
+      expected: 2
+  hidden:
+    - input: {n: 1}
+      expected: 1
+    - input: {n: 3}
+      expected: 5
+    - input: {n: 5}
+      expected: 42
+    - input: {n: 7}
+      expected: 429
+    - input: {n: 10}
+      expected: 16796
+    - input: {n: 15}
+      expected: 9694845
+    - input: {n: 18}
+      expected: 477638700
+    - input: {n: 19}
+      expected: 1767263190

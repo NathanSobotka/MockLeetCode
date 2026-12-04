@@ -1,0 +1,126 @@
+slug: add-two-numbers
+title: Add Two Numbers
+difficulty: medium
+source: classic
+leetcode: {number: 2, url: "https://leetcode.com/problems/add-two-numbers/"}
+lists: [neetcode150]
+concepts: [linked-lists]
+description: |
+  Two non-negative integers are stored as linked lists of digits, **least
+  significant digit first**: the number 382 is `2 → 8 → 3`. Neither list has
+  leading zeros (except the number 0 itself, which is `[0]`).
+
+  Return their sum in the same format.
+examples:
+  - input: {l1: [2, 8, 3], l2: [9, 4]}
+    output: [1, 3, 4]
+    explanation: "382 + 49 = 431."
+  - input: {l1: [9, 9], l2: [1]}
+    output: [0, 0, 1]
+    explanation: "99 + 1 = 100."
+constraints:
+  - "1 <= number of nodes in each list <= 100"
+  - "0 <= digit <= 9"
+signature:
+  function: add_two_numbers
+  params:
+    - {name: l1, type: ListNode}
+    - {name: l2, type: ListNode}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def add_two_numbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def add_two_numbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+            dummy = tail = ListNode()
+            carry = 0
+            while l1 or l2 or carry:   # keep going while anything is left, including a carry
+                total = carry
+                if l1:
+                    total += l1.val
+                    l1 = l1.next
+                if l2:
+                    total += l2.val
+                    l2 = l2.next
+                carry, digit = divmod(total, 10)
+                tail.next = ListNode(digit)
+                tail = tail.next
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def add_two_numbers(self, l1, l2):
+            def to_int(node):
+                digits = []
+                while node:
+                    digits.append(str(node.val))
+                    node = node.next
+                return int("".join(reversed(digits)))
+            total = str(to_int(l1) + to_int(l2))
+            dummy = cur = ListNode()
+            for ch in reversed(total):
+                cur.next = ListNode(int(ch))
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      top = {"small": 4, "large": 40, "max": 100}[size]
+      def number():
+          n = rng.randint(1, top)
+          if n == 1:
+              return [rng.randint(0, 9)]
+          return [rng.randint(0, 9) for _ in range(n - 1)] + [rng.randint(1, 9)]
+      return {"l1": number(), "l2": number()}
+complexity: {time: "O(max(m, n))", space: "O(1) besides the output"}
+hints:
+  1: |
+    The digits come least-significant first, which is exactly the order you
+    add numbers by hand. What do you carry from one column to the next?
+  2: |
+    Walk both lists together, adding the two digits plus the **carry**. Write
+    `total % 10` as the new digit and carry `total // 10`. Keep looping while
+    either list or the carry remains.
+  3: |
+    [2, 8, 3] + [9, 4]: 2 + 9 = 11 → digit 1, carry 1. 8 + 4 + 1 = 13 → 3,
+    carry 1. 3 + 1 = 4. → [1, 3, 4].
+    Don't forget a final carry: 99 + 1 needs an extra node.
+  4: |
+    ```
+    dummy = tail = ListNode(); carry = 0
+    while l1 or l2 or carry:
+        total = carry + (l1.val if l1) + (l2.val if l2); advance both
+        carry, d = divmod(total, 10)
+        tail.next = ListNode(d); tail = tail.next
+    return dummy.next
+    ```
+tests:
+  visible:
+    - input: {l1: [2, 8, 3], l2: [9, 4]}
+      expected: [1, 3, 4]
+    - input: {l1: [9, 9], l2: [1]}
+      expected: [0, 0, 1]
+  hidden:
+    - input: {l1: [0], l2: [0]}
+      expected: [0]
+    - input: {l1: [5], l2: [5]}
+      expected: [0, 1]
+    - input: {l1: [1], l2: [9, 9, 9, 9]}
+      expected: [0, 0, 0, 0, 1]
+    - input: {l1: [3, 2, 1], l2: [6, 7, 8]}
+      expected: [9, 9, 9]
+    - input: {l1: [0], l2: [7, 3]}
+      expected: [7, 3]
+    - input: {l1: [9, 9, 9], l2: [9, 9, 9]}
+      expected: [8, 9, 9, 1]
+    - input: {l1: [4, 0, 6], l2: [6, 9, 3, 2]}
+      expected: [0, 0, 0, 3]
+    - input: {l1: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], l2: [5, 6, 4]}
+      expected: [6, 6, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]

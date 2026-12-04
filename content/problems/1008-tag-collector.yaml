@@ -1,0 +1,144 @@
+slug: tag-collector
+title: 'Debug: Tag Collector'
+difficulty: easy
+mode: debug
+concepts:
+- debug-state
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `collect` returns a new list made of `base` followed by `extra`, without changing the
+    caller's lists. Each call must be independent of earlier calls.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    base:
+    - a
+    extra:
+    - b
+  output: &id002
+  - a
+  - b
+- input: &id003
+    base:
+    - x
+    - y
+    extra: []
+  output: &id004
+  - x
+  - y
+constraints: []
+signature:
+  function: collect
+  params:
+  - name: base
+    type: list[str]
+  - name: extra
+    type: list[str]
+  returns: list[str]
+starter_code:
+  python: |
+    class Solution:
+        def collect(self, base: List[str], extra: List[str], result=[]) -> List[str]:
+            for tag in base:
+                result.append(tag)
+            for tag in extra:
+                result.append(tag)
+            return result
+reference_solution:
+  python: |
+    class Solution:
+        def collect(self, base: List[str], extra: List[str]) -> List[str]:
+            result = []
+            for tag in base:
+                result.append(tag)
+            for tag in extra:
+                result.append(tag)
+            return result
+bug:
+  lines:
+  - 2
+  - 3
+  summary: '`result=[]` is a mutable default argument: the same list is reused by every call, so tags pile up across
+    calls.'
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: The first test passes; later ones contain tags from earlier tests. What survives between calls?
+  2: Where is `result` created, and how many times?
+  3: 'Line 2: a default value is evaluated once, when the function is defined.'
+  4: 'Create the list inside the function: `result = []` on its own line (and drop the default).'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      base: []
+      extra: []
+    expected: []
+  - input:
+      base:
+      - p
+      extra:
+      - q
+      - r
+    expected:
+    - p
+    - q
+    - r
+  - input:
+      base:
+      - a
+      - a
+      extra:
+      - a
+    expected:
+    - a
+    - a
+    - a
+  - input:
+      base: []
+      extra:
+      - z
+    expected:
+    - z
+  - input:
+      base:
+      - m
+      extra: []
+    expected:
+    - m
+  - input:
+      base:
+      - '1'
+      - '2'
+      - '3'
+      extra:
+      - '4'
+    expected:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+  - input:
+      base:
+      - only
+      extra:
+      - one
+    expected:
+    - only
+    - one
+  - input:
+      base:
+      - k
+      extra:
+      - k
+    expected:
+    - k
+    - k

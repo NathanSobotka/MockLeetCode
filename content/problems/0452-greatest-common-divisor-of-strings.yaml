@@ -1,0 +1,98 @@
+slug: greatest-common-divisor-of-strings
+title: Greatest Common Divisor of Strings
+difficulty: easy
+source: classic
+leetcode: {number: 1071, url: "https://leetcode.com/problems/greatest-common-divisor-of-strings/"}
+lists: []
+concepts: [strings]
+description: |
+  String `t` **divides** `s` if `s` is `t` written one or more times in a
+  row. Return the longest string that divides both `str1` and `str2`, or
+  `""` if there is none.
+examples:
+  - input: {str1: "XYZXYZXYZ", str2: "XYZXYZ"}
+    output: "XYZ"
+  - input: {str1: "XY", str2: "YX"}
+    output: ""
+constraints:
+  - "1 <= len(str1), len(str2) <= 1000; uppercase letters"
+signature:
+  function: gcd_of_strings
+  params:
+    - {name: str1, type: str}
+    - {name: str2, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def gcd_of_strings(self, str1: str, str2: str) -> str:
+            pass
+reference_solution:
+  python: |
+    from math import gcd
+
+    class Solution:
+        def gcd_of_strings(self, str1: str, str2: str) -> str:
+            # both are repeats of one block exactly when the order of concatenation doesn't matter
+            if str1 + str2 != str2 + str1:
+                return ""
+            return str1[:gcd(len(str1), len(str2))]   # then the longest block has gcd length
+brute_force:
+  python: |
+    class Solution:
+        def gcd_of_strings(self, str1, str2):
+            for k in range(min(len(str1), len(str2)), 0, -1):   # longest candidate first
+                t = str1[:k]
+                if (len(str1) % k == 0 and len(str2) % k == 0 and
+                        t * (len(str1) // k) == str1 and t * (len(str2) // k) == str2):
+                    return t
+            return ""
+generator: |
+  def generate(rng, size):
+      top = {"small": 3, "large": 8, "max": 20}[size]
+      block = "".join(rng.choice("AB") for _ in range(rng.randint(1, top)))
+      a = block * rng.randint(1, 1000 // (len(block) * 2) if size == "max" else 4)
+      b = block * rng.randint(1, 1000 // (len(block) * 2) if size == "max" else 4)
+      if rng.random() < 0.3:
+          b = b[:-1] + ("C" if b[-1] != "C" else "D")
+      return {"str1": a, "str2": b}
+complexity: {time: "O(n + m)", space: "O(n + m)"}
+hints:
+  1: |
+    If some block t divides both strings, what happens when you concatenate them
+    in either order?
+  2: |
+    Both `str1 + str2` and `str2 + str1` are t repeated the same number of times,
+    so they are equal. Conversely, if they're equal, a common divisor exists. Its
+    longest length is `gcd(len(str1), len(str2))`.
+  3: |
+    "XYZXYZXYZ" (9) and "XYZXYZ" (6): concatenations match, gcd(9, 6) = 3 → "XYZ".
+    "XY" + "YX" ≠ "YX" + "XY" → "".
+  4: |
+    ```
+    if str1 + str2 != str2 + str1: return ""
+    return str1[:gcd(len(str1), len(str2))]
+    ```
+tests:
+  visible:
+    - input: {str1: "XYZXYZXYZ", str2: "XYZXYZ"}
+      expected: "XYZ"
+    - input: {str1: "XY", str2: "YX"}
+      expected: ""
+  hidden:
+    - input: {str1: "A", str2: "A"}
+      expected: "A"
+    - input: {str1: "A", str2: "B"}
+      expected: ""
+    - input: {str1: "AAAA", str2: "AA"}
+      expected: "AA"
+    - input: {str1: "AAAAAA", str2: "AAAA"}
+      expected: "AA"
+    - input: {str1: "ABAB", str2: "ABA"}
+      expected: ""
+    - input: {str1: "QRQRQR", str2: "QR"}
+      expected: "QR"
+    - input: {str1: "ABCDEF", str2: "ABC"}
+      expected: ""
+    - input: {str1: "KLMKLMKLMKLM", str2: "KLMKLMKLM"}
+      expected: "KLM"

@@ -1,0 +1,145 @@
+slug: cheapest-route-k-transfers
+title: Cheapest Route with at Most k Transfers
+difficulty: hard
+concepts: [graphs, dynamic-programming]
+description: |
+  A bus network has `n` stations numbered `0` to `n - 1`. Each route
+  `[from, to, fare]` is a one-way bus from station `from` to station `to`
+  costing `fare`.
+
+  A traveller starts at station `src` and wants to reach station `dst`, but
+  hates changing buses: they will make **at most `k` transfers**, meaning they
+  can stop at no more than `k` intermediate stations (so they take at most
+  `k + 1` buses).
+
+  Return the cheapest total fare, or `-1` if `dst` can't be reached within
+  that limit.
+examples:
+  - input: {n: 4, routes: [[0, 1, 100], [1, 2, 100], [2, 3, 100], [0, 2, 500]], src: 0, dst: 3, k: 1}
+    output: 600
+    explanation: "0 -> 2 -> 3 costs 600 with one transfer. 0 -> 1 -> 2 -> 3 costs 300 but needs two transfers."
+  - input: {n: 3, routes: [[0, 1, 50], [1, 2, 50]], src: 0, dst: 2, k: 0}
+    output: -1
+constraints:
+  - "1 <= n <= 100"
+  - "0 <= len(routes) <= n * (n - 1)"
+  - "0 <= from, to < n, from != to, no duplicate (from, to) pairs"
+  - "1 <= fare <= 10000"
+  - "0 <= src, dst, k < n"
+signature:
+  function: cheapest_route
+  params:
+    - {name: n, type: int}
+    - {name: routes, type: "list[list[int]]"}
+    - {name: src, type: int}
+    - {name: dst, type: int}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def cheapest_route(self, n: int, routes: List[List[int]], src: int, dst: int, k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def cheapest_route(self, n: int, routes: List[List[int]], src: int, dst: int, k: int) -> int:
+            INF = float("inf")
+            cost = [INF] * n
+            cost[src] = 0
+            # Bellman-Ford limited to k + 1 rounds (one round = one more bus).
+            for _ in range(k + 1):
+                nxt = cost[:]
+                for a, b, fare in routes:
+                    if cost[a] + fare < nxt[b]:
+                        nxt[b] = cost[a] + fare
+                cost = nxt
+            return -1 if cost[dst] == INF else cost[dst]
+brute_force:
+  python: |
+    class Solution:
+        def cheapest_route(self, n, routes, src, dst, k):
+            out = {}
+            for a, b, f in routes:
+                out.setdefault(a, []).append((b, f))
+            best = [float("inf")]
+            def walk(node, spent, buses, visited):
+                if node == dst:
+                    best[0] = min(best[0], spent)
+                    return
+                if buses == k + 1:
+                    return
+                for b, f in out.get(node, []):
+                    if b not in visited:
+                        walk(b, spent + f, buses + 1, visited | {b})
+            walk(src, 0, 0, {src})
+            return -1 if best[0] == float("inf") else best[0]
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          n = rng.randint(1, 6)
+          p = rng.random()
+      elif size == "large":
+          n = rng.randint(1, 60)
+          p = rng.random() * 0.3
+      else:
+          n = 100
+          p = 0.9
+      routes = []
+      for a in range(n):
+          for b in range(n):
+              if a != b and rng.random() < p:
+                  routes.append([a, b, rng.randint(1, 10000)])
+      return {"n": n, "routes": routes, "src": rng.randrange(n), "dst": rng.randrange(n),
+              "k": rng.randrange(n) if size != "max" else 99}
+generated_tests: 15
+cross_check_trials: 300
+complexity: {time: "O(k * E) for E routes", space: "O(n)"}
+hints:
+  1: |
+    Plain shortest-path (Dijkstra) finds the cheapest route but ignores the
+    transfer limit. What extra fact do you need to track for each station?
+  2: |
+    Think in **rounds**: after round r, cost[v] is the cheapest way to reach v
+    using at most r buses. This is **Bellman-Ford stopped after k + 1 rounds**
+    (a small dynamic programming table).
+  3: |
+    Example 1, k = 1 (2 buses). Start cost = [0, inf, inf, inf].
+    Round 1 (from the old costs): 1 = 100, 2 = 500. cost = [0, 100, 500, inf].
+    Round 2: 2 = min(500, 100 + 100) = 200, 3 = 500 + 100 = 600. (The 200 at
+    station 2 came from this round, so it can't be reused yet.) Answer 600.
+  4: |
+    ```
+    cost = [inf] * n; cost[src] = 0
+    repeat k + 1 times:
+        nxt = copy of cost
+        for (a, b, fare) in routes:
+            nxt[b] = min(nxt[b], cost[a] + fare)   # read OLD cost
+        cost = nxt
+    return cost[dst] if finite else -1
+    ```
+tests:
+  visible:
+    - input: {n: 4, routes: [[0, 1, 100], [1, 2, 100], [2, 3, 100], [0, 2, 500]], src: 0, dst: 3, k: 1}
+      expected: 600
+    - input: {n: 3, routes: [[0, 1, 50], [1, 2, 50]], src: 0, dst: 2, k: 0}
+      expected: -1
+    - input: {n: 3, routes: [[0, 1, 50], [1, 2, 50]], src: 0, dst: 2, k: 1}
+      expected: 100
+  hidden:
+    - input: {n: 1, routes: [], src: 0, dst: 0, k: 0}
+      expected: 0
+    - input: {n: 2, routes: [], src: 0, dst: 1, k: 1}
+      expected: -1
+    - input: {n: 2, routes: [[1, 0, 5]], src: 0, dst: 1, k: 1}
+      expected: -1
+    - input: {n: 3, routes: [[0, 2, 900], [0, 1, 100], [1, 2, 100]], src: 0, dst: 2, k: 0}
+      expected: 900
+    - input: {n: 3, routes: [[0, 2, 900], [0, 1, 100], [1, 2, 100]], src: 0, dst: 2, k: 2}
+      expected: 200
+    - input: {n: 5, routes: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [0, 4, 10]], src: 0, dst: 4, k: 2}
+      expected: 10
+    - input: {n: 5, routes: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [0, 4, 10]], src: 0, dst: 4, k: 3}
+      expected: 4
+    - input: {n: 4, routes: [[0, 1, 1], [1, 0, 1], [1, 2, 5], [2, 3, 1], [0, 3, 20]], src: 0, dst: 3, k: 2}
+      expected: 7

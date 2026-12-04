@@ -1,0 +1,403 @@
+slug: document-state
+title: 'Pattern: Document Workflow (State)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-core
+pattern: state
+description: |
+  A document moves through a review workflow. Implement it with the **State** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Document()` | starts in `"draft"` |
+  | `submit()` / `approve()` / `reject()` / `publish()` | True if the action is allowed now (and the state changes), else False |
+  | `state()` | the current state name |
+  | `history()` | every state the document has been in, in order |
+
+  Allowed moves: draft --submit--> review; review --approve--> approved; review --reject--> draft;
+  approved --publish--> published; approved --reject--> draft. Nothing is allowed once published.
+
+  **Design goal:** one class per state that handles the actions allowed in that state; `Document` delegates
+  to its current state object and never checks the state name with if/elif.
+examples:
+- input: &id001
+    operations:
+    - Document
+    - approve
+    - submit
+    - approve
+    - publish
+    - state
+    - history
+    arguments:
+    - []
+    - []
+    - []
+    - []
+    - []
+    - []
+    - []
+  output: &id002
+  - null
+  - false
+  - true
+  - true
+  - true
+  - published
+  - - draft
+    - review
+    - approved
+    - published
+constraints: []
+signature:
+  class_name: Document
+  returns: list
+starter_code:
+  python: |
+    class Document:
+        """State: one class per state (Draft, Review, Approved, Published) that decides what each
+        action does; the document delegates to its current state object."""
+
+        def submit(self) -> bool:
+            raise NotImplementedError
+
+        def approve(self) -> bool:
+            raise NotImplementedError
+
+        def reject(self) -> bool:
+            raise NotImplementedError
+
+        def publish(self) -> bool:
+            raise NotImplementedError
+
+        def state(self) -> str:
+            raise NotImplementedError
+
+        def history(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class State:
+        """Default: every action is refused. States override only what they allow."""
+        name = "?"
+
+        def submit(self):
+            return None
+
+        def approve(self):
+            return None
+
+        def reject(self):
+            return None
+
+        def publish(self):
+            return None
+
+
+    class Draft(State):
+        name = "draft"
+
+        def submit(self):
+            return Review()
+
+
+    class Review(State):
+        name = "review"
+
+        def approve(self):
+            return Approved()
+
+        def reject(self):
+            return Draft()
+
+
+    class Approved(State):
+        name = "approved"
+
+        def publish(self):
+            return Published()
+
+        def reject(self):
+            return Draft()
+
+
+    class Published(State):
+        name = "published"
+
+
+    class Document:
+        def __init__(self):
+            self._state = Draft()
+            self._history = [self._state.name]
+
+        def _apply(self, next_state):
+            if next_state is None:
+                return False
+            self._state = next_state
+            self._history.append(next_state.name)
+            return True
+
+        def submit(self) -> bool:
+            return self._apply(self._state.submit())
+
+        def approve(self) -> bool:
+            return self._apply(self._state.approve())
+
+        def reject(self) -> bool:
+            return self._apply(self._state.reject())
+
+        def publish(self) -> bool:
+            return self._apply(self._state.publish())
+
+        def state(self) -> str:
+            return self._state.name
+
+        def history(self) -> list:
+            return list(self._history)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      actions = {"submit", "approve", "reject", "publish"}
+      states = [c for c in classes(tree).values() if c.name != "Document" and actions & set(methods(c))]
+      if len(states) < 3:
+          issues.append(f"Expected state classes that handle the workflow actions (found {len(states)}, need at least 3).")
+      _, ms = entry(tree, "Document")
+      names = {"draft", "review", "approved", "published"}
+      for name in actions:
+          if name in ms and string_compares(ms[name], names):
+              issues.append(f"Document.{name} compares state names: let the current state object decide.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: 'Draw the state diagram first: four states, four actions. Which (state, action) pairs are allowed?'
+  2: Give each state its own class. A base class can refuse everything, so each state overrides only what it allows.
+  3: A state's action method returns the next state object, or None if the action isn't allowed.
+  4: Document keeps the current state; each action calls the state's method and switches state if it got one back.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Document
+      - state
+      - publish
+      arguments:
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - draft
+    - false
+  hidden:
+  - input:
+      operations:
+      - Document
+      - submit
+      - reject
+      - state
+      arguments:
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - draft
+  - input:
+      operations:
+      - Document
+      - submit
+      - submit
+      - state
+      arguments:
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - true
+    - false
+    - review
+  - input:
+      operations:
+      - Document
+      - submit
+      - approve
+      - reject
+      - history
+      arguments:
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - - draft
+      - review
+      - approved
+      - draft
+  - input:
+      operations:
+      - Document
+      - submit
+      - approve
+      - publish
+      - reject
+      - submit
+      - state
+      arguments:
+      - []
+      - []
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - false
+    - false
+    - published
+  - input:
+      operations:
+      - Document
+      - reject
+      - approve
+      - history
+      arguments:
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - false
+    - false
+    - - draft
+  - input:
+      operations:
+      - Document
+      - submit
+      - approve
+      - approve
+      - publish
+      - publish
+      arguments:
+      - []
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - false
+    - true
+    - false
+  - input:
+      operations:
+      - Document
+      - submit
+      - reject
+      - submit
+      - approve
+      - publish
+      - history
+      arguments:
+      - []
+      - []
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - true
+    - true
+    - - draft
+      - review
+      - draft
+      - review
+      - approved
+      - published
+  - input:
+      operations:
+      - Document
+      - publish
+      - submit
+      - publish
+      - state
+      arguments:
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - false
+    - true
+    - false
+    - review

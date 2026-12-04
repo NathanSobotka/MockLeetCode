@@ -1,0 +1,84 @@
+{
+  "/api/lld/questions": [
+    {
+      "slug": "parking-garage",
+      "title": "Parking Garage",
+      "difficulty": "medium",
+      "attempts": 2,
+      "best_rubric_pct": 0.72,
+      "last_struggle": 35,
+      "next_review_day": "2026-12-10",
+      "mastered": false,
+      "in_progress_session_id": null
+    },
+    {
+      "slug": "elevator-bank",
+      "title": "Elevator Bank",
+      "difficulty": "hard",
+      "attempts": 1,
+      "best_rubric_pct": 0.4,
+      "last_struggle": 100,
+      "next_review_day": "2026-12-04",
+      "mastered": false,
+      "in_progress_session_id": 9
+    },
+    {
+      "slug": "library-desk",
+      "title": "Library Desk",
+      "difficulty": "easy",
+      "attempts": 3,
+      "best_rubric_pct": 0.9,
+      "last_struggle": 12,
+      "next_review_day": "2027-01-20",
+      "mastered": true,
+      "in_progress_session_id": null
+    },
+    {
+      "slug": "vending-machine",
+      "title": "Vending Machine",
+      "difficulty": "easy",
+      "attempts": 0,
+      "best_rubric_pct": null,
+      "last_struggle": null,
+      "next_review_day": null,
+      "mastered": false,
+      "in_progress_session_id": null
+    },
+    {
+      "slug": "rate-limiter",
+      "title": "Rate Limiter",
+      "difficulty": "medium",
+      "attempts": 0,
+      "best_rubric_pct": null,
+      "last_struggle": null,
+      "next_review_day": null,
+      "mastered": false,
+      "in_progress_session_id": null
+    },
+    {
+      "slug": "lru-cache-design",
+      "title": "LRU Cache",
+      "difficulty": "medium",
+      "attempts": 0,
+      "best_rubric_pct": null,
+      "last_struggle": null,
+      "next_review_day": null,
+      "mastered": false,
+      "in_progress_session_id": null
+    },
+    {
+      "slug": "chess-game",
+      "title": "Chess Game",
+      "difficulty": "hard",
+      "attempts": 0,
+      "best_rubric_pct": null,
+      "last_struggle": null,
+      "next_review_day": null,
+      "mastered": false,
+      "in_progress_session_id": null
+    }
+  ],
+  "/api/meta": {
+    "sandbox_mode": "docker"
+  }
+}

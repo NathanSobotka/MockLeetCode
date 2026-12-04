@@ -1,0 +1,124 @@
+slug: reconstruct-itinerary
+title: Reconstruct Itinerary
+difficulty: hard
+source: classic
+leetcode: {number: 332, url: "https://leetcode.com/problems/reconstruct-itinerary/"}
+lists: [neetcode150]
+concepts: [graphs]
+description: |
+  Each `tickets[i] = [from, to]` is a one-way flight between airports
+  (three-letter codes). A traveller starts at `"HUB"` and uses **every**
+  ticket exactly once. At least one such route exists. Return the route as a
+  list of airports; if several exist, return the one that is smallest in
+  lexicographical order (compare the lists airport by airport).
+examples:
+  - input: {tickets: [[HUB, OSL], [OSL, HUB], [HUB, CAI]]}
+    output: [HUB, OSL, HUB, CAI]
+    explanation: "CAI is smaller than OSL, but flying there first would strand the other two tickets."
+  - input: {tickets: [[HUB, RIO]]}
+    output: [HUB, RIO]
+constraints:
+  - "1 <= len(tickets) <= 300"
+signature:
+  function: find_itinerary
+  params:
+    - {name: tickets, type: "list[list[str]]"}
+  returns: "list[str]"
+starter_code:
+  python: |
+    class Solution:
+        def find_itinerary(self, tickets: List[List[str]]) -> List[str]:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+
+    class Solution:
+        def find_itinerary(self, tickets: List[List[str]]) -> List[str]:
+            out = defaultdict(list)
+            for a, b in sorted(tickets, reverse=True):
+                out[a].append(b)              # reversed, so pop() yields the smallest next
+            route, stack = [], ["HUB"]
+            while stack:                      # Hierholzer: walk until stuck, then back up
+                while out[stack[-1]]:
+                    stack.append(out[stack[-1]].pop())
+                route.append(stack.pop())     # a dead end is finished: it goes at the end
+            return route[::-1]
+brute_force:
+  python: |
+    class Solution:
+        def find_itinerary(self, tickets):
+            tickets = sorted(tickets)
+            used = [False] * len(tickets)
+            route = ["HUB"]
+            def go():                         # backtracking, trying destinations in sorted order
+                if len(route) == len(tickets) + 1:
+                    return True
+                tried = set()
+                for i, (a, b) in enumerate(tickets):
+                    if not used[i] and a == route[-1] and b not in tried:
+                        tried.add(b)
+                        used[i] = True; route.append(b)
+                        if go():
+                            return True
+                        used[i] = False; route.pop()
+                return False
+            go()
+            return route
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(2, 3), "large": rng.randint(2, 6), "max": 15}[size]
+      m = {"small": rng.randint(1, 5), "large": rng.randint(1, 30), "max": 300}[size]
+      names = ["HUB"] + rng.sample(["ACC", "BOG", "CAI", "DEL", "EVN", "FAO", "GOA", "HEL",
+                                    "IST", "JNB", "KIX", "LIM", "MEX", "NBO", "OSL", "PRG"], k - 1)
+      walk = ["HUB"]
+      for _ in range(m):                    # a random walk is always a valid answer
+          walk.append(rng.choice([x for x in names if x != walk[-1]]))
+      tickets = [[a, b] for a, b in zip(walk, walk[1:])]
+      rng.shuffle(tickets)
+      return {"tickets": tickets}
+complexity: {time: "O(E log E)", space: "O(E)"}
+hints:
+  1: |
+    Using every ticket exactly once is an **Eulerian path**. Greedily taking the
+    smallest destination can strand you before all tickets are used. What can
+    you do when you get stuck?
+  2: |
+    **Hierholzer's algorithm**: always fly to the smallest unused destination;
+    when an airport has no tickets left, it is finished and goes at the **end**
+    of the answer. Build the route back-to-front and reverse it.
+  3: |
+    Tickets HUB→OSL, OSL→HUB, HUB→CAI. From HUB the smallest is CAI, which has no
+    way out, so CAI is the last stop. Back at HUB: fly to OSL, then back to HUB.
+    The route is HUB, OSL, HUB, CAI.
+  4: |
+    ```
+    adjacency lists sorted so pop() gives the smallest
+    stack = ["HUB"]
+    while stack: while out[top]: push out[top].pop()
+                 route.append(stack.pop())
+    return reversed(route)
+    ```
+tests:
+  visible:
+    - input: {tickets: [[HUB, OSL], [OSL, HUB], [HUB, CAI]]}
+      expected: ["HUB", "OSL", "HUB", "CAI"]
+    - input: {tickets: [[HUB, RIO]]}
+      expected: ["HUB", "RIO"]
+  hidden:
+    - input: {tickets: [[HUB, BOG], [BOG, ACC]]}
+      expected: ["HUB", "BOG", "ACC"]
+    - input: {tickets: [[HUB, ACC], [HUB, BOG], [ACC, HUB]]}
+      expected: ["HUB", "ACC", "HUB", "BOG"]
+    - input: {tickets: [[HUB, ACC], [ACC, HUB], [HUB, ACC], [ACC, HUB]]}
+      expected: ["HUB", "ACC", "HUB", "ACC", "HUB"]
+    - input: {tickets: [[HUB, DEL], [DEL, HUB], [HUB, CAI], [CAI, HUB]]}
+      expected: ["HUB", "CAI", "HUB", "DEL", "HUB"]
+    - input: {tickets: [[HUB, AAA], [AAA, BBB], [BBB, HUB], [HUB, CCC]]}
+      expected: ["HUB", "AAA", "BBB", "HUB", "CCC"]
+    - input: {tickets: [[HUB, ZZZ], [ZZZ, HUB], [HUB, AAA], [AAA, BBB], [BBB, AAA]]}
+      expected: ["HUB", "ZZZ", "HUB", "AAA", "BBB", "AAA"]
+    - input: {tickets: [[OSL, PRG], [HUB, OSL], [PRG, HUB], [HUB, PRG], [PRG, OSL]]}
+      expected: ["HUB", "OSL", "PRG", "HUB", "PRG", "OSL"]
+    - input: {tickets: [[HUB, KIX], [KIX, LIM], [LIM, KIX], [KIX, HUB], [HUB, LIM]]}
+      expected: ["HUB", "KIX", "HUB", "LIM", "KIX", "LIM"]

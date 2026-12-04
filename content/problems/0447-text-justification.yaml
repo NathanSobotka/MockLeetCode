@@ -1,0 +1,136 @@
+slug: text-justification
+title: Text Justification
+difficulty: hard
+source: classic
+leetcode: {number: 68, url: "https://leetcode.com/problems/text-justification/"}
+lists: []
+concepts: [strings, greedy]
+description: |
+  Lay out `words` in lines of exactly `max_width` characters:
+
+  - Fill lines **greedily**: put as many words on a line as fit, with at least
+    one space between neighbouring words.
+  - Every line except the last is **fully justified**: spread the extra spaces
+    between the words as evenly as possible; if they can't be split evenly,
+    the gaps on the left get one more space than those on the right.
+  - A line with a single word is left-justified and padded with spaces on the
+    right.
+  - The **last line** is left-justified: single spaces between words, padded
+    on the right.
+
+  Return the lines.
+examples:
+  - input: {words: ["Practice", "makes", "code", "feel", "natural"], max_width: 12}
+    output: ["Practice    ", "makes   code", "feel natural"]
+  - input: {words: ["a"], max_width: 3}
+    output: ["a  "]
+constraints:
+  - "1 <= len(words) <= 300; 1 <= len(words[i]) <= max_width <= 100; words have no spaces"
+signature:
+  function: full_justify
+  params:
+    - {name: words, type: "list[str]"}
+    - {name: max_width, type: int}
+  returns: "list[str]"
+starter_code:
+  python: |
+    class Solution:
+        def full_justify(self, words: List[str], max_width: int) -> List[str]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def full_justify(self, words: List[str], max_width: int) -> List[str]:
+            lines, i, n = [], 0, len(words)
+            while i < n:
+                # greedily take words while they fit with single spaces between them
+                j, width = i + 1, len(words[i])
+                while j < n and width + 1 + len(words[j]) <= max_width:
+                    width += 1 + len(words[j])
+                    j += 1
+                line = words[i:j]
+                if j == n or len(line) == 1:              # last line, or a lonely word: left-justify
+                    text = " ".join(line)
+                    lines.append(text + " " * (max_width - len(text)))
+                else:
+                    gaps = len(line) - 1
+                    spaces = max_width - sum(map(len, line))
+                    base, extra = divmod(spaces, gaps)    # the first `extra` gaps get one more
+                    parts = []
+                    for k, w in enumerate(line[:-1]):
+                        parts.append(w + " " * (base + (1 if k < extra else 0)))
+                    lines.append("".join(parts) + line[-1])
+                i = j
+            return lines
+brute_force:
+  python: |
+    class Solution:
+        def full_justify(self, words, max_width):
+            # build the line groups first, then pad each group by adding one space at a time
+            groups, cur = [], []
+            for w in words:
+                if cur and len(" ".join(cur + [w])) > max_width:
+                    groups.append(cur)
+                    cur = []
+                cur.append(w)
+            groups.append(cur)
+            out = []
+            for idx, g in enumerate(groups):
+                if idx == len(groups) - 1 or len(g) == 1:
+                    out.append(" ".join(g).ljust(max_width))
+                    continue
+                gaps = [1] * (len(g) - 1)
+                k = 0
+                while sum(map(len, g)) + sum(gaps) < max_width:   # hand out spaces left to right
+                    gaps[k % len(gaps)] += 1
+                    k += 1
+                out.append("".join(w + " " * gp for w, gp in zip(g, gaps)) + g[-1])
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 60), "max": 300}[size]
+      width = {"small": rng.randint(4, 12), "large": rng.randint(5, 30), "max": 100}[size]
+      words = ["".join(rng.choice("abcdefghij") for _ in range(rng.randint(1, min(width, 8))))
+               for _ in range(n)]
+      return {"words": words, "max_width": width}
+complexity: {time: "O(total characters)", space: "O(total characters)"}
+hints:
+  1: |
+    Split the work into two parts: decide which words go on each line, then
+    build each line's text.
+  2: |
+    Grouping is greedy: keep adding words while `letters + (words − 1) + next ≤
+    width`. For a normal line, the spaces to hand out are `width − letters`;
+    `divmod(spaces, gaps)` gives the base gap and how many left gaps get one more.
+  3: |
+    Treat the last line and one-word lines separately: single spaces, then pad
+    on the right. "Practice" alone takes width 8 → "Practice    ".
+  4: |
+    ```
+    while words remain: take the greedy group
+        if last line or 1 word: " ".join(group).ljust(width)
+        else: base, extra = divmod(width - letters, gaps); first `extra` gaps get base + 1
+    ```
+tests:
+  visible:
+    - input: {words: ["Practice", "makes", "code", "feel", "natural"], max_width: 12}
+      expected: ["Practice    ", "makes   code", "feel natural"]
+    - input: {words: ["a"], max_width: 3}
+      expected: ["a  "]
+  hidden:
+    - input: {words: ["abc"], max_width: 3}
+      expected: ["abc"]
+    - input: {words: ["a", "b", "c"], max_width: 1}
+      expected: ["a", "b", "c"]
+    - input: {words: ["a", "b", "c", "d"], max_width: 3}
+      expected: ["a b", "c d"]
+    - input: {words: ["one", "two", "three", "four", "five"], max_width: 9}
+      expected: ["one   two", "three    ", "four five"]
+    - input: {words: ["hi", "there", "x"], max_width: 10}
+      expected: ["hi there x"]
+    - input: {words: ["longword", "a", "b", "c"], max_width: 8}
+      expected: ["longword", "a b c   "]
+    - input: {words: ["we", "need", "to", "spread", "these", "out", "evenly", "ok"], max_width: 14}
+      expected: ["we   need   to", "spread   these", "out evenly ok "]
+    - input: {words: ["the", "end", "is", "left", "justified"], max_width: 20}
+      expected: ["the   end   is  left", "justified           "]

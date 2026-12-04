@@ -1,0 +1,230 @@
+slug: meeting-clashes
+title: 'Refactor: Meeting Clashes'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-pythonic
+- refactor-guard-clauses
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** takes `meetings` as `[start, end]` (start < end; a meeting ending at 5 doesn't clash with
+    one starting at 5). It returns `[clashes, rooms]`: every clashing pair `[i, j]` with i < j in
+    order, and the fewest rooms needed to hold all meetings.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    meetings:
+    - - 1
+      - 4
+    - - 2
+      - 5
+    - - 5
+      - 6
+  output: &id002
+  - - - 0
+      - 1
+  - 2
+- input: &id003
+    meetings: []
+  output: &id004
+  - []
+  - 0
+constraints: []
+signature:
+  function: clashes
+  params:
+  - name: meetings
+    type: list[list[int]]
+  returns: list
+starter_code:
+  python: |
+    class Solution:
+        def clashes(self, meetings: List[List[int]]) -> list:
+            r = []
+            for i in range(len(meetings)):
+                for j in range(len(meetings)):
+                    if i < j:
+                        a = meetings[i]
+                        b = meetings[j]
+                        o = False
+                        if a[0] < b[1]:
+                            if b[0] < a[1]:
+                                o = True
+                        if o == True:
+                            r.append([i, j])
+            m = 0
+            for x in meetings:
+                t = x[0]
+                n = 0
+                for y in meetings:
+                    if y[0] <= t and t < y[1]:
+                        n = n + 1
+                if n > m:
+                    m = n
+            return [r, m]
+reference_solution:
+  python: |
+    from itertools import combinations
+
+
+    def overlap(first, second) -> bool:
+        return first[0] < second[1] and second[0] < first[1]
+
+
+    def rooms_needed(meetings) -> int:
+        # ends (-1) sort before starts (+1) at the same time, so back-to-back meetings share a room
+        events = sorted([(start, 1) for start, _end in meetings] + [(end, -1) for _start, end in meetings])
+        busy = most = 0
+        for _time, change in events:
+            busy += change
+            most = max(most, busy)
+        return most
+
+
+    class Solution:
+        def clashes(self, meetings: List[List[int]]) -> list:
+            pairs = [[i, j] for (i, first), (j, second) in combinations(enumerate(meetings), 2) if overlap(first, second)]
+            return [pairs, rooms_needed(meetings)]
+refactor_goals:
+- itertools.combinations for the i < j pairs
+- A named overlap() test
+- A sweep over start/end events for the room count
+complexity:
+  time: O(n^2 + n log n)
+  space: O(n^2)
+hints:
+  1: The double loop with `if i < j` generates each unordered pair once. Which itertools function does exactly that?
+  2: '`combinations(enumerate(meetings), 2)` yields ((i, a), (j, b)) with i < j, in the same order.'
+  3: 'For rooms: turn meetings into +1 (start) and -1 (end) events, sort them, and track the running total. At equal
+    times the -1 must come first.'
+  4: A comprehension with an `overlap(first, second)` helper, plus `rooms_needed()` built on the sorted events.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      meetings:
+      - - 0
+        - 10
+    expected:
+    - []
+    - 1
+  - input:
+      meetings:
+      - - 1
+        - 2
+      - - 2
+        - 3
+      - - 3
+        - 4
+    expected:
+    - []
+    - 1
+  - input:
+      meetings:
+      - - 1
+        - 10
+      - - 2
+        - 3
+      - - 4
+        - 5
+      - - 6
+        - 7
+    expected:
+    - - - 0
+        - 1
+      - - 0
+        - 2
+      - - 0
+        - 3
+    - 2
+  - input:
+      meetings:
+      - - 1
+        - 5
+      - - 1
+        - 5
+      - - 1
+        - 5
+    expected:
+    - - - 0
+        - 1
+      - - 0
+        - 2
+      - - 1
+        - 2
+    - 3
+  - input:
+      meetings:
+      - - 5
+        - 6
+      - - 1
+        - 2
+    expected:
+    - []
+    - 1
+  - input:
+      meetings:
+      - - 1
+        - 3
+      - - 2
+        - 4
+      - - 3
+        - 5
+      - - 4
+        - 6
+    expected:
+    - - - 0
+        - 1
+      - - 1
+        - 2
+      - - 2
+        - 3
+    - 2
+  - input:
+      meetings:
+      - - 0
+        - 100
+      - - 50
+        - 60
+      - - 55
+        - 58
+      - - 99
+        - 101
+    expected:
+    - - - 0
+        - 1
+      - - 0
+        - 2
+      - - 0
+        - 3
+      - - 1
+        - 2
+    - 3
+  - input:
+      meetings:
+      - - 7
+        - 9
+      - - 8
+        - 9
+      - - 9
+        - 10
+      - - 6
+        - 7
+    expected:
+    - - - 0
+        - 1
+    - 2
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 6), "large": rng.randint(50, 150), "max": 400}[size]
+      out = []
+      for _ in range(n):
+          start = rng.randint(0, 1000)
+          out.append([start, start + rng.randint(1, 60)])
+      return {"meetings": out}

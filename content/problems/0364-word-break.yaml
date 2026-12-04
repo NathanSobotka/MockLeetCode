@@ -1,0 +1,119 @@
+slug: word-break
+title: Word Break
+difficulty: medium
+source: classic
+leetcode: {number: 139, url: "https://leetcode.com/problems/word-break/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming, strings, hash-maps]
+description: |
+  Return `true` if `s` can be split into a sequence of one or more words
+  from `word_dict`. A word may be used any number of times.
+examples:
+  - input: {s: "sunflower", word_dict: [sun, flow, flower, er]}
+    output: true
+    explanation: "sun + flower (or sun + flow + er)."
+  - input: {s: "pinkfox", word_dict: [pin, kfo, fox]}
+    output: false
+constraints:
+  - "1 <= len(s) <= 300; 1 <= len(word_dict) <= 1000; words have length 1–20"
+signature:
+  function: word_break
+  params:
+    - {name: s, type: str}
+    - {name: word_dict, type: "list[str]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def word_break(self, s: str, word_dict: List[str]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def word_break(self, s: str, word_dict: List[str]) -> bool:
+            words = set(word_dict)
+            lengths = sorted({len(w) for w in words})
+            ok = [True] + [False] * len(s)        # ok[i]: the prefix s[:i] can be split
+            for i in range(1, len(s) + 1):
+                for L in lengths:                 # only word lengths that exist matter
+                    if L > i:
+                        break
+                    if ok[i - L] and s[i - L:i] in words:
+                        ok[i] = True
+                        break
+            return ok[len(s)]
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def word_break(self, s, word_dict):
+            words = tuple(word_dict)
+            @lru_cache(maxsize=None)
+            def can(i):                           # can the suffix s[i:] be split?
+                if i == len(s):
+                    return True
+                return any(s.startswith(w, i) and can(i + len(w)) for w in words)
+            return can(0)
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 4), "large": rng.randint(1, 20), "max": 1000}[size]
+      L = {"small": 3, "large": 5, "max": 20}[size]
+      letters = "ab" if size != "max" else "abc"
+      words = list({"".join(rng.choice(letters) for _ in range(rng.randint(1, L))) for _ in range(k)})
+      words.sort()
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 60), "max": 300}[size]
+      if rng.random() < 0.6:                   # glue words together, maybe break one letter
+          s = ""
+          while len(s) < n:
+              s += rng.choice(words)
+          s = s[:n] if rng.random() < 0.5 else s
+          if rng.random() < 0.3:
+              i = rng.randrange(len(s)); s = s[:i] + "z" + s[i + 1:]
+      else:
+          s = "".join(rng.choice(letters) for _ in range(n))
+      if size == "max":
+          words = ["a" * i for i in range(1, 21)]
+          s = "a" * 299 + "b"                  # classic blow-up case for naive recursion
+      return {"s": s[:300], "word_dict": words}
+complexity: {time: "O(n · W) where W = number of distinct word lengths, plus substring hashing", space: "O(n)"}
+hints:
+  1: |
+    If you know which **prefixes** of `s` can be split, can you decide whether
+    a longer prefix can?
+  2: |
+    `ok[i]` is true if some word `w` ends at i and `ok[i − len(w)]` is true.
+    `ok[0] = true`. Use a set for O(1) word lookups, and only try lengths that
+    some word actually has.
+  3: |
+    "sunflower": ok[3] (sun), ok[7] (sun + flow), ok[9] via "flower" from ok[3]
+    (or "er" from ok[7]).
+  4: |
+    ```
+    ok = [True] + [False] * n
+    for i in 1..n: ok[i] = any(ok[i - L] and s[i-L:i] in words for L in word lengths)
+    return ok[n]
+    ```
+tests:
+  visible:
+    - input: {s: "sunflower", word_dict: [sun, flow, flower, er]}
+      expected: true
+    - input: {s: "pinkfox", word_dict: [pin, kfo, fox]}
+      expected: false
+  hidden:
+    - input: {s: "a", word_dict: [a]}
+      expected: true
+    - input: {s: "a", word_dict: [b]}
+      expected: false
+    - input: {s: "aaaa", word_dict: [aa]}
+      expected: true
+    - input: {s: "aaaaa", word_dict: [aa]}
+      expected: false
+    - input: {s: "aaaaa", word_dict: [aa, aaa]}
+      expected: true
+    - input: {s: "rainbowcake", word_dict: [rain, bow, rainbow, cak, cake]}
+      expected: true
+    - input: {s: "goalgoalgo", word_dict: [goal, go, al]}
+      expected: true
+    - input: {s: "abcd", word_dict: [a, abc, b, cd]}
+      expected: true

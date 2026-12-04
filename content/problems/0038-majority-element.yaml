@@ -1,0 +1,102 @@
+slug: majority-element
+title: Majority Element
+difficulty: easy
+source: classic
+leetcode: {number: 169, url: "https://leetcode.com/problems/majority-element/"}
+lists: []
+concepts: [arrays, hash-maps]
+description: |
+  In a list `nums` of length `n`, one value appears **more than n / 2 times**
+  (strictly more than half). Return that value.
+
+  A hash map makes this easy. Can you also do it with O(1) extra space?
+examples:
+  - input: {nums: [4, 1, 4, 4, 2]}
+    output: 4
+    explanation: 4 appears 3 times out of 5.
+  - input: {nums: [8]}
+    output: 8
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "-10^9 <= nums[i] <= 10^9"
+  - "A majority value always exists."
+signature:
+  function: majority_element
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def majority_element(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def majority_element(self, nums: List[int]) -> int:
+            # Boyer-Moore voting: the majority survives pairwise cancellation
+            candidate, votes = None, 0
+            for x in nums:
+                if votes == 0:
+                    candidate = x
+                votes += 1 if x == candidate else -1
+            return candidate
+brute_force:
+  python: |
+    class Solution:
+        def majority_element(self, nums):
+            for x in nums:
+                if sum(1 for y in nums if y == x) * 2 > len(nums):
+                    return x
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 9), "large": rng.randint(1, 3000), "max": 100000}[size]
+      span = 5 if size == "small" else 10**9
+      major = rng.randint(-span, span)
+      k = n // 2 + 1 + (rng.randint(0, n - n // 2 - 1) if size != "max" else 0)
+      nums = [major] * k + [rng.randint(-span, span) for _ in range(n - k)]
+      rng.shuffle(nums)
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Counting every value works with a hash map. For O(1) space: if you pair up
+    two *different* values and throw both away, does the majority survive?
+  2: |
+    **Boyer-Moore voting**: keep one candidate and a vote counter. Same value
+    → +1, different → −1, and when the counter hits 0 pick the next value as
+    the candidate.
+  3: |
+    [4, 1, 4, 4, 2]: cand 4 (1) → 1 cancels (0) → cand 4 (1) → 4 (2) → 2 (1).
+    Candidate left standing: 4.
+  4: |
+    ```
+    candidate = none; votes = 0
+    for x in nums:
+        if votes == 0: candidate = x
+        votes += 1 if x == candidate else -1
+    return candidate
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 1, 4, 4, 2]}
+      expected: 4
+    - input: {nums: [8]}
+      expected: 8
+  hidden:
+    - input: {nums: [1, 1]}
+      expected: 1
+    - input: {nums: [2, 3, 2]}
+      expected: 2
+    - input: {nums: [-5, -5, 7]}
+      expected: -5
+    - input: {nums: [6, 6, 6, 6]}
+      expected: 6
+    - input: {nums: [1, 2, 1, 2, 1]}
+      expected: 1
+    - input: {nums: [9, 1, 9, 2, 9, 3, 9]}
+      expected: 9
+    - input: {nums: [1000000000, -1000000000, 1000000000]}
+      expected: 1000000000
+    - input: {nums: [0, 5, 0, 5, 0, 5, 0]}
+      expected: 0

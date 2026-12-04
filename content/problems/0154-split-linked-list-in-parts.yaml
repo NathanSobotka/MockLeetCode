@@ -1,0 +1,122 @@
+slug: split-linked-list-in-parts
+title: Split Linked List in Parts
+difficulty: medium
+source: classic
+leetcode: {number: 725, url: "https://leetcode.com/problems/split-linked-list-in-parts/"}
+lists: []
+concepts: [linked-lists]
+description: |
+  Split the linked list into `k` consecutive parts whose lengths differ by at
+  most one, with **longer parts first**. Return a list of the `k` part heads,
+  in order. If there are fewer nodes than `k`, some parts are empty
+  (shown as `null`).
+examples:
+  - input: {head: [1, 2, 3, 4, 5, 6, 7], k: 3}
+    output: [[1, 2, 3], [4, 5], [6, 7]]
+  - input: {head: [1, 2], k: 4}
+    output: [[1], [2], null, null]
+constraints:
+  - "0 <= number of nodes <= 1000"
+  - "0 <= val <= 1000"
+  - "1 <= k <= 50"
+signature:
+  function: split_list_to_parts
+  params:
+    - {name: head, type: ListNode}
+    - {name: k, type: int}
+  returns: "list[ListNode]"
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def split_list_to_parts(self, head: Optional[ListNode], k: int) -> List[Optional[ListNode]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def split_list_to_parts(self, head: Optional[ListNode], k: int) -> List[Optional[ListNode]]:
+            n, node = 0, head
+            while node:
+                n += 1
+                node = node.next
+            base, extra = divmod(n, k)     # the first `extra` parts get one more node
+            parts, cur = [], head
+            for i in range(k):
+                parts.append(cur)
+                size = base + (1 if i < extra else 0)
+                for _ in range(size - 1):
+                    cur = cur.next
+                if cur and size:
+                    cur.next, cur = None, cur.next   # cut this part off
+            return parts
+brute_force:
+  python: |
+    class Solution:
+        def split_list_to_parts(self, head, k):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            def build(chunk):
+                dummy = cur = ListNode()
+                for v in chunk:
+                    cur.next = ListNode(v)
+                    cur = cur.next
+                return dummy.next
+            sizes = [0] * k                    # deal nodes out one at a time, front parts first
+            for j in range(len(vals)):
+                sizes[j % k] += 1
+            out, pos = [], 0
+            for s in sizes:
+                out.append(build(vals[pos:pos + s]))
+                pos += s
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 300), "max": 1000}[size]
+      return {"head": [rng.randint(0, 1000) for _ in range(n)], "k": rng.randint(1, 50 if size != "small" else 5)}
+complexity: {time: "O(n + k)", space: "O(k) for the output"}
+hints:
+  1: |
+    If n nodes are split into k parts as evenly as possible, how big is each
+    part? Which parts get the leftovers?
+  2: |
+    Count n. Each part gets `n // k` nodes, and the first `n % k` parts get one
+    extra. Walk the list, recording each part's head and cutting the link after
+    its last node.
+  3: |
+    7 nodes, k = 3: base 2, extra 1 → sizes 3, 2, 2 → [1,2,3] [4,5] [6,7].
+    2 nodes, k = 4: base 0, extra 2 → sizes 1, 1, 0, 0.
+  4: |
+    ```
+    n = length; base, extra = divmod(n, k)
+    for i in range(k):
+        parts.append(cur); size = base + (i < extra)
+        advance cur size-1 times; if size: cut after cur and move on
+    ```
+tests:
+  visible:
+    - input: {head: [1, 2, 3, 4, 5, 6, 7], k: 3}
+      expected: [[1, 2, 3], [4, 5], [6, 7]]
+    - input: {head: [1, 2], k: 4}
+      expected: [[1], [2], null, null]
+  hidden:
+    - input: {head: [], k: 3}
+      expected: [null, null, null]
+    - input: {head: [5], k: 1}
+      expected: [[5]]
+    - input: {head: [1, 2, 3, 4], k: 1}
+      expected: [[1, 2, 3, 4]]
+    - input: {head: [1, 2, 3, 4], k: 2}
+      expected: [[1, 2], [3, 4]]
+    - input: {head: [1, 2, 3, 4], k: 4}
+      expected: [[1], [2], [3], [4]]
+    - input: {head: [1, 2, 3, 4, 5], k: 2}
+      expected: [[1, 2, 3], [4, 5]]
+    - input: {head: [9, 8, 7, 6, 5, 4, 3, 2, 1, 0], k: 3}
+      expected: [[9, 8, 7, 6], [5, 4, 3], [2, 1, 0]]
+    - input: {head: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], k: 4}
+      expected: [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10]]

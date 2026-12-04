@@ -1,0 +1,214 @@
+slug: receipt-lines
+title: 'Refactor: Receipt Lines'
+difficulty: easy
+mode: refactor
+concepts:
+- refactor-pythonic
+- refactor-naming
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** formats a receipt: one line per item as `"<n>. <name> x<qty> = <qty*price>"` (numbered
+    from 1), then a final line `"TOTAL <sum>"`. Lines are joined with newlines.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    names:
+    - tea
+    - cake
+    qtys:
+    - 2
+    - 1
+    prices:
+    - 3
+    - 5
+  output: '1. tea x2 = 6
+
+    2. cake x1 = 5
+
+    TOTAL 11'
+- input: &id002
+    names: []
+    qtys: []
+    prices: []
+  output: TOTAL 0
+constraints: []
+signature:
+  function: receipt
+  params:
+  - name: names
+    type: list[str]
+  - name: qtys
+    type: list[int]
+  - name: prices
+    type: list[int]
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def receipt(self, names: List[str], qtys: List[int], prices: List[int]) -> str:
+            s = ""
+            t = 0
+            if len(names) > 0:
+                for i in range(len(names)):
+                    p = qtys[i] * prices[i]
+                    t = t + p
+                    if i == 0:
+                        s = s + str(i + 1) + ". " + names[i] + " x" + str(qtys[i]) + " = " + str(p)
+                    else:
+                        s = s + "\n"
+                        s = s + str(i + 1) + ". " + names[i] + " x" + str(qtys[i]) + " = " + str(p)
+                s = s + "\n"
+            s = s + "TOTAL " + str(t)
+            return s
+reference_solution:
+  python: |
+    class Solution:
+        def receipt(self, names: List[str], qtys: List[int], prices: List[int]) -> str:
+            lines = []
+            total = 0
+            for number, (name, qty, price) in enumerate(zip(names, qtys, prices), start=1):
+                cost = qty * price
+                total += cost
+                lines.append(f"{number}. {name} x{qty} = {cost}")
+            lines.append(f"TOTAL {total}")
+            return "\n".join(lines)
+refactor_goals:
+- Use zip/enumerate instead of indexes
+- f-strings and join instead of string +
+- Descriptive names
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: 'Three lists indexed by the same i: which built-in walks them together?'
+  2: '`for number, (name, qty, price) in enumerate(zip(...), start=1)`.'
+  3: Collect lines in a list and `'\n'.join(lines)` at the end; format each with an f-string.
+  4: Rename s/t/p to lines/total/cost.
+tests:
+  visible:
+  - input: *id001
+    expected: '1. tea x2 = 6
+
+      2. cake x1 = 5
+
+      TOTAL 11'
+  - input: *id002
+    expected: TOTAL 0
+  hidden:
+  - input:
+      names:
+      - a
+      qtys:
+      - 1
+      prices:
+      - 1
+    expected: '1. a x1 = 1
+
+      TOTAL 1'
+  - input:
+      names:
+      - pen
+      - ink
+      - pad
+      qtys:
+      - 3
+      - 1
+      - 2
+      prices:
+      - 2
+      - 7
+      - 4
+    expected: '1. pen x3 = 6
+
+      2. ink x1 = 7
+
+      3. pad x2 = 8
+
+      TOTAL 21'
+  - input:
+      names:
+      - free
+      qtys:
+      - 5
+      prices:
+      - 0
+    expected: '1. free x5 = 0
+
+      TOTAL 0'
+  - input:
+      names:
+      - x
+      - y
+      qtys:
+      - 0
+      - 0
+      prices:
+      - 9
+      - 9
+    expected: '1. x x0 = 0
+
+      2. y x0 = 0
+
+      TOTAL 0'
+  - input:
+      names:
+      - bread
+      qtys:
+      - 10
+      prices:
+      - 3
+    expected: '1. bread x10 = 30
+
+      TOTAL 30'
+  - input:
+      names:
+      - m
+      - n
+      - o
+      - p
+      qtys:
+      - 1
+      - 2
+      - 3
+      - 4
+      prices:
+      - 4
+      - 3
+      - 2
+      - 1
+    expected: '1. m x1 = 4
+
+      2. n x2 = 6
+
+      3. o x3 = 6
+
+      4. p x4 = 4
+
+      TOTAL 20'
+  - input:
+      names:
+      - long item name
+      qtys:
+      - 2
+      prices:
+      - 50
+    expected: '1. long item name x2 = 100
+
+      TOTAL 100'
+  - input:
+      names:
+      - a
+      - a
+      qtys:
+      - 1
+      - 1
+      prices:
+      - 2
+      - 2
+    expected: '1. a x1 = 2
+
+      2. a x1 = 2
+
+      TOTAL 4'

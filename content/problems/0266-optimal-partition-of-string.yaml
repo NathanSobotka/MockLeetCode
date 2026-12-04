@@ -1,0 +1,98 @@
+slug: optimal-partition-of-string
+title: Optimal Partition of String
+difficulty: medium
+source: classic
+leetcode: {number: 2405, url: "https://leetcode.com/problems/optimal-partition-of-string/"}
+lists: []
+concepts: [greedy, strings, hash-maps]
+description: |
+  Split `s` into contiguous pieces so that no letter appears twice **within
+  the same piece**. Return the minimum number of pieces.
+examples:
+  - input: {s: "xyzxzy"}
+    output: 2
+    explanation: "\"xyz\" and \"xzy\"."
+  - input: {s: "qqq"}
+    output: 3
+constraints:
+  - "1 <= len(s) <= 10^5, lowercase letters"
+signature:
+  function: partition_string
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def partition_string(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def partition_string(self, s: str) -> int:
+            pieces, seen = 1, set()
+            for ch in s:
+                if ch in seen:              # extend each piece as far as possible
+                    pieces += 1
+                    seen = set()
+                seen.add(ch)
+            return pieces
+brute_force:
+  python: |
+    class Solution:
+        def partition_string(self, s):
+            n = len(s)
+            best = [0] + [float("inf")] * n   # best[i] = fewest pieces for s[:i]
+            for i in range(1, n + 1):
+                for j in range(i - 1, -1, -1):
+                    piece = s[j:i]
+                    if len(set(piece)) != len(piece):
+                        break                  # longer pieces ending at i repeat too
+                    best[i] = min(best[i], best[j] + 1)
+            return best[n]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      letters = "abcd" if size == "small" else "abcdefghijklmnopqrstuvwxyz"[:rng.randint(1, 26)]
+      return {"s": "".join(rng.choice(letters) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(26)"}
+hints:
+  1: |
+    Is there any reason to end a piece before you're forced to?
+  2: |
+    No: making a piece longer never makes the rest harder. So extend the
+    current piece until the next letter is already in it, then start a new
+    piece. Count the pieces.
+  3: |
+    "xyzxzy": x, y, z → next x repeats → new piece: x, z, y → end. 2 pieces.
+  4: |
+    ```
+    pieces, seen = 1, set()
+    for ch in s:
+        if ch in seen: pieces += 1; seen = set()
+        seen.add(ch)
+    return pieces
+    ```
+tests:
+  visible:
+    - input: {s: "xyzxzy"}
+      expected: 2
+    - input: {s: "qqq"}
+      expected: 3
+  hidden:
+    - input: {s: "a"}
+      expected: 1
+    - input: {s: "ab"}
+      expected: 1
+    - input: {s: "abcdefghijklmnopqrstuvwxyz"}
+      expected: 1
+    - input: {s: "abba"}
+      expected: 2
+    - input: {s: "abcabcabc"}
+      expected: 3
+    - input: {s: "mnmnmn"}
+      expected: 3
+    - input: {s: "helloworld"}
+      expected: 3
+    - input: {s: "zyxzyxw"}
+      expected: 2

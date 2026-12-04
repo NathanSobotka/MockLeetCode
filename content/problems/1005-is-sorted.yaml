@@ -1,0 +1,121 @@
+slug: is-sorted
+title: 'Debug: Is Sorted'
+difficulty: easy
+mode: debug
+concepts:
+- debug-off-by-one
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `is_sorted` returns True if `values` never decreases from left to right (equal
+    neighbours are fine). Empty and single-element lists count as sorted.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    values:
+    - 1
+    - 2
+    - 2
+    - 5
+  output: true
+- input: &id002
+    values:
+    - 3
+    - 1
+    - 2
+  output: false
+constraints:
+- 0 <= len(values) <= 10000
+signature:
+  function: is_sorted
+  params:
+  - name: values
+    type: list[int]
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_sorted(self, values: List[int]) -> bool:
+            for i in range(len(values)):
+                if values[i] > values[i - 1]:
+                    continue
+                if values[i] < values[i - 1]:
+                    return False
+            return True
+reference_solution:
+  python: |
+    class Solution:
+        def is_sorted(self, values: List[int]) -> bool:
+            for i in range(1, len(values)):
+                if values[i] > values[i - 1]:
+                    continue
+                if values[i] < values[i - 1]:
+                    return False
+            return True
+bug:
+  lines:
+  - 3
+  summary: Starting at i = 0 compares values[0] with values[-1] (the LAST element), which wraps around instead of
+    crashing.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: Which sorted lists are reported as unsorted? Look at their first and last values.
+  2: When i is 0, what does `values[i - 1]` refer to in Python?
+  3: 'Line 3: the first comparison should be between positions 0 and 1.'
+  4: 'Start the loop at 1: `range(1, len(values))`.'
+tests:
+  visible:
+  - input: *id001
+    expected: true
+  - input: *id002
+    expected: false
+  hidden:
+  - input:
+      values: []
+    expected: true
+  - input:
+      values:
+      - 4
+    expected: true
+  - input:
+      values:
+      - 1
+      - 9
+    expected: true
+  - input:
+      values:
+      - 9
+      - 1
+    expected: false
+  - input:
+      values:
+      - 2
+      - 2
+      - 2
+    expected: true
+  - input:
+      values:
+      - 1
+      - 2
+      - 3
+      - 0
+    expected: false
+  - input:
+      values:
+      - -3
+      - -1
+      - 0
+      - 5
+    expected: true
+  - input:
+      values:
+      - 5
+      - 6
+      - 7
+      - 1
+      - 8
+    expected: false

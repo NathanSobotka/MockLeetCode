@@ -1,0 +1,125 @@
+slug: fewest-coins-for-change
+title: Fewest Coins for Change
+difficulty: medium
+concepts: [dynamic-programming]
+description: |
+  A vending machine must give change of exactly `amount` cents. It has an
+  unlimited supply of each coin value listed in `coins`.
+
+  Return the **fewest** coins that add up to exactly `amount`, or `-1` if the
+  amount can't be made. Making `0` cents needs `0` coins.
+
+  Note that always taking the biggest coin first doesn't always work: with
+  coins `[1, 3, 4]` and amount `6`, biggest-first gives `4 + 1 + 1` (3
+  coins), but `3 + 3` uses only 2.
+examples:
+  - input: {coins: [1, 3, 4], amount: 6}
+    output: 2
+  - input: {coins: [5, 10], amount: 3}
+    output: -1
+  - input: {coins: [2], amount: 0}
+    output: 0
+constraints:
+  - "1 <= len(coins) <= 12"
+  - "1 <= coins[i] <= 10000"
+  - "0 <= amount <= 10000"
+signature:
+  function: fewest_coins
+  params:
+    - {name: coins, type: "list[int]"}
+    - {name: amount, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def fewest_coins(self, coins: List[int], amount: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def fewest_coins(self, coins: List[int], amount: int) -> int:
+            INF = amount + 1
+            best = [0] + [INF] * amount
+            for value in range(1, amount + 1):
+                for c in coins:
+                    if c <= value and best[value - c] + 1 < best[value]:
+                        best[value] = best[value - c] + 1
+            return best[amount] if best[amount] <= amount else -1
+brute_force:
+  python: |
+    from collections import deque
+    class Solution:
+        def fewest_coins(self, coins, amount):
+            # BFS over amounts: the first time we hit `amount` uses the fewest coins.
+            if amount == 0:
+                return 0
+            seen = {0}
+            queue = deque([(0, 0)])
+            while queue:
+                total, used = queue.popleft()
+                for c in coins:
+                    t = total + c
+                    if t == amount:
+                        return used + 1
+                    if t < amount and t not in seen:
+                        seen.add(t)
+                        queue.append((t, used + 1))
+            return -1
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          coins = rng.sample(range(1, 12), rng.randint(1, 3))
+          amount = rng.randint(0, 30)
+      elif size == "large":
+          coins = rng.sample(range(1, 500), rng.randint(1, 8))
+          amount = rng.randint(0, 3000)
+      else:
+          coins = rng.sample(range(2, 10000), 12)
+          amount = 10000
+      return {"coins": coins, "amount": amount}
+complexity: {time: "O(amount * number of coins)", space: "O(amount)"}
+hints:
+  1: |
+    Suppose the last coin you hand out is a 3. Then the rest of the coins make
+    `amount - 3`. What would you want to know about `amount - 3`?
+  2: |
+    **Dynamic programming**: let best[v] be the fewest coins for exactly v
+    cents. Build it from 0 upward: best[v] = 1 + min over coins c of best[v - c].
+  3: |
+    coins = [1, 3, 4], amount = 6. best[0] = 0.
+    best[1] = 1, best[2] = 2, best[3] = 1 (one 3), best[4] = 1 (one 4),
+    best[5] = 1 + min(best[4], best[2], best[1]) = 2,
+    best[6] = 1 + min(best[5]=2, best[3]=1, best[2]=2) = 2.
+  4: |
+    ```
+    best = [0] + [infinity] * amount
+    for v from 1 to amount:
+        for c in coins:
+            if c <= v: best[v] = min(best[v], best[v - c] + 1)
+    return best[amount] if finite else -1
+    ```
+tests:
+  visible:
+    - input: {coins: [1, 3, 4], amount: 6}
+      expected: 2
+    - input: {coins: [5, 10], amount: 3}
+      expected: -1
+    - input: {coins: [2], amount: 0}
+      expected: 0
+  hidden:
+    - input: {coins: [1], amount: 1}
+      expected: 1
+    - input: {coins: [2], amount: 3}
+      expected: -1
+    - input: {coins: [1, 2, 5], amount: 11}
+      expected: 3
+    - input: {coins: [3, 7], amount: 13}
+      expected: 3
+    - input: {coins: [186, 419, 83, 408], amount: 6249}
+      expected: 20
+    - input: {coins: [7], amount: 10000}
+      expected: -1
+    - input: {coins: [10000], amount: 10000}
+      expected: 1
+    - input: {coins: [4, 9], amount: 1}
+      expected: -1

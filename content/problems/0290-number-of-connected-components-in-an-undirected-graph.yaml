@@ -1,0 +1,124 @@
+slug: number-of-connected-components-in-an-undirected-graph
+title: Number of Connected Components in an Undirected Graph
+difficulty: medium
+source: classic
+leetcode: {number: 323, url: "https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/"}
+lists: [blind75, neetcode150]
+concepts: [graphs]
+description: |
+  A graph has `n` nodes labelled `0` to `n − 1` and the undirected edges in
+  `edges`. Return the number of connected components.
+examples:
+  - input: {n: 6, edges: [[0, 1], [2, 3], [3, 4]]}
+    output: 3
+    explanation: "{0, 1}, {2, 3, 4} and {5} on its own."
+  - input: {n: 1, edges: []}
+    output: 1
+constraints:
+  - "1 <= n <= 2000; 0 <= len(edges) <= 5000"
+  - "no repeated edges or self-loops"
+signature:
+  function: count_components
+  params:
+    - {name: n, type: int}
+    - {name: edges, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_components(self, n: int, edges: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_components(self, n: int, edges: List[List[int]]) -> int:
+            parent = list(range(n))
+            size = [1] * n
+
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]    # path halving
+                    x = parent[x]
+                return x
+
+            components = n
+            for a, b in edges:
+                ra, rb = find(a), find(b)
+                if ra != rb:                         # each successful union merges two components
+                    if size[ra] < size[rb]:
+                        ra, rb = rb, ra
+                    parent[rb] = ra
+                    size[ra] += size[rb]
+                    components -= 1
+            return components
+brute_force:
+  python: |
+    class Solution:
+        def count_components(self, n, edges):
+            graph = [[] for _ in range(n)]
+            for a, b in edges:
+                graph[a].append(b); graph[b].append(a)
+            seen, count = set(), 0
+            for s in range(n):
+                if s in seen:
+                    continue
+                count += 1
+                stack = [s]; seen.add(s)
+                while stack:
+                    v = stack.pop()
+                    for w in graph[v]:
+                        if w not in seen:
+                            seen.add(w); stack.append(w)
+            return count
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 200), "max": 2000}[size]
+      m = rng.randint(0, min(n * (n - 1) // 2, 5000 if size == "max" else n))
+      edges = set()
+      while len(edges) < m:
+          a, b = rng.randrange(n), rng.randrange(n)
+          if a != b:
+              edges.add((min(a, b), max(a, b)))
+      return {"n": n, "edges": [list(e) for e in edges]}
+complexity: {time: "O((n + m) · α(n))", space: "O(n)"}
+hints:
+  1: |
+    Start with every node as its own component. What happens to the count
+    when an edge joins two different components? And when it joins a
+    component to itself?
+  2: |
+    **Union-find**: begin with `n` components; for each edge, if its endpoints
+    have different roots, merge them and subtract one. Edges inside a
+    component change nothing. (DFS counting works just as well.)
+  3: |
+    n = 6: start 6. Edge 0–1 → 5. Edge 2–3 → 4. Edge 3–4 → 3. Answer 3.
+  4: |
+    ```
+    parent = list(range(n)); count = n
+    for a, b in edges:
+        if find(a) != find(b): union; count -= 1
+    return count
+    ```
+tests:
+  visible:
+    - input: {n: 6, edges: [[0, 1], [2, 3], [3, 4]]}
+      expected: 3
+    - input: {n: 1, edges: []}
+      expected: 1
+  hidden:
+    - input: {n: 3, edges: []}
+      expected: 3
+    - input: {n: 2, edges: [[1, 0]]}
+      expected: 1
+    - input: {n: 4, edges: [[0, 1], [1, 2], [2, 0]]}
+      expected: 2
+    - input: {n: 5, edges: [[0, 4], [1, 3]]}
+      expected: 3
+    - input: {n: 5, edges: [[0, 2], [2, 4], [4, 1], [1, 3]]}
+      expected: 1
+    - input: {n: 7, edges: [[6, 5], [4, 3], [2, 1]]}
+      expected: 4
+    - input: {n: 8, edges: [[0, 7], [7, 3], [3, 0], [1, 5], [2, 6]]}
+      expected: 4
+    - input: {n: 6, edges: [[0, 5], [1, 4], [2, 3], [5, 4], [3, 1]]}
+      expected: 1

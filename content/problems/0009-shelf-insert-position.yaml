@@ -1,0 +1,115 @@
+slug: shelf-insert-position
+title: Shelf Insert Position
+difficulty: easy
+concepts: [binary-search]
+description: |
+  A librarian keeps books on a shelf sorted by catalog number, with no two
+  books sharing a number. A new book arrives with number `code`.
+
+  If a book with that number is already on the shelf, return its 0-based
+  position. Otherwise, return the position where the new book should be
+  inserted to keep the shelf sorted.
+
+  The shelf can be long, so aim for better than checking every book.
+examples:
+  - input: {shelf: [3, 8, 15, 21], code: 15}
+    output: 2
+  - input: {shelf: [3, 8, 15, 21], code: 10}
+    output: 2
+    explanation: "10 belongs between 8 and 15."
+  - input: {shelf: [3, 8, 15, 21], code: 30}
+    output: 4
+constraints:
+  - "0 <= len(shelf) <= 100000"
+  - "shelf is strictly increasing"
+  - "-1000000000 <= shelf[i], code <= 1000000000"
+signature:
+  function: insert_position
+  params:
+    - {name: shelf, type: "list[int]"}
+    - {name: code, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def insert_position(self, shelf: List[int], code: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def insert_position(self, shelf: List[int], code: int) -> int:
+            lo, hi = 0, len(shelf)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if shelf[mid] < code:
+                    lo = mid + 1
+                else:
+                    hi = mid
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def insert_position(self, shelf, code):
+            for i, v in enumerate(shelf):
+                if v >= code:
+                    return i
+            return len(shelf)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 3000), "max": 100000}[size]
+      span = 30 if size == "small" else 10**9
+      shelf = sorted(rng.sample(range(-span, span), min(n, 2 * span)))
+      if shelf and rng.random() < 0.5:
+          code = rng.choice(shelf)
+      else:
+          code = rng.randint(-span - 2, span + 2)
+      return {"shelf": shelf, "code": code}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    If you look at the middle book and its number is smaller than `code`,
+    which half of the shelf can you ignore completely?
+  2: |
+    This is **binary search** for the first position whose number is
+    greater than or equal to `code`.
+  3: |
+    shelf = [3, 8, 15, 21], code = 10. lo = 0, hi = 4.
+    mid = 2: 15 >= 10, so the answer is at 2 or before: hi = 2.
+    mid = 1: 8 < 10, so the answer is after 1: lo = 2.
+    lo == hi == 2, answer 2.
+  4: |
+    ```
+    lo = 0, hi = len(shelf)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if shelf[mid] < code: lo = mid + 1
+        else: hi = mid
+    return lo
+    ```
+tests:
+  visible:
+    - input: {shelf: [3, 8, 15, 21], code: 15}
+      expected: 2
+    - input: {shelf: [3, 8, 15, 21], code: 10}
+      expected: 2
+    - input: {shelf: [3, 8, 15, 21], code: 30}
+      expected: 4
+  hidden:
+    - input: {shelf: [], code: 5}
+      expected: 0
+    - input: {shelf: [5], code: 5}
+      expected: 0
+    - input: {shelf: [5], code: 1}
+      expected: 0
+    - input: {shelf: [5], code: 9}
+      expected: 1
+    - input: {shelf: [3, 8, 15, 21], code: 3}
+      expected: 0
+    - input: {shelf: [3, 8, 15, 21], code: 21}
+      expected: 3
+    - input: {shelf: [3, 8, 15, 21], code: -100}
+      expected: 0
+    - input: {shelf: [-9, -4, 0, 6], code: -5}
+      expected: 1
+    - input: {shelf: [1, 2, 3, 4, 5, 6, 7, 8], code: 6}
+      expected: 5

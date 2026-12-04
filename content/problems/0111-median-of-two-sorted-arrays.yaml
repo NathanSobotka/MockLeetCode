@@ -1,0 +1,125 @@
+slug: median-of-two-sorted-arrays
+title: Median of Two Sorted Arrays
+difficulty: hard
+source: classic
+leetcode: {number: 4, url: "https://leetcode.com/problems/median-of-two-sorted-arrays/"}
+lists: [neetcode150]
+concepts: [binary-search, arrays]
+description: |
+  `nums1` and `nums2` are sorted in non-decreasing order. Return the
+  **median** of all their values combined: the middle value if the total count
+  is odd, or the average of the two middle values if it is even.
+
+  The intended solution runs in O(log(min(m, n))) time.
+examples:
+  - input: {nums1: [1, 4, 9], nums2: [2, 6]}
+    output: 4.0
+    explanation: "Combined: [1, 2, 4, 6, 9]; the middle value is 4."
+  - input: {nums1: [3, 8], nums2: [5, 10]}
+    output: 6.5
+    explanation: "Combined: [3, 5, 8, 10]; (5 + 8) / 2 = 6.5."
+constraints:
+  - "0 <= m, n <= 1000, 1 <= m + n"
+  - "-10^6 <= values <= 10^6"
+signature:
+  function: find_median_sorted_arrays
+  params:
+    - {name: nums1, type: "list[int]"}
+    - {name: nums2, type: "list[int]"}
+  returns: float
+comparator: "float:1e-5"
+starter_code:
+  python: |
+    class Solution:
+        def find_median_sorted_arrays(self, nums1: List[int], nums2: List[int]) -> float:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_median_sorted_arrays(self, nums1: List[int], nums2: List[int]) -> float:
+            a, b = (nums1, nums2) if len(nums1) <= len(nums2) else (nums2, nums1)
+            m, n = len(a), len(b)
+            half = (m + n + 1) // 2  # size of the left part of the combined list
+            lo, hi = 0, m
+            INF = float("inf")
+            while True:
+                i = (lo + hi) // 2      # take i values from a ...
+                j = half - i            # ... and j from b for the left part
+                a_left = a[i - 1] if i > 0 else -INF
+                a_right = a[i] if i < m else INF
+                b_left = b[j - 1] if j > 0 else -INF
+                b_right = b[j] if j < n else INF
+                if a_left <= b_right and b_left <= a_right:  # a valid split
+                    if (m + n) % 2:
+                        return float(max(a_left, b_left))
+                    return (max(a_left, b_left) + min(a_right, b_right)) / 2
+                if a_left > b_right:
+                    hi = i - 1   # took too many from a
+                else:
+                    lo = i + 1   # took too few from a
+brute_force:
+  python: |
+    class Solution:
+        def find_median_sorted_arrays(self, nums1, nums2):
+            merged = sorted(nums1 + nums2)
+            k = len(merged)
+            if k % 2:
+                return float(merged[k // 2])
+            return (merged[k // 2 - 1] + merged[k // 2]) / 2
+generator: |
+  def generate(rng, size):
+      top = {"small": 4, "large": 300, "max": 1000}[size]
+      span = 6 if size == "small" else 10**6
+      while True:
+          m, n = rng.randint(0, top), rng.randint(0, top)
+          if m + n:
+              break
+      return {"nums1": sorted(rng.randint(-span, span) for _ in range(m)),
+              "nums2": sorted(rng.randint(-span, span) for _ in range(n))}
+complexity: {time: "O(log(min(m, n)))", space: "O(1)"}
+hints:
+  1: |
+    Merging both lists works in O(m + n). For logarithmic time, think about
+    the median as a **split**: the combined list cut into a left half and a
+    right half. How much of the left half comes from each list?
+  2: |
+    If you take `i` values from the shorter list, you must take
+    `j = half − i` from the other. The split is correct when
+    `a[i−1] ≤ b[j]` and `b[j−1] ≤ a[i]`. **Binary search on i** in the shorter list.
+  3: |
+    a = [1, 4, 9], b = [2, 6] (swap so a is the shorter: a = [2, 6]), half = 3.
+    i = 1, j = 2: a_left 2, a_right 6, b_left 4, b_right 9 → 2 ≤ 9 and 4 ≤ 6 ✓.
+    Odd total → max(2, 4) = 4.
+    Use ±infinity for "nothing on that side" when i or j hits an end.
+  4: |
+    ```
+    a = shorter; lo, hi = 0, m; half = (m + n + 1) // 2
+    loop:
+        i = (lo+hi)//2; j = half - i
+        aL, aR, bL, bR = neighbours (±inf at the ends)
+        if aL <= bR and bL <= aR: return max(aL, bL) or (max(aL,bL) + min(aR,bR)) / 2
+        if aL > bR: hi = i - 1 else: lo = i + 1
+    ```
+tests:
+  visible:
+    - input: {nums1: [1, 4, 9], nums2: [2, 6]}
+      expected: 4.0
+    - input: {nums1: [3, 8], nums2: [5, 10]}
+      expected: 6.5
+  hidden:
+    - input: {nums1: [], nums2: [7]}
+      expected: 7.0
+    - input: {nums1: [7], nums2: []}
+      expected: 7.0
+    - input: {nums1: [], nums2: [1, 2]}
+      expected: 1.5
+    - input: {nums1: [1, 1], nums2: [1, 1]}
+      expected: 1.0
+    - input: {nums1: [1, 2, 3], nums2: [10, 11, 12]}
+      expected: 6.5
+    - input: {nums1: [10, 11, 12], nums2: [1, 2]}
+      expected: 10.0
+    - input: {nums1: [-1000000], nums2: [1000000]}
+      expected: 0.0
+    - input: {nums1: [0, 4, 4, 7], nums2: [-3, 5, 8]}
+      expected: 4.0

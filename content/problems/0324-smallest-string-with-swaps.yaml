@@ -1,0 +1,137 @@
+slug: smallest-string-with-swaps
+title: Smallest String With Swaps
+difficulty: medium
+source: classic
+leetcode: {number: 1202, url: "https://leetcode.com/problems/smallest-string-with-swaps/"}
+lists: []
+concepts: [graphs, strings, greedy]
+description: |
+  Each `pairs[i] = [a, b]` lets you swap the characters at indexes `a` and
+  `b` of `s`, as many times as you like, in any order. Return the
+  lexicographically smallest string you can produce.
+examples:
+  - input: {s: "tmca", pairs: [[0, 2], [2, 3]]}
+    output: "amct"
+    explanation: "Indexes 0, 2 and 3 can be rearranged freely: their letters t, c, a become a, c, t."
+  - input: {s: "zyx", pairs: []}
+    output: "zyx"
+constraints:
+  - "1 <= len(s) <= 10^5; 0 <= len(pairs) <= 10^5; lowercase letters"
+signature:
+  function: smallest_string_with_swaps
+  params:
+    - {name: s, type: str}
+    - {name: pairs, type: "list[list[int]]"}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def smallest_string_with_swaps(self, s: str, pairs: List[List[int]]) -> str:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+
+    class Solution:
+        def smallest_string_with_swaps(self, s: str, pairs: List[List[int]]) -> str:
+            parent = list(range(len(s)))
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+            for a, b in pairs:
+                parent[find(a)] = find(b)
+            groups = defaultdict(list)            # root -> indexes in that component
+            for i in range(len(s)):
+                groups[find(i)].append(i)
+            out = list(s)
+            for idx in groups.values():           # any permutation within a component is reachable
+                letters = sorted(s[i] for i in idx)
+                for i, ch in zip(idx, letters):   # idx is already increasing
+                    out[i] = ch
+            return "".join(out)
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def smallest_string_with_swaps(self, s, pairs):
+            if len(s) > 8:                        # too many strings to enumerate: DFS components
+                return self._components(s, pairs)
+            best, seen, q = s, {s}, deque([s])
+            while q:                              # explore every reachable string
+                cur = q.popleft()
+                best = min(best, cur)
+                for a, b in pairs:
+                    t = list(cur); t[a], t[b] = t[b], t[a]; t = "".join(t)
+                    if t not in seen:
+                        seen.add(t); q.append(t)
+            return best
+
+        def _components(self, s, pairs):
+            adj = [[] for _ in s]
+            for a, b in pairs:
+                adj[a].append(b); adj[b].append(a)
+            out, seen = list(s), set()
+            for st in range(len(s)):
+                if st in seen:
+                    continue
+                comp, stack = [], [st]; seen.add(st)
+                while stack:
+                    v = stack.pop(); comp.append(v)
+                    for w in adj[v]:
+                        if w not in seen:
+                            seen.add(w); stack.append(w)
+                comp.sort()
+                for i, ch in zip(comp, sorted(s[i] for i in comp)):
+                    out[i] = ch
+            return "".join(out)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 300), "max": 100000}[size]
+      m = {"small": rng.randint(0, 5), "large": rng.randint(0, 300), "max": 100000}[size]
+      s = "".join(rng.choice("abcde" if size == "small" else "abcdefghijklmnopqrstuvwxyz") for _ in range(n))
+      pairs = [[rng.randrange(n), rng.randrange(n)] for _ in range(m)]
+      return {"s": s, "pairs": pairs}
+complexity: {time: "O(n log n + m · α(n))", space: "O(n)"}
+hints:
+  1: |
+    If you can swap 0↔1 and 1↔2, which arrangements of positions 0, 1, 2 can
+    you reach?
+  2: |
+    Swaps chain: inside one **connected component** of the "index graph",
+    you can reach **any** permutation. So find components (union-find), sort
+    each component's letters, and write them back into its indexes in
+    increasing order.
+  3: |
+    Pairs 0–2 and 2–3 connect {0, 2, 3}; index 1 is alone. Letters at 0, 2, 3:
+    t, c, a → sorted a, c, t → "a m c t".
+  4: |
+    ```
+    union every pair
+    for each component: idx = sorted indexes; letters = sorted chars; out[idx[k]] = letters[k]
+    ```
+tests:
+  visible:
+    - input: {s: "tmca", pairs: [[0, 2], [2, 3]]}
+      expected: "amct"
+    - input: {s: "zyx", pairs: []}
+      expected: "zyx"
+  hidden:
+    - input: {s: "q", pairs: []}
+      expected: "q"
+    - input: {s: "q", pairs: [[0, 0]]}
+      expected: "q"
+    - input: {s: "ba", pairs: [[1, 0]]}
+      expected: "ab"
+    - input: {s: "edcba", pairs: [[0, 1], [1, 2], [2, 3], [3, 4]]}
+      expected: "abcde"
+    - input: {s: "edcba", pairs: [[0, 4]]}
+      expected: "adcbe"
+    - input: {s: "bbaa", pairs: [[0, 2], [1, 3], [0, 2]]}
+      expected: "aabb"
+    - input: {s: "hgfedcba", pairs: [[0, 7], [1, 6], [6, 2], [3, 5]]}
+      expected: "abfcdegh"
+    - input: {s: "mississippi", pairs: [[0, 10], [1, 9], [2, 8], [3, 7], [4, 6]]}
+      expected: "iipiisssspm"

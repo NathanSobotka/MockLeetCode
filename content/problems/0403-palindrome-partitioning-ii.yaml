@@ -1,0 +1,100 @@
+slug: palindrome-partitioning-ii
+title: Palindrome Partitioning II
+difficulty: hard
+source: classic
+leetcode: {number: 132, url: "https://leetcode.com/problems/palindrome-partitioning-ii/"}
+lists: []
+concepts: [dynamic-programming, strings]
+description: |
+  Cut `s` into pieces so that every piece is a palindrome. Return the fewest
+  cuts needed.
+examples:
+  - input: {s: "abacdc"}
+    output: 1
+    explanation: "\"aba\" | \"cdc\"."
+  - input: {s: "noon"}
+    output: 0
+constraints:
+  - "1 <= len(s) <= 2000; lowercase letters"
+signature:
+  function: min_cut
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_cut(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_cut(self, s: str) -> int:
+            n = len(s)
+            cuts = [i - 1 for i in range(n + 1)]   # cuts[i]: fewest cuts for s[:i] (worst: every letter)
+            for centre in range(n):
+                # grow odd- and even-length palindromes around this centre
+                for lo, hi in ((centre, centre), (centre, centre + 1)):
+                    while lo >= 0 and hi < n and s[lo] == s[hi]:
+                        # s[lo..hi] is a palindrome: s[:hi+1] = s[:lo] + one more piece
+                        if cuts[lo] + 1 < cuts[hi + 1]:
+                            cuts[hi + 1] = cuts[lo] + 1
+                        lo -= 1
+                        hi += 1
+            return cuts[n]
+brute_force:
+  python: |
+    class Solution:
+        def min_cut(self, s):
+            n = len(s)
+            best = [-1] + [0] * n              # best[i]: fewest cuts for s[:i]
+            for i in range(1, n + 1):
+                best[i] = min(best[j] + 1 for j in range(i) if s[j:i] == s[j:i][::-1])
+            return best[n]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 80), "max": 2000}[size]
+      pool = rng.choice(["a", "ab", "abc", "abcdefghijklmnopqrstuvwxyz"])
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Let `cuts[i]` be the answer for the prefix `s[:i]`. If the last piece is
+    `s[j:i]` and it is a palindrome, what does that give?
+  2: |
+    `cuts[i] = min(cuts[j] + 1)` over palindromic `s[j:i]`, with `cuts[0] = −1`.
+    Checking each piece naively is O(n³). Instead, **expand around every
+    centre**: each palindrome `s[lo..hi]` found updates `cuts[hi+1]` from
+    `cuts[lo]`.
+  3: |
+    "abacdc": centre b finds "aba" → cuts[3] = 0. Centre d finds "cdc" → cuts[6]
+    = cuts[3] + 1 = 1.
+  4: |
+    ```
+    cuts = [-1, 0, 1, ..., n-1]
+    for each centre, odd and even: while s[lo] == s[hi]: cuts[hi+1] = min(cuts[hi+1], cuts[lo] + 1); expand
+    return cuts[n]
+    ```
+tests:
+  visible:
+    - input: {s: "abacdc"}
+      expected: 1
+    - input: {s: "noon"}
+      expected: 0
+  hidden:
+    - input: {s: "a"}
+      expected: 0
+    - input: {s: "ab"}
+      expected: 1
+    - input: {s: "aab"}
+      expected: 1
+    - input: {s: "abc"}
+      expected: 2
+    - input: {s: "aaaa"}
+      expected: 0
+    - input: {s: "abcbm"}
+      expected: 2
+    - input: {s: "racecarx"}
+      expected: 1
+    - input: {s: "abbacddcef"}
+      expected: 3

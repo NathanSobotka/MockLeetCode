@@ -1,0 +1,113 @@
+slug: minimum-deletions-to-make-character-frequencies-unique
+title: Minimum Deletions to Make Character Frequencies Unique
+difficulty: medium
+source: classic
+leetcode: {number: 1647, url: "https://leetcode.com/problems/minimum-deletions-to-make-character-frequencies-unique/"}
+lists: []
+concepts: [greedy, hash-maps, strings]
+description: |
+  A string is **good** if no two different letters appear the same number of
+  times (letters that don't appear at all are ignored). Return the fewest
+  characters to delete from `s` to make it good.
+examples:
+  - input: {s: "xxyyyzzz"}
+    output: 2
+    explanation: "Counts 2, 3, 3. Lower one 3 to 1: counts 3, 2, 1."
+  - input: {s: "abc"}
+    output: 2
+    explanation: "Delete two letters entirely, leaving one letter once."
+constraints:
+  - "1 <= len(s) <= 10^5, lowercase letters"
+signature:
+  function: min_deletions
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_deletions(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def min_deletions(self, s: str) -> int:
+            used, deletions = set(), 0
+            for c in sorted(Counter(s).values(), reverse=True):
+                while c and c in used:        # lower until free (0 means the letter is gone)
+                    c -= 1
+                    deletions += 1
+                used.add(c)
+            return deletions
+brute_force:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def min_deletions(self, s):
+            counts = sorted(Counter(s).values())
+            best = [float("inf")]
+
+            def assign(i, taken, cost):       # try every new count 0..counts[i] for each letter
+                if cost >= best[0]:
+                    return
+                if i == len(counts):
+                    best[0] = cost
+                    return
+                for new in range(counts[i], -1, -1):
+                    if new == 0 or new not in taken:
+                        assign(i + 1, taken | ({new} if new else set()), cost + counts[i] - new)
+            assign(0, frozenset(), 0)
+            return best[0]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 9), "large": rng.randint(1, 30), "max": 100000}[size]
+      letters = "abcd" if size == "small" else "abcdefgh"
+      if size == "max":
+          letters = "abcdefghijklmnopqrstuvwxyz"
+      return {"s": "".join(rng.choice(letters) for _ in range(n))}
+complexity: {time: "O(n + 26²)", space: "O(26)"}
+hints:
+  1: |
+    Only the letter counts matter. When two letters have the same count, one
+    of them must be lowered. Which, and how far?
+  2: |
+    Process counts from largest to smallest, keeping a set of counts already
+    taken. Lower each count step by step until it's free (or reaches 0),
+    adding one deletion per step. Greedy works because lowering a larger count
+    never helps a smaller one.
+  3: |
+    "xxyyyzzz": counts 3, 3, 2. First 3 → keep. Second 3 → taken → 2 → taken → 1 →
+    free (2 deletions). Then 2 → free. Total 2.
+  4: |
+    ```
+    used = set()
+    for c in sorted(counts, reverse=True):
+        while c and c in used: c -= 1; deletions += 1
+        used.add(c)
+    ```
+tests:
+  visible:
+    - input: {s: "xxyyyzzz"}
+      expected: 2
+    - input: {s: "abc"}
+      expected: 2
+  hidden:
+    - input: {s: "a"}
+      expected: 0
+    - input: {s: "aaaa"}
+      expected: 0
+    - input: {s: "ab"}
+      expected: 1
+    - input: {s: "aabb"}
+      expected: 1
+    - input: {s: "aaabbbccc"}
+      expected: 3
+    - input: {s: "abcdefg"}
+      expected: 6
+    - input: {s: "mmmmnnnooopq"}
+      expected: 2
+    - input: {s: "zzzzzyyyyxxxwwv"}
+      expected: 0

@@ -1,0 +1,114 @@
+slug: permutation-in-string
+title: Permutation in String
+difficulty: medium
+source: classic
+leetcode: {number: 567, url: "https://leetcode.com/problems/permutation-in-string/"}
+lists: [neetcode150]
+concepts: [sliding-window, hash-maps, strings]
+description: |
+  Return `true` if some **contiguous** piece of `s2` is a rearrangement of
+  `s1`, meaning it uses exactly the same letters as `s1`, each the same number of times.
+examples:
+  - input: {s1: "tea", s2: "pleatsx"}
+    output: true
+    explanation: '"eat" (positions 2..4) is a rearrangement of "tea".'
+  - input: {s1: "tea", s2: "tempo"}
+    output: false
+constraints:
+  - "1 <= len(s1), len(s2) <= 10^4"
+  - "lowercase English letters only"
+signature:
+  function: check_inclusion
+  params:
+    - {name: s1, type: str}
+    - {name: s2, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def check_inclusion(self, s1: str, s2: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def check_inclusion(self, s1: str, s2: str) -> bool:
+            m = len(s1)
+            if m > len(s2):
+                return False
+            need = [0] * 26
+            have = [0] * 26
+            for ch in s1:
+                need[ord(ch) - 97] += 1
+            for i, ch in enumerate(s2):
+                have[ord(ch) - 97] += 1
+                if i >= m:
+                    have[ord(s2[i - m]) - 97] -= 1  # slide: drop the letter leaving the window
+                if have == need:
+                    return True
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def check_inclusion(self, s1, s2):
+            target = sorted(s1)
+            for i in range(len(s2) - len(s1) + 1):
+                if sorted(s2[i:i + len(s1)]) == target:
+                    return True
+            return False
+generator: |
+  def generate(rng, size):
+      m = {"small": rng.randint(1, 4), "large": rng.randint(1, 50), "max": 2000}[size]
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 1000), "max": 10**4}[size]
+      letters = "abc" if size == "small" else "abcdefgh"
+      s1 = "".join(rng.choice(letters) for _ in range(m))
+      s2 = [rng.choice(letters) for _ in range(n)]
+      if size != "max" and rng.random() < 0.4 and m <= n:
+          perm = list(s1)
+          rng.shuffle(perm)
+          p = rng.randint(0, n - m)
+          s2[p:p + m] = perm
+      return {"s1": s1, "s2": "".join(s2)}
+complexity: {time: "O(26 · len(s2))", space: "O(26)"}
+hints:
+  1: |
+    Any matching piece of `s2` has exactly `len(s1)` characters. What could you
+    compare cheaply for each such piece?
+  2: |
+    Compare **letter counts**. Keep a fixed-size **sliding window** of length
+    `len(s1)` over `s2`, updating its 26 counters as one letter enters and one
+    leaves, and compare with the counts of `s1`.
+  3: |
+    s1 = "tea" → {a:1, e:1, t:1}. Windows of "pleatsx": "ple", "lea", "eat" ✓.
+    Each slide changes just two counters.
+  4: |
+    ```
+    need = counts of s1; have = 26 zeros
+    for i, ch in s2:
+        have[ch]++
+        if i >= m: have[s2[i-m]]--
+        if have == need: return true
+    return false
+    ```
+tests:
+  visible:
+    - input: {s1: "tea", s2: "pleatsx"}
+      expected: true
+    - input: {s1: "tea", s2: "tempo"}
+      expected: false
+  hidden:
+    - input: {s1: "a", s2: "a"}
+      expected: true
+    - input: {s1: "a", s2: "b"}
+      expected: false
+    - input: {s1: "abc", s2: "ab"}
+      expected: false
+    - input: {s1: "ab", s2: "ba"}
+      expected: true
+    - input: {s1: "aab", s2: "abab"}
+      expected: true
+    - input: {s1: "aab", s2: "abba"}
+      expected: false
+    - input: {s1: "xyz", s2: "zzzyx"}
+      expected: true
+    - input: {s1: "loop", s2: "pollution"}
+      expected: false

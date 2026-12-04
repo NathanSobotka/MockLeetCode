@@ -1,0 +1,90 @@
+slug: initials
+title: 'Refactor: Initials'
+difficulty: easy
+mode: refactor
+concepts:
+- refactor-pythonic
+- refactor-naming
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns the initials of a full name in uppercase, separated by dots and ending with a
+    dot, e.g. "ada lovelace" gives "A.L.". Extra spaces are ignored; an empty name gives "".
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    name: ada lovelace
+  output: A.L.
+- input: &id002
+    name: '  Grace   Brewster Hopper '
+  output: G.B.H.
+constraints: []
+signature:
+  function: initials
+  params:
+  - name: name
+    type: str
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def initials(self, name: str) -> str:
+            r = ""
+            w = name.split(" ")
+            for i in range(len(w)):
+                if w[i] != "":
+                    c = w[i][0]
+                    if c.islower():
+                        c = c.upper()
+                    r = r + c
+                    r = r + "."
+            return r
+reference_solution:
+  python: |
+    class Solution:
+        def initials(self, name: str) -> str:
+            return "".join(f"{word[0].upper()}." for word in name.split())
+refactor_goals:
+- split() without an argument already drops empty parts
+- Build the result with join
+- No index loop
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: What does `'a  b'.split()` return compared with `'a  b'.split(' ')`?
+  2: '`.upper()` on an uppercase letter is harmless, so the islower check can go.'
+  3: Loop directly over the words, not their indexes.
+  4: '`''''.join(f''{word[0].upper()}.'' for word in name.split())`.'
+tests:
+  visible:
+  - input: *id001
+    expected: A.L.
+  - input: *id002
+    expected: G.B.H.
+  hidden:
+  - input:
+      name: ''
+    expected: ''
+  - input:
+      name: '   '
+    expected: ''
+  - input:
+      name: x
+    expected: X.
+  - input:
+      name: ALAN TURING
+    expected: A.T.
+  - input:
+      name: katherine g johnson
+    expected: K.G.J.
+  - input:
+      name: o
+    expected: O.
+  - input:
+      name: a b c d
+    expected: A.B.C.D.
+  - input:
+      name: émile zola
+    expected: É.Z.

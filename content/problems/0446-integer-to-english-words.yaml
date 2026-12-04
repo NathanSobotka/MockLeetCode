@@ -1,0 +1,131 @@
+slug: integer-to-english-words
+title: Integer to English Words
+difficulty: hard
+source: classic
+leetcode: {number: 273, url: "https://leetcode.com/problems/integer-to-english-words/"}
+lists: []
+concepts: [strings]
+description: |
+  Write the non-negative integer `num` in English words, with each word
+  capitalised and separated by single spaces, using the short scale
+  (Thousand, Million, Billion). Don't use "and" or hyphens: 45 is
+  `"Forty Five"`, 100 is `"One Hundred"`, and 0 is `"Zero"`.
+examples:
+  - input: {num: 2005}
+    output: "Two Thousand Five"
+  - input: {num: 9087654}
+    output: "Nine Million Eighty Seven Thousand Six Hundred Fifty Four"
+constraints:
+  - "0 <= num <= 2^31 − 1"
+signature:
+  function: number_to_words
+  params:
+    - {name: num, type: int}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def number_to_words(self, num: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def number_to_words(self, num: int) -> str:
+            if num == 0:
+                return "Zero"
+            small = ("Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen "
+                     "Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen").split()
+            tens = "_ _ Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety".split()
+
+            def below_thousand(n):            # words for 1..999
+                words = []
+                if n >= 100:
+                    words += [small[n // 100], "Hundred"]
+                    n %= 100
+                if n >= 20:
+                    words.append(tens[n // 10])
+                    n %= 10
+                if n:
+                    words.append(small[n])
+                return words
+
+            out = []
+            for value, name in ((10**9, "Billion"), (10**6, "Million"), (1000, "Thousand"), (1, "")):
+                chunk, num = divmod(num, value)
+                if chunk:                     # skip empty groups: 1,000,005 has no "Zero Thousand"
+                    out += below_thousand(chunk)
+                    if name:
+                        out.append(name)
+            return " ".join(out)
+brute_force:
+  python: |
+    class Solution:
+        def number_to_words(self, num):
+            ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+                    "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen",
+                    "Eighteen", "Nineteen"]
+            tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
+            def say(n):                       # recursive version
+                if n == 0:
+                    return ""
+                if n < 20:
+                    return ones[n]
+                if n < 100:
+                    return (tens[n // 10] + " " + say(n % 10)).strip()
+                if n < 1000:
+                    return (ones[n // 100] + " Hundred " + say(n % 100)).strip()
+                for v, w in ((10**9, "Billion"), (10**6, "Million"), (1000, "Thousand")):
+                    if n >= v:
+                        return (say(n // v) + " " + w + " " + say(n % v)).strip()
+            return say(num) or "Zero"
+generator: |
+  def generate(rng, size):
+      r = rng.random()
+      if r < 0.3:
+          n = rng.randint(0, 1000)
+      elif r < 0.5:
+          n = rng.choice([1, 10, 100, 1000, 10**6, 10**9]) * rng.randint(1, 2) + rng.choice([0, 0, 7, 15, 60])
+      else:
+          n = rng.randint(0, 2**31 - 1)
+      return {"num": n}
+complexity: {time: "O(number of digits)", space: "O(1)"}
+hints:
+  1: |
+    English groups digits in threes: "… Million … Thousand …". Can you solve the
+    problem for 1–999 and reuse it for each group?
+  2: |
+    Write a helper for 1–999: optional "X Hundred", then 20–99 as a tens word plus
+    an optional ones word, or 1–19 directly. Then process the Billion, Million,
+    Thousand and units groups, skipping groups that are 0.
+  3: |
+    2005 → groups 2 | 005: "Two Thousand", then "Five". 9 087 654 → "Nine Million",
+    "Eighty Seven Thousand", "Six Hundred Fifty Four". Handle 0 separately.
+  4: |
+    ```
+    if num == 0: "Zero"
+    for value, name in (1e9 Billion, 1e6 Million, 1e3 Thousand, 1): chunk = num // value % 1000
+        if chunk: words += below_thousand(chunk) + [name]
+    ```
+tests:
+  visible:
+    - input: {num: 2005}
+      expected: "Two Thousand Five"
+    - input: {num: 9087654}
+      expected: "Nine Million Eighty Seven Thousand Six Hundred Fifty Four"
+  hidden:
+    - input: {num: 0}
+      expected: "Zero"
+    - input: {num: 7}
+      expected: "Seven"
+    - input: {num: 13}
+      expected: "Thirteen"
+    - input: {num: 40}
+      expected: "Forty"
+    - input: {num: 100}
+      expected: "One Hundred"
+    - input: {num: 1000010}
+      expected: "One Million Ten"
+    - input: {num: 999999999}
+      expected: "Nine Hundred Ninety Nine Million Nine Hundred Ninety Nine Thousand Nine Hundred Ninety Nine"
+    - input: {num: 2147483647}
+      expected: "Two Billion One Hundred Forty Seven Million Four Hundred Eighty Three Thousand Six Hundred Forty Seven"

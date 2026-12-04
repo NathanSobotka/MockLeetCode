@@ -1,0 +1,103 @@
+slug: subsets-ii
+title: Subsets II
+difficulty: medium
+source: classic
+leetcode: {number: 90, url: "https://leetcode.com/problems/subsets-ii/"}
+lists: [neetcode150]
+concepts: [backtracking, arrays]
+description: |
+  `nums` may contain **duplicates**. Return every distinct subset of `nums`:
+  two subsets that contain the same numbers with the same multiplicities
+  count once. List them in any order.
+examples:
+  - input: {nums: [3, 5, 3]}
+    output: [[], [3], [5], [3, 3], [3, 5], [3, 3, 5]]
+  - input: {nums: [8]}
+    output: [[], [8]]
+constraints:
+  - "1 <= len(nums) <= 10; -10 <= nums[i] <= 10"
+signature:
+  function: subsets_with_dup
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[list[int]]"
+comparator: unordered_nested
+starter_code:
+  python: |
+    class Solution:
+        def subsets_with_dup(self, nums: List[int]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def subsets_with_dup(self, nums: List[int]) -> List[List[int]]:
+            nums = sorted(nums)                     # equal values become neighbours
+            result, current = [], []
+
+            def build(start):
+                result.append(current[:])           # every node of the tree is a subset
+                for i in range(start, len(nums)):
+                    if i > start and nums[i] == nums[i - 1]:
+                        continue                    # same value at the same depth ⇒ same subtree
+                    current.append(nums[i])
+                    build(i + 1)
+                    current.pop()
+
+            build(0)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def subsets_with_dup(self, nums):
+            n = len(nums)
+            seen = {tuple(sorted(nums[i] for i in range(n) if m >> i & 1)) for m in range(1 << n)}
+            return [list(t) for t in seen]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 8), "max": 10}[size]
+      span = rng.choice([1, 2, 4, 10])
+      return {"nums": [rng.randint(-span, span) for _ in range(n)]}
+complexity: {time: "O(n · 2^n)", space: "O(n) besides the output"}
+hints:
+  1: |
+    The plain include/skip recursion produces [3] twice for [3, 5, 3]. What
+    ordering of the input makes duplicates easy to recognise?
+  2: |
+    **Sort** first. Build subsets by choosing the next element from position
+    `start` onwards; at one depth, skip `nums[i]` if it equals `nums[i − 1]`
+    (with `i > start`): choosing it would repeat the previous branch exactly.
+  3: |
+    Sorted [3, 3, 5]. At depth 0: pick the first 3 (→ [3], [3,3], [3,3,5], [3,5]),
+    skip the second 3, pick 5 (→ [5]). Plus [] → 6 subsets.
+  4: |
+    ```
+    sort nums
+    def build(start):
+        result.append(current[:])
+        for i in range(start, n):
+            if i > start and nums[i] == nums[i-1]: continue
+            current.append(nums[i]); build(i + 1); current.pop()
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 5, 3]}
+      expected: [[5], [3, 3], [3, 3, 5], [], [3], [3, 5]]
+    - input: {nums: [8]}
+      expected: [[], [8]]
+  hidden:
+    - input: {nums: [0, 0]}
+      expected: [[0], [], [0, 0]]
+    - input: {nums: [2, 2, 2]}
+      expected: [[2, 2, 2], [], [2], [2, 2]]
+    - input: {nums: [1, 2, 3]}
+      expected: [[1, 3], [1, 2], [2], [1, 2, 3], [2, 3], [1], [], [3]]
+    - input: {nums: [4, 4, 1, 1]}
+      expected: [[4, 4], [1, 4, 4], [1, 1], [1, 4], [4], [1, 1, 4, 4], [1], [1, 1, 4], []]
+    - input: {nums: [-1, 0, -1, 0, -1]}
+      expected: [[-1, -1, -1, 0, 0], [-1, -1, 0, 0], [-1, -1], [0, 0], [-1, -1, -1], [-1, -1, 0], [-1], [-1, 0], [-1, 0, 0], [-1, -1, -1, 0], [0], []]
+    - input: {nums: [7, 7, 7, 7, 7, 7]}
+      expected: [[7, 7], [7, 7, 7, 7, 7, 7], [7, 7, 7], [7, 7, 7, 7], [7], [7, 7, 7, 7, 7], []]
+    - input: {nums: [5, 1, 5, 2, 1, 5]}
+      expected: [[1, 2, 5, 5], [2], [5], [1, 2, 5], [2, 5], [1, 1, 5, 5], [1], [1, 2], [5, 5, 5], [1, 5], [1, 1, 2], [2, 5, 5, 5], [1, 1, 5], [1, 1, 2, 5], [1, 1, 2, 5, 5], [1, 2, 5, 5, 5], [1, 1, 2, 5, 5, 5], [1, 5, 5], [1, 5, 5, 5], [5, 5], [2, 5, 5], [1, 1], [1, 1, 5, 5, 5], []]
+    - input: {nums: [9, -9, 0, 9, -9, 0, 3]}
+      expected: [[-9, 0, 0, 3, 9, 9], [-9, 9, 9], [0, 3, 9], [-9, -9, 3, 9], [0, 0, 3, 9, 9], [-9, 0, 0], [3, 9, 9], [-9, 0, 3], [-9, 0, 9], [-9, -9, 0], [-9, -9, 0, 0, 3, 9], [-9, -9, 3], [-9, -9, 9], [-9, 0, 3, 9], [3, 9], [-9, -9, 0, 0, 3, 9, 9], [-9, -9, 9, 9], [-9, -9, 0, 3, 9], [-9, -9, 3, 9, 9], [-9, 0, 0, 3, 9], [-9, -9, 0, 3], [0, 0, 3], [0, 9, 9], [-9, -9, 0, 0], [-9, 3, 9, 9], [0, 3, 9, 9], [0, 0, 3, 9], [-9, -9, 0, 9], [0, 0, 9], [-9, -9, 0, 0, 9, 9], [-9], [0], [-9, -9, 0, 3, 9, 9], [3], [9], [-9, 0, 3, 9, 9], [-9, -9, 0, 0, 3], [-9, -9, 0, 9, 9], [-9, 0, 9, 9], [9, 9], [-9, -9], [0, 0], [-9, 0, 0, 9], [-9, -9, 0, 0, 9], [0, 9], [-9, 0], [0, 0, 9, 9], [0, 3], [-9, 3], [-9, 9], [-9, 0, 0, 3], [-9, 3, 9], [], [-9, 0, 0, 9, 9]]

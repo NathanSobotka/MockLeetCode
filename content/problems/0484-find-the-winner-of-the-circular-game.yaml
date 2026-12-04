@@ -1,0 +1,99 @@
+slug: find-the-winner-of-the-circular-game
+title: Find the Winner of the Circular Game
+difficulty: medium
+source: classic
+leetcode: {number: 1823, url: "https://leetcode.com/problems/find-the-winner-of-the-circular-game/"}
+lists: []
+concepts: [queues]
+description: |
+  `n` friends numbered `1 … n` sit in a circle. Starting from friend 1, count
+  `k` friends clockwise (counting the starting friend as 1); the friend you
+  land on leaves the circle. The next round starts counting from the friend
+  just clockwise of the one who left. The last friend remaining wins. Return
+  the winner's number.
+examples:
+  - input: {n: 6, k: 3}
+    output: 1
+    explanation: "Friends leave in the order 3, 6, 4, 2, 5; friend 1 remains."
+  - input: {n: 4, k: 1}
+    output: 4
+    explanation: "With k = 1 everyone leaves in order 1, 2, 3."
+constraints:
+  - "1 <= k <= n <= 500"
+signature:
+  function: find_the_winner
+  params:
+    - {name: n, type: int}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_the_winner(self, n: int, k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def find_the_winner(self, n: int, k: int) -> int:
+            circle = deque(range(1, n + 1))
+            while len(circle) > 1:
+                for _ in range(k - 1):            # the first k - 1 friends survive this round...
+                    circle.append(circle.popleft())
+                circle.popleft()                  # ...and the k-th leaves
+            return circle[0]
+brute_force:
+  python: |
+    class Solution:
+        def find_the_winner(self, n, k):
+            # Josephus recurrence: winner(1) = 0; winner(m) = (winner(m - 1) + k) % m  (0-based)
+            w = 0
+            for m in range(2, n + 1):
+                w = (w + k) % m
+            return w + 1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 100), "max": 500}[size]
+      return {"n": n, "k": rng.randint(1, n)}
+complexity: {time: "O(n · k) with the queue; O(n) with the recurrence", space: "O(n)"}
+hints:
+  1: |
+    Simulate the circle. Which data structure makes "skip k − 1 people, remove the
+    next one" easy?
+  2: |
+    A queue: move the front person to the back k − 1 times, then remove the front.
+    Repeat until one person remains.
+  3: |
+    For O(n) time and O(1) memory there's the Josephus recurrence: number people
+    from 0; with m people the winner is `(winner(m − 1) + k) % m`, starting from
+    `winner(1) = 0`. Add 1 at the end.
+  4: |
+    ```
+    q = deque(1..n)
+    while len(q) > 1: rotate k - 1 people to the back; q.popleft()
+    return q[0]
+    ```
+tests:
+  visible:
+    - input: {n: 6, k: 3}
+      expected: 1
+    - input: {n: 4, k: 1}
+      expected: 4
+  hidden:
+    - input: {n: 1, k: 1}
+      expected: 1
+    - input: {n: 2, k: 1}
+      expected: 2
+    - input: {n: 2, k: 2}
+      expected: 1
+    - input: {n: 7, k: 2}
+      expected: 7
+    - input: {n: 10, k: 10}
+      expected: 8
+    - input: {n: 41, k: 3}
+      expected: 31
+    - input: {n: 100, k: 7}
+      expected: 50
+    - input: {n: 500, k: 499}
+      expected: 121

@@ -1,0 +1,131 @@
+slug: branch-depth
+title: 'Debug: Branch Depth'
+difficulty: medium
+mode: debug
+concepts:
+- debug-recursion
+- trees
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `depth` returns the number of nodes on the longest path from the root down to a leaf
+    (0 for an empty tree).
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    root:
+    - 1
+    - 2
+    - 3
+    - 4
+  output: 3
+- input: &id002
+    root:
+    - 1
+    - null
+    - 2
+  output: 2
+constraints: []
+signature:
+  function: depth
+  params:
+  - name: root
+    type: TreeNode
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def depth(self, root: Optional[TreeNode]) -> int:
+            if root is None:
+                return 0
+            self.depth(root.left)
+            return 1 + self.depth(root.right)
+reference_solution:
+  python: |
+    class Solution:
+        def depth(self, root: Optional[TreeNode]) -> int:
+            if root is None:
+                return 0
+            return 1 + max(self.depth(root.left), self.depth(root.right))
+bug:
+  lines:
+  - 5
+  - 6
+  summary: The left subtree's depth is computed and thrown away, so only right-hand paths count.
+complexity:
+  time: O(n)
+  space: O(h)
+hints:
+  1: Trees whose longest path goes left get too small an answer.
+  2: Every recursive call returns a value. Is each one used?
+  3: Line 5 calls `self.depth(root.left)` but ignores the result.
+  4: 'Combine both: `return 1 + max(self.depth(root.left), self.depth(root.right))`.'
+tests:
+  visible:
+  - input: *id001
+    expected: 3
+  - input: *id002
+    expected: 2
+  hidden:
+  - input:
+      root: []
+    expected: 0
+  - input:
+      root:
+      - 1
+    expected: 1
+  - input:
+      root:
+      - 1
+      - 2
+    expected: 2
+  - input:
+      root:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+    expected: 3
+  - input:
+      root:
+      - 1
+      - 2
+      - null
+      - 3
+      - null
+      - 4
+    expected: 4
+  - input:
+      root:
+      - 1
+      - null
+      - 2
+      - null
+      - 3
+    expected: 3
+  - input:
+      root:
+      - 5
+      - 3
+      - 8
+      - 1
+      - 4
+      - null
+      - 9
+      - 0
+    expected: 4
+  - input:
+      root:
+      - 1
+      - 2
+      - 3
+      - null
+      - null
+      - 4
+      - 5
+      - 6
+    expected: 4

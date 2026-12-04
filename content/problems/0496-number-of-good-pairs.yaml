@@ -1,0 +1,88 @@
+slug: number-of-good-pairs
+title: Number of Good Pairs
+difficulty: easy
+source: classic
+leetcode: {number: 1512, url: "https://leetcode.com/problems/number-of-good-pairs/"}
+lists: []
+concepts: [hash-maps, arrays]
+description: |
+  A pair of indices `(i, j)` is **good** if `nums[i] == nums[j]` and
+  `i < j`. Return the number of good pairs.
+examples:
+  - input: {nums: [2, 3, 2, 2, 3]}
+    output: 4
+    explanation: "Three pairs of 2s and one pair of 3s."
+  - input: {nums: [6, 7]}
+    output: 0
+constraints:
+  - "1 <= len(nums) <= 10^4; 1 <= nums[i] <= 100"
+signature:
+  function: num_identical_pairs
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_identical_pairs(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+
+    class Solution:
+        def num_identical_pairs(self, nums: List[int]) -> int:
+            seen = defaultdict(int)
+            pairs = 0
+            for x in nums:
+                pairs += seen[x]              # x pairs with every earlier copy of itself
+                seen[x] += 1
+            return pairs
+brute_force:
+  python: |
+    class Solution:
+        def num_identical_pairs(self, nums):
+            n = len(nums)
+            return sum(1 for i in range(n) for j in range(i + 1, n) if nums[i] == nums[j])
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 10000}[size]
+      top = rng.choice([2, 10, 100])
+      return {"nums": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(distinct values)"}
+hints:
+  1: |
+    When you reach a value, how many good pairs end at this position?
+  2: |
+    One for every earlier copy of the same value. Keep a count per value, add the
+    current count before incrementing it. (Equivalently, a value seen c times
+    contributes c·(c−1)/2 pairs.)
+  3: |
+    [2, 3, 2, 2, 3]: adds 0, 0, 1, 2, 1 → 4.
+  4: |
+    ```
+    for x: pairs += seen[x]; seen[x] += 1
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 3, 2, 2, 3]}
+      expected: 4
+    - input: {nums: [6, 7]}
+      expected: 0
+  hidden:
+    - input: {nums: [1]}
+      expected: 0
+    - input: {nums: [5, 5]}
+      expected: 1
+    - input: {nums: [4, 4, 4]}
+      expected: 3
+    - input: {nums: [1, 2, 3, 4]}
+      expected: 0
+    - input: {nums: [9, 9, 9, 9, 9, 9]}
+      expected: 15
+    - input: {nums: [1, 2, 1, 2, 1, 2]}
+      expected: 6
+    - input: {nums: [100, 1, 100, 50, 1, 100]}
+      expected: 4
+    - input: {nums: [3, 7, 3, 3, 7, 8, 8, 3]}
+      expected: 8

@@ -1,0 +1,143 @@
+slug: smallest-window-required-letters
+title: Smallest Window with All Required Letters
+difficulty: hard
+concepts: [sliding-window, hash-maps, strings]
+description: |
+  A spy intercepts a long message `text` and a short codeword `need`. The
+  shortest piece of the message that contains every letter of `need`
+  (counting repeats: if `need` has two `a`s, the piece needs at least two
+  `a`s) is likely where the secret is hidden.
+
+  Return the shortest **contiguous** substring of `text` that contains all of
+  `need`'s letters with their counts. If several are equally short, return the
+  one that starts first. If none exists, return the empty string `""`.
+examples:
+  - input: {text: "XADOBECODEBANC", need: "ABC"}
+    output: "BANC"
+  - input: {text: "aa", need: "aa"}
+    output: "aa"
+  - input: {text: "abc", need: "ad"}
+    output: ""
+constraints:
+  - "1 <= len(text), len(need) <= 100000"
+  - "text and need contain English letters (case-sensitive)"
+signature:
+  function: smallest_window
+  params:
+    - {name: text, type: str}
+    - {name: need, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def smallest_window(self, text: str, need: str) -> str:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+    class Solution:
+        def smallest_window(self, text: str, need: str) -> str:
+            want = Counter(need)
+            missing = len(need)  # letters (with repeats) still needed
+            left = 0
+            best_start, best_len = 0, float("inf")
+            for right, ch in enumerate(text):
+                if want[ch] > 0:
+                    missing -= 1
+                want[ch] -= 1
+                if missing == 0:
+                    # Shrink from the left while the window stays valid.
+                    while want[text[left]] < 0:
+                        want[text[left]] += 1
+                        left += 1
+                    if right - left + 1 < best_len:
+                        best_start, best_len = left, right - left + 1
+                    # Give up the leftmost needed letter and keep searching.
+                    want[text[left]] += 1
+                    missing += 1
+                    left += 1
+            return "" if best_len == float("inf") else text[best_start:best_start + best_len]
+brute_force:
+  python: |
+    from collections import Counter
+    class Solution:
+        def smallest_window(self, text, need):
+            want = Counter(need)
+            for length in range(len(need), len(text) + 1):
+                for start in range(len(text) - length + 1):
+                    have = Counter(text[start:start + length])
+                    if all(have[c] >= k for c, k in want.items()):
+                        return text[start:start + length]
+            return ""
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          letters = "abcA"
+          text = "".join(rng.choice(letters) for _ in range(rng.randint(1, 10)))
+          need = "".join(rng.choice(letters) for _ in range(rng.randint(1, 3)))
+      elif size == "large":
+          letters = "abcdefgABC"
+          text = "".join(rng.choice(letters) for _ in range(rng.randint(1, 3000)))
+          need = "".join(rng.choice(letters) for _ in range(rng.randint(1, 12)))
+      else:
+          letters = "abcdefghijklmnopqrstuvwxyz"
+          text = "".join(rng.choice(letters) for _ in range(100000))
+          need = "".join(rng.choice(letters) for _ in range(60))
+      return {"text": text, "need": need}
+cross_check_trials: 300
+complexity: {time: "O(len(text) + len(need))", space: "O(alphabet size)"}
+hints:
+  1: |
+    For a fixed right end of the window, the best left end is as far right as
+    possible while the window still has everything. As the right end moves
+    right, can that best left end ever move left?
+  2: |
+    **Sliding window with a counter**: grow the right edge until the window
+    covers `need`, then shrink the left edge as far as possible, record the
+    window, and continue. Track how many required letters are still missing.
+  3: |
+    text = "AXBCA", need = "ABC" (missing = 3).
+    right=0 'A': missing 2. right=1 'X': not needed. right=2 'B': missing 1.
+    right=3 'C': missing 0. Window "AXBC"; its left 'A' is needed, so it
+    can't shrink. Record length 4, then release 'A' (missing 1, left = 1).
+    right=4 'A': missing 0. Window "XBCA": 'X' isn't needed, shrink to "BCA".
+    Record length 3. Answer "BCA".
+  4: |
+    ```
+    want = count of each letter in need; missing = len(need); left = 0
+    for right, ch in text:
+        if want[ch] > 0: missing -= 1
+        want[ch] -= 1
+        if missing == 0:
+            while want[text[left]] < 0: want[text[left]] += 1; left += 1
+            record window [left, right] if shorter
+            want[text[left]] += 1; missing += 1; left += 1
+    return best window or ""
+    ```
+tests:
+  visible:
+    - input: {text: "XADOBECODEBANC", need: "ABC"}
+      expected: "BANC"
+    - input: {text: "aa", need: "aa"}
+      expected: "aa"
+    - input: {text: "abc", need: "ad"}
+      expected: ""
+  hidden:
+    - input: {text: "a", need: "a"}
+      expected: "a"
+    - input: {text: "a", need: "aa"}
+      expected: ""
+    - input: {text: "a", need: "b"}
+      expected: ""
+    - input: {text: "ab", need: "b"}
+      expected: "b"
+    - input: {text: "aA", need: "A"}
+      expected: "A"
+    - input: {text: "bba", need: "ab"}
+      expected: "ba"
+    - input: {text: "abcabc", need: "cba"}
+      expected: "abc"
+    - input: {text: "aaflslflsldkalskaaa", need: "aaa"}
+      expected: "aaa"
+    - input: {text: "cabwefgewcwaefgcf", need: "cae"}
+      expected: "cwae"

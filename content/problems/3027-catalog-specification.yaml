@@ -1,0 +1,463 @@
+slug: catalog-specification
+title: 'Pattern: Catalog Search (Specification)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-modern
+pattern: specification
+description: |
+  Search a product catalog with combinable rules, using the **Specification** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Catalog()` | |
+  | `add(name, price, category, in_stock)` | adds a product |
+  | `search(filters)` | names of products matching ALL filters, in the order added (all products if there are no filters) |
+  | `search_any(filters)` | names matching ANY filter (none if there are no filters) |
+
+  Filters: `["max_price", n]`, `["min_price", n]`, `["category", c]`, `["in_stock"]`, `["name_has", text]`
+  (case-insensitive).
+
+  **Design goal:** one specification class per filter with `is_satisfied_by(product)`, plus And/Or combinators
+  (for example via `&` and `|`) that are specifications themselves.
+examples:
+- input: &id001
+    operations:
+    - Catalog
+    - add
+    - add
+    - add
+    - search
+    - search_any
+    arguments:
+    - []
+    - - Python Book
+      - 30
+      - books
+      - true
+    - - Desk Lamp
+      - 45
+      - home
+      - false
+    - - Mystery Novel
+      - 12
+      - books
+      - true
+    - - - - category
+          - books
+        - - max_price
+          - 20
+    - - - - max_price
+          - 15
+        - - category
+          - home
+  output: &id002
+  - null
+  - null
+  - null
+  - null
+  - - Mystery Novel
+  - - Desk Lamp
+    - Mystery Novel
+constraints: []
+signature:
+  class_name: Catalog
+  returns: list
+starter_code:
+  python: |
+    class Catalog:
+        """Specification: one class per filter with is_satisfied_by(product), and And/Or
+        specifications that combine others."""
+
+        def add(self, name: str, price: int, category: str, in_stock: bool) -> None:
+            raise NotImplementedError
+
+        def search(self, filters: list) -> list:
+            raise NotImplementedError
+
+        def search_any(self, filters: list) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    from functools import reduce
+
+
+    class Product:
+        def __init__(self, name, price, category, in_stock):
+            self.name, self.price, self.category, self.in_stock = name, price, category, in_stock
+
+
+    class Spec:
+        def __and__(self, other):
+            return AndSpec(self, other)
+
+        def __or__(self, other):
+            return OrSpec(self, other)
+
+
+    class AndSpec(Spec):
+        def __init__(self, left, right):
+            self.left, self.right = left, right
+
+        def is_satisfied_by(self, product):
+            return self.left.is_satisfied_by(product) and self.right.is_satisfied_by(product)
+
+
+    class OrSpec(Spec):
+        def __init__(self, left, right):
+            self.left, self.right = left, right
+
+        def is_satisfied_by(self, product):
+            return self.left.is_satisfied_by(product) or self.right.is_satisfied_by(product)
+
+
+    class Anything(Spec):
+        def is_satisfied_by(self, product):
+            return True
+
+
+    class Nothing(Spec):
+        def is_satisfied_by(self, product):
+            return False
+
+
+    class MaxPrice(Spec):
+        def __init__(self, limit):
+            self.limit = limit
+
+        def is_satisfied_by(self, product):
+            return product.price <= self.limit
+
+
+    class MinPrice(Spec):
+        def __init__(self, limit):
+            self.limit = limit
+
+        def is_satisfied_by(self, product):
+            return product.price >= self.limit
+
+
+    class InCategory(Spec):
+        def __init__(self, category):
+            self.category = category
+
+        def is_satisfied_by(self, product):
+            return product.category == self.category
+
+
+    class InStock(Spec):
+        def is_satisfied_by(self, product):
+            return product.in_stock
+
+
+    class NameHas(Spec):
+        def __init__(self, text):
+            self.text = text.lower()
+
+        def is_satisfied_by(self, product):
+            return self.text in product.name.lower()
+
+
+    SPECS = {"max_price": MaxPrice, "min_price": MinPrice, "category": InCategory, "in_stock": InStock, "name_has": NameHas}
+
+
+    def make_spec(filter_):
+        kind, *args = filter_
+        return SPECS[kind](*args)
+
+
+    class Catalog:
+        def __init__(self):
+            self.products = []
+
+        def add(self, name: str, price: int, category: str, in_stock: bool) -> None:
+            self.products.append(Product(name, price, category, in_stock))
+
+        def _matching(self, spec):
+            return [p.name for p in self.products if spec.is_satisfied_by(p)]
+
+        def search(self, filters: list) -> list:
+            return self._matching(reduce(lambda a, b: a & b, map(make_spec, filters), Anything()))
+
+        def search_any(self, filters: list) -> list:
+            return self._matching(reduce(lambda a, b: a | b, map(make_spec, filters), Nothing()))
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      specs = implementers(tree, "is_satisfied_by")
+      if len(specs) < 5:
+          issues.append(f"Expected one specification class per filter with is_satisfied_by() (found {len(specs)}, need at least 5).")
+      combinators = [c for c in specs if calls_attr(methods(c)["is_satisfied_by"], "is_satisfied_by")]
+      if not combinators:
+          issues.append("Expected And/Or specifications whose is_satisfied_by() combines other specifications.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Each filter is a yes/no question about one product. Make each question an object.
+  2: Specification classes with is_satisfied_by(product); a small factory turns `[kind, *args]` into one.
+  3: And/Or specs hold two specs and combine their answers; `__and__`/`__or__` on a base class make `a & b` read
+    nicely.
+  4: search = all filters combined with &, starting from an always-true spec; search_any = combined with |, starting
+    from always-false.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Catalog
+      - add
+      - search
+      - search_any
+      arguments:
+      - []
+      - - A
+        - 1
+        - x
+        - true
+      - - []
+      - - []
+    expected:
+    - null
+    - null
+    - - A
+    - []
+  hidden:
+  - input:
+      operations:
+      - Catalog
+      - search
+      arguments:
+      - []
+      - - - - in_stock
+    expected:
+    - null
+    - []
+  - input:
+      operations:
+      - Catalog
+      - add
+      - add
+      - search
+      - search
+      arguments:
+      - []
+      - - a
+        - 10
+        - c
+        - false
+      - - b
+        - 20
+        - c
+        - true
+      - - - - in_stock
+      - - - - min_price
+            - 10
+          - - max_price
+            - 15
+    expected:
+    - null
+    - null
+    - null
+    - - b
+    - - a
+  - input:
+      operations:
+      - Catalog
+      - add
+      - add
+      - search
+      arguments:
+      - []
+      - - Red Mug
+        - 8
+        - kitchen
+        - true
+      - - red pen
+        - 2
+        - office
+        - true
+      - - - - name_has
+            - RED
+    expected:
+    - null
+    - null
+    - null
+    - - Red Mug
+      - red pen
+  - input:
+      operations:
+      - Catalog
+      - add
+      - search_any
+      arguments:
+      - []
+      - - a
+        - 5
+        - c
+        - true
+      - - - - category
+            - zzz
+    expected:
+    - null
+    - null
+    - []
+  - input:
+      operations:
+      - Catalog
+      - add
+      - add
+      - search
+      - search_any
+      arguments:
+      - []
+      - - p1
+        - 10
+        - a
+        - true
+      - - p2
+        - 10
+        - b
+        - true
+      - - - - max_price
+            - 10
+          - - min_price
+            - 10
+      - - - - category
+            - b
+          - - category
+            - a
+    expected:
+    - null
+    - null
+    - null
+    - - p1
+      - p2
+    - - p1
+      - p2
+  - input:
+      operations:
+      - Catalog
+      - add
+      - search
+      - search_any
+      arguments:
+      - []
+      - - x
+        - 100
+        - big
+        - false
+      - - - - max_price
+            - 99
+      - - - - in_stock
+          - - min_price
+            - 100
+    expected:
+    - null
+    - null
+    - []
+    - - x
+  - input:
+      operations:
+      - Catalog
+      - add
+      - add
+      - search
+      arguments:
+      - []
+      - - Gadget Pro
+        - 300
+        - tech
+        - true
+      - - Gadget
+        - 150
+        - tech
+        - false
+      - - - - name_has
+            - gadget
+          - - in_stock
+    expected:
+    - null
+    - null
+    - null
+    - - Gadget Pro
+  - input:
+      operations:
+      - Catalog
+      - add
+      - add
+      - add
+      - search
+      - search_any
+      arguments:
+      - []
+      - - s
+        - 1
+        - c
+        - true
+      - - t
+        - 2
+        - c
+        - true
+      - - u
+        - 3
+        - d
+        - true
+      - - - - category
+            - c
+      - - - - max_price
+            - 1
+          - - min_price
+            - 3
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - - s
+      - t
+    - - s
+      - u

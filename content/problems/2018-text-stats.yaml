@@ -1,0 +1,158 @@
+slug: text-stats
+title: 'Refactor: Text Stats'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-extract-function
+- refactor-pythonic
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns `[words, sentences, longest_word, average_word_length]` for `text`: words are
+    split on spaces; sentences are counted by ".", "!" and "?" characters; the longest word
+    is the first longest one with trailing punctuation (.,!?) stripped ("" if no words); the
+    average length (also without trailing punctuation) is rounded to 2 decimals (0.0 if no words).
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    text: Hello world. How are you?
+  output: &id002
+  - 5
+  - 2
+  - Hello
+  - 3.8
+- input: &id003
+    text: ''
+  output: &id004
+  - 0
+  - 0
+  - ''
+  - 0.0
+constraints: []
+signature:
+  function: stats
+  params:
+  - name: text
+    type: str
+  returns: list
+starter_code:
+  python: |
+    class Solution:
+        def stats(self, text: str) -> list:
+            w = text.split()
+            n = 0
+            for ch in text:
+                if ch == "." or ch == "!" or ch == "?":
+                    n = n + 1
+            l = ""
+            for x in w:
+                s = x
+                while len(s) > 0 and (s[-1] == "." or s[-1] == "," or s[-1] == "!" or s[-1] == "?"):
+                    s = s[:-1]
+                if len(s) > len(l):
+                    l = s
+            t = 0
+            for x in w:
+                s = x
+                while len(s) > 0 and (s[-1] == "." or s[-1] == "," or s[-1] == "!" or s[-1] == "?"):
+                    s = s[:-1]
+                t = t + len(s)
+            if len(w) > 0:
+                a = round(t / len(w), 2)
+            else:
+                a = 0.0
+            return [len(w), n, l, a]
+reference_solution:
+  python: |
+    SENTENCE_ENDS = ".!?"
+    TRAILING = ".,!?"
+
+
+    def bare(word: str) -> str:
+        return word.rstrip(TRAILING)
+
+
+    class Solution:
+        def stats(self, text: str) -> list:
+            words = [bare(word) for word in text.split()]
+            sentences = sum(text.count(mark) for mark in SENTENCE_ENDS)
+            longest = max(words, key=len, default="")
+            average = round(sum(map(len, words)) / len(words), 2) if words else 0.0
+            return [len(words), sentences, longest, average]
+refactor_goals:
+- Strip punctuation in ONE place (str.rstrip)
+- Each statistic computed by a short expression
+- No one-letter names
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: The punctuation-stripping loop appears twice. What does it do?
+  2: '`word.rstrip(''.,!?'')` does the same. Put it in a helper and strip every word once.'
+  3: '`max(words, key=len, default='''')` keeps the FIRST longest word, like the original.'
+  4: 'Strip words once, then: `sum(text.count(m) for m in ''.!?'')`, max(...), and the average with a guard for
+    no words.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      text: One.
+    expected:
+    - 1
+    - 1
+    - One
+    - 3.0
+  - input:
+      text: Wait... what?!
+    expected:
+    - 2
+    - 5
+    - Wait
+    - 4.0
+  - input:
+      text: equal size words
+    expected:
+    - 3
+    - 0
+    - equal
+    - 4.67
+  - input:
+      text: a bb ccc dd e
+    expected:
+    - 5
+    - 0
+    - ccc
+    - 1.8
+  - input:
+      text: Hi, hi, HI!
+    expected:
+    - 3
+    - 1
+    - Hi
+    - 2.0
+  - input:
+      text: '!!!'
+    expected:
+    - 1
+    - 3
+    - ''
+    - 0.0
+  - input:
+      text: no punctuation here at all
+    expected:
+    - 5
+    - 0
+    - punctuation
+    - 4.4
+  - input:
+      text: Mr. Smith went to Washington.
+    expected:
+    - 5
+    - 2
+    - Washington
+    - 4.6

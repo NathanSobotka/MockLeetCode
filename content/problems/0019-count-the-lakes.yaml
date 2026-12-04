@@ -1,0 +1,130 @@
+slug: count-the-lakes
+title: Count the Lakes
+difficulty: medium
+concepts: [graphs]
+description: |
+  A satellite photo of a region is turned into a grid: `1` is a water cell and
+  `0` is a dry cell. Water cells that touch **up, down, left or right** belong
+  to the same lake (diagonal contact does not join them).
+
+  Return the number of separate lakes.
+examples:
+  - input: {grid: [[1, 1, 0, 0], [0, 1, 0, 1], [1, 0, 0, 1]]}
+    output: 3
+    explanation: "One lake in the top left, one on the right edge, and the single cell at the bottom left."
+  - input: {grid: [[0, 0], [0, 0]]}
+    output: 0
+constraints:
+  - "0 <= rows, cols <= 300"
+  - "every row has the same length"
+  - "grid[r][c] is 0 or 1"
+signature:
+  function: count_lakes
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_lakes(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+    class Solution:
+        def count_lakes(self, grid: List[List[int]]) -> int:
+            if not grid or not grid[0]:
+                return 0
+            rows, cols = len(grid), len(grid[0])
+            seen = [[False] * cols for _ in range(rows)]
+            lakes = 0
+            for r in range(rows):
+                for c in range(cols):
+                    if grid[r][c] == 1 and not seen[r][c]:
+                        lakes += 1
+                        seen[r][c] = True
+                        queue = deque([(r, c)])
+                        while queue:
+                            y, x = queue.popleft()
+                            for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                                if 0 <= ny < rows and 0 <= nx < cols and grid[ny][nx] == 1 and not seen[ny][nx]:
+                                    seen[ny][nx] = True
+                                    queue.append((ny, nx))
+            return lakes
+brute_force:
+  python: |
+    class Solution:
+        def count_lakes(self, grid):
+            # Union-find over water cells.
+            cells = [(r, c) for r in range(len(grid)) for c in range(len(grid[r])) if grid[r][c] == 1]
+            parent = {cell: cell for cell in cells}
+            def find(a):
+                while parent[a] != a:
+                    a = parent[a]
+                return a
+            for (r, c) in cells:
+                for nb in ((r + 1, c), (r, c + 1)):
+                    if nb in parent:
+                        parent[find(nb)] = find((r, c))
+            return len({find(c) for c in cells})
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          rows, cols = rng.randint(0, 5), rng.randint(1, 5)
+      elif size == "large":
+          rows, cols = rng.randint(1, 60), rng.randint(1, 60)
+      else:
+          rows, cols = 300, 300
+      density = rng.choice([0.2, 0.45, 0.6])
+      grid = [[1 if rng.random() < density else 0 for _ in range(cols)] for _ in range(rows)]
+      return {"grid": grid}
+generated_tests: 15
+cross_check_trials: 300
+complexity: {time: "O(rows * cols)", space: "O(rows * cols)"}
+hints:
+  1: |
+    When you find a water cell, how could you find *all* the cells of the same
+    lake, so you don't count that lake again later?
+  2: |
+    Treat each cell as a **graph** node connected to its 4 neighbours. Every
+    time you find an unvisited water cell, run a **BFS or DFS** flood fill from
+    it and add 1 to the count.
+  3: |
+    grid = [[1, 1], [0, 1]] plus a lone 1 elsewhere. At (0,0): new lake (count 1).
+    Flood: (0,0) -> (0,1) -> (1,1). All three marked visited.
+    Later the scan reaches (0,1) and (1,1), already visited: skip. The lone cell
+    starts lake 2.
+  4: |
+    ```
+    count = 0
+    for each cell (r, c):
+        if cell is water and not visited:
+            count += 1
+            BFS from (r, c): mark visited, enqueue unvisited water neighbours
+    return count
+    ```
+tests:
+  visible:
+    - input: {grid: [[1, 1, 0, 0], [0, 1, 0, 1], [1, 0, 0, 1]]}
+      expected: 3
+    - input: {grid: [[0, 0], [0, 0]]}
+      expected: 0
+    - input: {grid: []}
+      expected: 0
+  hidden:
+    - input: {grid: [[1]]}
+      expected: 1
+    - input: {grid: [[0]]}
+      expected: 0
+    - input: {grid: [[1, 0, 1, 0, 1]]}
+      expected: 3
+    - input: {grid: [[1], [1], [0], [1]]}
+      expected: 2
+    - input: {grid: [[1, 0], [0, 1]]}
+      expected: 2
+    - input: {grid: [[1, 1, 1], [1, 0, 1], [1, 1, 1]]}
+      expected: 1
+    - input: {grid: [[0, 1, 0], [1, 1, 1], [0, 1, 0]]}
+      expected: 1
+    - input: {grid: [[1, 0, 1], [0, 1, 0], [1, 0, 1]]}
+      expected: 5

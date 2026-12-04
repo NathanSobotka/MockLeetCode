@@ -1,0 +1,113 @@
+slug: valid-anagram
+title: Valid Anagram
+difficulty: easy
+source: classic
+leetcode: {number: 242, url: "https://leetcode.com/problems/valid-anagram/"}
+lists: [blind75, neetcode150]
+concepts: [hash-maps, strings]
+description: |
+  Two words are **anagrams** if one can be rearranged into the other: they use
+  exactly the same letters, each the same number of times.
+
+  Given two lowercase strings `s` and `t`, return `true` if they are anagrams
+  of each other and `false` otherwise.
+examples:
+  - input: {s: "dusty", t: "study"}
+    output: true
+  - input: {s: "rat", t: "tar"}
+    output: true
+  - input: {s: "aab", t: "abb"}
+    output: false
+    explanation: Same letters, but different counts.
+constraints:
+  - "0 <= len(s), len(t) <= 50000"
+  - "s and t contain only lowercase English letters"
+signature:
+  function: is_anagram
+  params:
+    - {name: s, type: str}
+    - {name: t, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_anagram(self, s: str, t: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_anagram(self, s: str, t: str) -> bool:
+            if len(s) != len(t):
+                return False
+            counts = [0] * 26
+            for a, b in zip(s, t):
+                counts[ord(a) - 97] += 1
+                counts[ord(b) - 97] -= 1
+            return all(c == 0 for c in counts)
+brute_force:
+  python: |
+    class Solution:
+        def is_anagram(self, s, t):
+            rest = list(t)
+            for ch in s:
+                if ch not in rest:
+                    return False
+                rest.remove(ch)
+            return not rest
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 6), "large": rng.randint(0, 3000), "max": 50000}[size]
+      letters = "abc" if size == "small" else "abcdefghijklmnopqrstuvwxyz"
+      s = "".join(rng.choice(letters) for _ in range(n))
+      t = list(s)
+      rng.shuffle(t)
+      if rng.random() < 0.5 and t:
+          t[rng.randrange(len(t))] = rng.choice(letters)  # maybe break it
+      if rng.random() < 0.1:
+          t.append(rng.choice(letters))
+      return {"s": s, "t": "".join(t)}
+complexity: {time: "O(n)", space: "O(1) (26 counters)"}
+hints:
+  1: |
+    If two strings are anagrams, what must be true about how many times each
+    letter appears in each of them?
+  2: |
+    Count the letters. One **array of 26 counters** (or a hash map) is enough:
+    add for `s`, subtract for `t`, and check everything ends at zero.
+  3: |
+    s = "aab", t = "abb": a: +2 −1 = 1, b: +1 −2 = −1. Not all zero → false.
+    Also check the lengths first: different lengths can never be anagrams.
+  4: |
+    ```
+    if len(s) != len(t): return false
+    counts = 26 zeros
+    for each position i: counts[s[i]] += 1; counts[t[i]] -= 1
+    return every count == 0
+    ```
+tests:
+  visible:
+    - input: {s: "dusty", t: "study"}
+      expected: true
+    - input: {s: "rat", t: "tar"}
+      expected: true
+    - input: {s: "aab", t: "abb"}
+      expected: false
+  hidden:
+    - input: {s: "", t: ""}
+      expected: true
+    - input: {s: "a", t: ""}
+      expected: false
+    - input: {s: "a", t: "a"}
+      expected: true
+    - input: {s: "a", t: "b"}
+      expected: false
+    - input: {s: "listen", t: "silent"}
+      expected: true
+    - input: {s: "abc", t: "abcd"}
+      expected: false
+    - input: {s: "zzzz", t: "zzzz"}
+      expected: true
+    - input: {s: "parliament", t: "partialmen"}
+      expected: true
+    - input: {s: "car", t: "cat"}
+      expected: false

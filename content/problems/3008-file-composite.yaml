@@ -1,0 +1,356 @@
+slug: file-composite
+title: 'Pattern: File System (Composite)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-structural
+pattern: composite
+description: |
+  Model folders and files with the **Composite** pattern, so a folder and a file answer the same questions.
+
+  | Call | Returns |
+  |---|---|
+  | `FileSystem()` | starts with an empty root folder `"/"` |
+  | `mkdir(path)` | creates the folder, and any missing parents |
+  | `add_file(path, size)` | creates the file (and missing parent folders) |
+  | `size(path)` | a file's size, or a folder's total size including everything inside; -1 if the path doesn't exist |
+  | `count_files(path)` | 1 for a file, or the number of files anywhere inside a folder; -1 if missing |
+
+  Paths look like `"/docs/notes.txt"`; `"/"` is the root. Adding a file twice replaces it.
+
+  **Design goal:** `File` and `Folder` classes that both have `size()` and `count_files()`; a folder's
+  methods just ask its children.
+examples:
+- input: &id001
+    operations:
+    - FileSystem
+    - add_file
+    - add_file
+    - mkdir
+    - size
+    - count_files
+    - size
+    arguments:
+    - []
+    - - /docs/a.txt
+      - 100
+    - - /docs/b.txt
+      - 50
+    - - /empty
+    - - /docs
+    - - /
+    - - /empty
+  output: &id002
+  - null
+  - null
+  - null
+  - null
+  - 150
+  - 2
+  - 0
+constraints: []
+signature:
+  class_name: FileSystem
+  returns: list
+starter_code:
+  python: |
+    class FileSystem:
+        """Composite: File and Folder share size() and count_files(); a Folder's answer is the
+        sum of its children's answers."""
+
+        def mkdir(self, path: str) -> None:
+            raise NotImplementedError
+
+        def add_file(self, path: str, size: int) -> None:
+            raise NotImplementedError
+
+        def size(self, path: str) -> int:
+            raise NotImplementedError
+
+        def count_files(self, path: str) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class File:
+        def __init__(self, size):
+            self._size = size
+
+        def size(self):
+            return self._size
+
+        def count_files(self):
+            return 1
+
+
+    class Folder:
+        def __init__(self):
+            self.children = {}
+
+        def size(self):
+            return sum(child.size() for child in self.children.values())
+
+        def count_files(self):
+            return sum(child.count_files() for child in self.children.values())
+
+
+    def parts(path):
+        return [part for part in path.split("/") if part]
+
+
+    class FileSystem:
+        def __init__(self):
+            self.root = Folder()
+
+        def _folder(self, names):
+            """Walk (creating folders as needed) to the folder named by `names`."""
+            node = self.root
+            for name in names:
+                node = node.children.setdefault(name, Folder())
+            return node
+
+        def _find(self, path):
+            node = self.root
+            for name in parts(path):
+                if not isinstance(node, Folder) or name not in node.children:
+                    return None
+                node = node.children[name]
+            return node
+
+        def mkdir(self, path: str) -> None:
+            self._folder(parts(path))
+
+        def add_file(self, path: str, size: int) -> None:
+            *folders, name = parts(path)
+            self._folder(folders).children[name] = File(size)
+
+        def size(self, path: str) -> int:
+            node = self._find(path)
+            return -1 if node is None else node.size()
+
+        def count_files(self, path: str) -> int:
+            node = self._find(path)
+            return -1 if node is None else node.count_files()
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      nodes = implementers(tree, "size", "count_files", exclude=("FileSystem",))
+      if len(nodes) < 2:
+          issues.append(f"Expected File and Folder classes that both have size() and count_files() (found {len(nodes)}).")
+      recursive = [c for c in nodes if calls_attr(methods(c)["size"], "size")]
+      if not recursive:
+          issues.append("A folder's size() should add up its children's size() calls (that's the composite part).")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Files and folders should answer the same two questions. What does each answer on its own?
+  2: A File returns its own size and 1; a Folder returns the sum over its children.
+  3: Store children in a dict by name; walking a path is a loop over its parts.
+  4: FileSystem only finds the node for a path and asks it `node.size()` / `node.count_files()`; it never adds things
+    up itself.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - FileSystem
+      - size
+      arguments:
+      - []
+      - - /nope
+    expected:
+    - null
+    - -1
+  hidden:
+  - input:
+      operations:
+      - FileSystem
+      - size
+      - count_files
+      arguments:
+      - []
+      - - /
+      - - /
+    expected:
+    - null
+    - 0
+    - 0
+  - input:
+      operations:
+      - FileSystem
+      - add_file
+      - size
+      - count_files
+      - size
+      arguments:
+      - []
+      - - /a/b/c/d.bin
+        - 7
+      - - /a
+      - - /a/b
+      - - /a/b/c/d.bin
+    expected:
+    - null
+    - null
+    - 7
+    - 1
+    - 7
+  - input:
+      operations:
+      - FileSystem
+      - add_file
+      - add_file
+      - size
+      - count_files
+      arguments:
+      - []
+      - - /x.txt
+        - 5
+      - - /x.txt
+        - 9
+      - - /
+      - - /
+    expected:
+    - null
+    - null
+    - null
+    - 9
+    - 1
+  - input:
+      operations:
+      - FileSystem
+      - mkdir
+      - mkdir
+      - count_files
+      - size
+      arguments:
+      - []
+      - - /a/b
+      - - /a/c
+      - - /a
+      - - /a/b
+    expected:
+    - null
+    - null
+    - null
+    - 0
+    - 0
+  - input:
+      operations:
+      - FileSystem
+      - add_file
+      - size
+      arguments:
+      - []
+      - - /f
+        - 1
+      - - /f/inside
+    expected:
+    - null
+    - null
+    - -1
+  - input:
+      operations:
+      - FileSystem
+      - add_file
+      - add_file
+      - add_file
+      - size
+      - size
+      - count_files
+      arguments:
+      - []
+      - - /p/q.txt
+        - 10
+      - - /p/r/s.txt
+        - 20
+      - - /t.txt
+        - 30
+      - - /p
+      - - /
+      - - /p/r
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - 30
+    - 60
+    - 1
+  - input:
+      operations:
+      - FileSystem
+      - mkdir
+      - count_files
+      arguments:
+      - []
+      - - /
+      - - /missing
+    expected:
+    - null
+    - null
+    - -1
+  - input:
+      operations:
+      - FileSystem
+      - add_file
+      - add_file
+      - count_files
+      - size
+      arguments:
+      - []
+      - - /big/1
+        - 1000
+      - - /big/2
+        - 0
+      - - /big
+      - - /big
+    expected:
+    - null
+    - null
+    - null
+    - 2
+    - 1000

@@ -1,0 +1,114 @@
+slug: member-price
+title: 'Refactor: Member Price'
+difficulty: easy
+mode: refactor
+concepts:
+- refactor-naming
+- refactor-guard-clauses
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns the final price in cents: members get 10% off (rounded down), orders over 10000
+    cents get a further 500 off, and the price never goes below 0.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    cents: 12000
+    member: true
+  output: 10300
+- input: &id002
+    cents: 5000
+    member: false
+  output: 5000
+constraints: []
+signature:
+  function: final_price
+  params:
+  - name: cents
+    type: int
+  - name: member
+    type: bool
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def final_price(self, cents: int, member: bool) -> int:
+            p = cents
+            if member == True:
+                p = p - p // 10
+                if p > 10000:
+                    p = p - 500
+                    if p < 0:
+                        p = 0
+            else:
+                if p > 10000:
+                    p = p - 500
+                    if p < 0:
+                        p = 0
+            return p
+reference_solution:
+  python: |
+    MEMBER_DISCOUNT_DIVISOR = 10      # 10% off
+    BIG_ORDER_CENTS = 10000
+    BIG_ORDER_REBATE = 500
+
+
+    class Solution:
+        def final_price(self, cents: int, member: bool) -> int:
+            price = cents - cents // MEMBER_DISCOUNT_DIVISOR if member else cents
+            if price > BIG_ORDER_CENTS:
+                price -= BIG_ORDER_REBATE
+            return max(price, 0)
+refactor_goals:
+- Name the magic numbers
+- Remove the duplicated big-order block
+- Use max() for the floor
+complexity:
+  time: O(1)
+  space: O(1)
+hints:
+  1: The big-order code appears twice. Does it depend on membership?
+  2: Apply the member discount first, then the big-order rule once for everyone.
+  3: '`max(price, 0)` replaces the `if p < 0` block; `if member:` instead of `== True`.'
+  4: Three constants, one conditional expression for the discount, one if for the rebate, then `return max(price,
+    0)`.
+tests:
+  visible:
+  - input: *id001
+    expected: 10300
+  - input: *id002
+    expected: 5000
+  hidden:
+  - input:
+      cents: 0
+      member: true
+    expected: 0
+  - input:
+      cents: 10000
+      member: false
+    expected: 10000
+  - input:
+      cents: 10001
+      member: false
+    expected: 9501
+  - input:
+      cents: 11111
+      member: true
+    expected: 10000
+  - input:
+      cents: 11112
+      member: true
+    expected: 9501
+  - input:
+      cents: 99
+      member: true
+    expected: 90
+  - input:
+      cents: 20000
+      member: false
+    expected: 19500
+  - input:
+      cents: 1
+      member: false
+    expected: 1

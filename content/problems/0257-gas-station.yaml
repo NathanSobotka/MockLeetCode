@@ -1,0 +1,139 @@
+slug: gas-station
+title: Gas Station
+difficulty: medium
+source: classic
+leetcode: {number: 134, url: "https://leetcode.com/problems/gas-station/"}
+lists: [neetcode150]
+concepts: [greedy, arrays]
+description: |
+  Stations `0 … n−1` sit on a circular road. Station `i` gives `gas[i]` units
+  of fuel, and driving from station `i` to station `i + 1` (wrapping around
+  at the end) uses `cost[i]`. You start with an empty tank at some station.
+
+  Return the starting station from which you can drive one full lap
+  clockwise, or `-1` if there is none. If an answer exists, it is unique.
+examples:
+  - input: {gas: [3, 1, 4], cost: [2, 3, 2]}
+    output: 2
+    explanation: "From 2: tank 4−2 = 2, then 2+3−2 = 3, then 3+1−3 = 1 ≥ 0 back at 2."
+  - input: {gas: [1, 1], cost: [2, 1]}
+    output: -1
+    explanation: Total gas 2 is less than total cost 3.
+constraints:
+  - "1 <= n <= 10^5"
+  - "0 <= gas[i], cost[i] <= 10^4"
+signature:
+  function: can_complete_circuit
+  params:
+    - {name: gas, type: "list[int]"}
+    - {name: cost, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def can_complete_circuit(self, gas: List[int], cost: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def can_complete_circuit(self, gas: List[int], cost: List[int]) -> int:
+            if sum(gas) < sum(cost):
+                return -1                       # not enough fuel in total
+            start, tank = 0, 0
+            for i in range(len(gas)):
+                tank += gas[i] - cost[i]
+                if tank < 0:                    # nothing from start..i can work: try i + 1
+                    start, tank = i + 1, 0
+            return start
+brute_force:
+  python: |
+    class Solution:
+        def can_complete_circuit(self, gas, cost):
+            n = len(gas)
+            for s in range(n):
+                tank, ok = 0, True
+                for k in range(n):
+                    i = (s + k) % n
+                    tank += gas[i] - cost[i]
+                    if tank < 0:
+                        ok = False
+                        break
+                if ok:
+                    return s
+            return -1
+generator: |
+  def valid_starts(gas, cost):
+      n, out = len(gas), []
+      for s in range(n):
+          tank = 0
+          for k in range(n):
+              tank += gas[(s + k) % n] - cost[(s + k) % n]
+              if tank < 0:
+                  break
+          else:
+              out.append(s)
+      return out
+
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 60), "max": 100000}[size]
+      top = 6 if size == "small" else 10**4
+      if size == "max":
+          # every station gains 1 except one dip of -(n-1): total is 0, and only the station
+          # right after the dip can start (it arrives at the dip with exactly n-1 in the tank)
+          n = 10000
+          base = [rng.randint(0, 9998) for _ in range(n)]
+          gas = [b + 1 for b in base]
+          cost = list(base)
+          j = rng.randint(0, n - 1)
+          gas[j - 1], cost[j - 1] = 0, n - 1
+          return {"gas": gas, "cost": cost}
+      while True:   # rejection sampling: keep inputs with 0 or exactly 1 valid start
+          gas = [rng.randint(0, top) for _ in range(n)]
+          cost = [rng.randint(0, top) for _ in range(n)]
+          if len(valid_starts(gas, cost)) <= 1:
+              return {"gas": gas, "cost": cost}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    If total gas is less than total cost, no start works. Otherwise, suppose
+    you start at `s` and run dry just after station `i`. Could any station
+    between `s` and `i` be a valid start?
+  2: |
+    No: each of them would reach station `i` with even less fuel than you had
+    (you arrived at them with a non-negative tank). So restart the search at
+    `i + 1` with an empty tank. One pass is enough, and when the total is
+    sufficient, the last restart point is the answer.
+  3: |
+    gas [3, 1, 4], cost [2, 3, 2]: totals 8 ≥ 7. i0: tank 1. i1: 1 + 1 − 3 = −1 → restart
+    at 2. i2: tank 2. Answer 2.
+  4: |
+    ```
+    if sum(gas) < sum(cost): return -1
+    start = tank = 0
+    for i: tank += gas[i] - cost[i]
+           if tank < 0: start, tank = i + 1, 0
+    return start
+    ```
+tests:
+  visible:
+    - input: {gas: [3, 1, 4], cost: [2, 3, 2]}
+      expected: 2
+    - input: {gas: [1, 1], cost: [2, 1]}
+      expected: -1
+  hidden:
+    - input: {gas: [5], cost: [5]}
+      expected: 0
+    - input: {gas: [5], cost: [6]}
+      expected: -1
+    - input: {gas: [0, 4], cost: [3, 1]}
+      expected: 1
+    - input: {gas: [2, 2, 2], cost: [3, 3, 0]}
+      expected: 2
+    - input: {gas: [6, 0, 0, 1], cost: [1, 2, 2, 2]}
+      expected: 0
+    - input: {gas: [1, 2, 9, 1], cost: [3, 3, 2, 4]}
+      expected: 2
+    - input: {gas: [0, 0, 10], cost: [5, 4, 1]}
+      expected: 2
+    - input: {gas: [4, 0, 1, 7, 0], cost: [3, 3, 3, 1, 2]}
+      expected: 3

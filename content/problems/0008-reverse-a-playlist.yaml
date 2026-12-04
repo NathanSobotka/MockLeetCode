@@ -1,0 +1,125 @@
+slug: reverse-a-playlist
+title: Reverse a Playlist
+difficulty: easy
+source: original
+concepts: [linked-lists]
+description: |
+  A music player stores a playlist as a singly linked list: each song node
+  holds a song id in `val` and a pointer to the next song in `next`.
+
+  A listener wants to hear the playlist backwards. Given the `head` of the
+  playlist, reverse the order of the songs and return the new head.
+
+  Try to do it by changing the `next` pointers, without creating new nodes.
+  Lists are shown as arrays, front to back.
+examples:
+  - input: {head: [7, 2, 9, 4]}
+    output: [4, 9, 2, 7]
+  - input: {head: [5]}
+    output: [5]
+    explanation: A one-song playlist is the same backwards.
+  - input: {head: []}
+    output: []
+    explanation: An empty playlist stays empty.
+constraints:
+  - "0 <= number of songs <= 5000"
+  - "-100000 <= val <= 100000"
+signature:
+  function: reverse_playlist
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+comparator: exact
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def reverse_playlist(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def reverse_playlist(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            prev = None
+            cur = head
+            while cur:
+                nxt = cur.next
+                cur.next = prev
+                prev = cur
+                cur = nxt
+            return prev
+brute_force:
+  python: |
+    class Solution:
+        def reverse_playlist(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            dummy = ListNode()
+            cur = dummy
+            for v in reversed(vals):
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(0, 2000), "max": 5000}[size]
+      return {"head": [rng.randint(-100000, 100000) for _ in range(n)]}
+generated_tests: 15
+cross_check_trials: 200
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    When you reverse the list, what should the old first song point to? And
+    which node becomes the new head?
+  2: |
+    Walk the list once and flip each `next` pointer to point backwards. You
+    need to remember the previous node, and save the next node before you
+    overwrite the pointer.
+  3: |
+    Take 7 -> 2 -> 9. Start with prev = None, cur = 7.
+    1. Save nxt = 2, point 7 at None. Now prev = 7, cur = 2.
+    2. Save nxt = 9, point 2 at 7. Now prev = 2, cur = 9.
+    3. Save nxt = None, point 9 at 2. Now prev = 9, cur = None.
+    cur is None, so prev (9) is the new head: 9 -> 2 -> 7.
+  4: |
+    ```
+    prev = None
+    cur = head
+    while cur is not None:
+        nxt = cur.next
+        cur.next = prev
+        prev = cur
+        cur = nxt
+    return prev
+    ```
+tests:
+  visible:
+    - input: {head: [7, 2, 9, 4]}
+      expected: [4, 9, 2, 7]
+    - input: {head: [5]}
+      expected: [5]
+    - input: {head: []}
+      expected: []
+  hidden:
+    - input: {head: [1, 2]}
+      expected: [2, 1]
+    - input: {head: [3, 3, 3]}
+      expected: [3, 3, 3]
+    - input: {head: [-1, 0, 1]}
+      expected: [1, 0, -1]
+    - input: {head: [100000, -100000]}
+      expected: [-100000, 100000]
+    - input: {head: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
+      expected: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+    - input: {head: [0]}
+      expected: [0]
+    - input: {head: [4, 1, 4]}
+      expected: [4, 1, 4]
+    - input: {head: [9, 8, 7, 6]}
+      expected: [6, 7, 8, 9]
+time_limit_ms: 2000

@@ -1,0 +1,119 @@
+slug: merge-reservations
+title: Merge Reservations
+difficulty: medium
+concepts: [intervals]
+description: |
+  A campground stores reservations as `[first_night, last_night]`, both
+  nights included. To print a simple occupancy chart, the manager wants
+  overlapping reservations combined: two reservations merge when they share
+  at least one night.
+
+  Return the merged reservations sorted by first night. Reservations that
+  only sit next to each other (like `[1, 3]` and `[4, 5]`) stay separate.
+examples:
+  - input: {reservations: [[8, 10], [1, 3], [2, 6], [15, 18]]}
+    output: [[1, 6], [8, 10], [15, 18]]
+  - input: {reservations: [[1, 4], [4, 5]]}
+    output: [[1, 5]]
+    explanation: "Both include night 4."
+  - input: {reservations: [[1, 3], [4, 5]]}
+    output: [[1, 3], [4, 5]]
+constraints:
+  - "0 <= len(reservations) <= 100000"
+  - "0 <= first_night <= last_night <= 1000000000"
+signature:
+  function: merge
+  params:
+    - {name: reservations, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+starter_code:
+  python: |
+    class Solution:
+        def merge(self, reservations: List[List[int]]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def merge(self, reservations: List[List[int]]) -> List[List[int]]:
+            merged = []
+            for start, end in sorted(reservations):
+                if merged and start <= merged[-1][1]:
+                    merged[-1][1] = max(merged[-1][1], end)
+                else:
+                    merged.append([start, end])
+            return merged
+brute_force:
+  python: |
+    class Solution:
+        def merge(self, reservations):
+            groups = [list(r) for r in reservations]
+            changed = True
+            while changed:
+                changed = False
+                for i in range(len(groups)):
+                    for j in range(i + 1, len(groups)):
+                        a, b = groups[i], groups[j]
+                        if a[0] <= b[1] and b[0] <= a[1]:
+                            groups[i] = [min(a[0], b[0]), max(a[1], b[1])]
+                            groups.pop(j)
+                            changed = True
+                            break
+                    if changed:
+                        break
+            return sorted(groups)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 6), "large": rng.randint(0, 400), "max": 100000}[size]
+      span = 20 if size == "small" else 10**6
+      out = []
+      for _ in range(n):
+          s = rng.randint(0, span)
+          out.append([s, s + rng.randint(0, max(1, span // max(1, n)) * 2)])
+      return {"reservations": out}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    If the reservations were sorted by first night, could a reservation ever
+    need to merge with one that isn't the most recent group you've built?
+  2: |
+    **Sort by start**, then sweep once: either extend the last merged
+    reservation or start a new one.
+  3: |
+    Sorted: [1,3], [2,6], [8,10], [15,18]. Start [1,3].
+    [2,6]: 2 <= 3, extend to [1,6]. [8,10]: 8 > 6, new group.
+    [15,18]: 15 > 10, new group. Result [[1,6],[8,10],[15,18]].
+  4: |
+    ```
+    merged = []
+    for [s, e] in reservations sorted by s:
+        if merged and s <= merged.last.end:
+            merged.last.end = max(merged.last.end, e)
+        else:
+            merged.append([s, e])
+    return merged
+    ```
+tests:
+  visible:
+    - input: {reservations: [[8, 10], [1, 3], [2, 6], [15, 18]]}
+      expected: [[1, 6], [8, 10], [15, 18]]
+    - input: {reservations: [[1, 4], [4, 5]]}
+      expected: [[1, 5]]
+    - input: {reservations: [[1, 3], [4, 5]]}
+      expected: [[1, 3], [4, 5]]
+  hidden:
+    - input: {reservations: []}
+      expected: []
+    - input: {reservations: [[5, 5]]}
+      expected: [[5, 5]]
+    - input: {reservations: [[1, 10], [2, 3], [4, 5]]}
+      expected: [[1, 10]]
+    - input: {reservations: [[1, 2], [1, 2], [1, 2]]}
+      expected: [[1, 2]]
+    - input: {reservations: [[6, 8], [1, 9], [2, 4], [4, 7]]}
+      expected: [[1, 9]]
+    - input: {reservations: [[3, 3], [3, 3], [2, 2]]}
+      expected: [[2, 2], [3, 3]]
+    - input: {reservations: [[0, 0], [1, 1], [2, 2]]}
+      expected: [[0, 0], [1, 1], [2, 2]]
+    - input: {reservations: [[0, 1000000000], [500, 600]]}
+      expected: [[0, 1000000000]]

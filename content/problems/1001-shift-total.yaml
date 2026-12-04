@@ -1,0 +1,68 @@
+slug: shift-total
+title: "Debug: Shift Total"
+difficulty: easy
+mode: debug
+concepts: [debug-off-by-one, arrays]
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  A café records the takings of each shift in a list. `shift_total` should return the sum of
+  **every** shift's takings (0 for an empty list).
+
+  The code below passes some tests but not all. Use **Run** to see which visible test fails,
+  then find the line responsible.
+examples:
+  - input: {takings: [120, 80, 45]}
+    output: 245
+  - input: {takings: []}
+    output: 0
+constraints:
+  - "0 <= len(takings) <= 10000"
+  - "0 <= takings[i] <= 100000"
+signature:
+  function: shift_total
+  params:
+    - {name: takings, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def shift_total(self, takings: List[int]) -> int:
+            total = 0
+            for i in range(len(takings) - 1):
+                total += takings[i]
+            return total
+reference_solution:
+  python: |
+    class Solution:
+        def shift_total(self, takings: List[int]) -> int:
+            total = 0
+            for i in range(len(takings)):
+                total += takings[i]
+            return total
+bug:
+  lines: [4]
+  summary: "range(len(takings) - 1) stops one shift early, so the last shift is never added."
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: "The total is too small. Compare the expected and actual answers: by how much are they off?"
+  2: "The difference is always exactly the last shift's takings. Which line decides how many shifts are visited?"
+  3: "Line 4: what values does `range(len(takings) - 1)` produce for a list of 3 shifts?"
+  4: "`range(len(takings))` visits indexes 0..n-1, i.e. every shift. Remove the `- 1`."
+tests:
+  visible:
+    - {input: {takings: [120, 80, 45]}, expected: 245}
+    - {input: {takings: []}, expected: 0}
+  hidden:
+    - {input: {takings: [7]}, expected: 7}
+    - {input: {takings: [0, 0, 0]}, expected: 0}
+    - {input: {takings: [5, 10]}, expected: 15}
+    - {input: {takings: [100000, 100000]}, expected: 200000}
+    - {input: {takings: [1, 2, 3, 4, 5]}, expected: 15}
+    - {input: {takings: [9, 0, 0, 0]}, expected: 9}
+    - {input: {takings: [0, 0, 0, 9]}, expected: 9}
+    - {input: {takings: [3, 3, 3, 3, 3, 3]}, expected: 18}
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(100, 1000), "max": 10000}[size]
+      return {"takings": [rng.randint(0, 100000) for _ in range(n)]}

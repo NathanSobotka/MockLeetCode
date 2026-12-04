@@ -1,0 +1,170 @@
+slug: diameter-of-binary-tree
+title: Diameter of Binary Tree
+difficulty: easy
+source: classic
+leetcode: {number: 543, url: "https://leetcode.com/problems/diameter-of-binary-tree/"}
+lists: [neetcode150]
+concepts: [trees]
+description: |
+  The **diameter** of a binary tree is the number of **edges** on the longest
+  path between any two nodes. The path doesn't have to pass through the root.
+  Return the diameter.
+examples:
+  - input: {root: [1, 2, 3, 4, 5]}
+    output: 3
+    explanation: "4 → 2 → 1 → 3 (or 5 → 2 → 1 → 3) has 3 edges."
+  - input: {root: [1, 2, null, 3, 4, 5, null, null, 6]}
+    output: 4
+    explanation: "5 → 3 → 2 → 4 → 6 doesn't go through the root."
+constraints:
+  - "1 <= number of nodes <= 10^4"
+  - "-100 <= val <= 100"
+signature:
+  function: diameter_of_binary_tree
+  params:
+    - {name: root, type: TreeNode}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def diameter_of_binary_tree(self, root: Optional[TreeNode]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def diameter_of_binary_tree(self, root: Optional[TreeNode]) -> int:
+            best = 0
+
+            def height(node):
+                """Number of nodes on the longest downward path from node."""
+                nonlocal best
+                if not node:
+                    return 0
+                left, right = height(node.left), height(node.right)
+                best = max(best, left + right)   # longest path that bends at this node
+                return 1 + max(left, right)
+
+            height(root)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def diameter_of_binary_tree(self, root):
+            # BFS from every node over the undirected tree; longest shortest-path
+            adj, stack = {}, [root]
+            while stack:
+                node = stack.pop()
+                adj.setdefault(node, [])
+                for c in (node.left, node.right):
+                    if c:
+                        adj[node].append(c)
+                        adj.setdefault(c, []).append(node)
+                        stack.append(c)
+            best = 0
+            for start in adj:
+                dist, frontier = {start: 0}, [start]
+                while frontier:
+                    nxt = []
+                    for u in frontier:
+                        for v in adj[u]:
+                            if v not in dist:
+                                dist[v] = dist[u] + 1
+                                nxt.append(v)
+                    frontier = nxt
+                best = max(best, max(dist.values()))
+            return best
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 1000), "max": 10000}[size]
+      return {"root": random_tree(rng, n, -100, 100)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    Every path has one highest node where it "bends". If the path bends at
+    node X, how long can it be, in terms of X's subtrees?
+  2: |
+    Bending at X, the longest path is `height(left) + height(right)` edges
+    (heights counted in nodes). Compute heights with a post-order DFS and
+    track the best sum seen at any node.
+  3: |
+    [1, 2, 3, 4, 5]: at node 2, heights 1 + 1 = 2; at the root, height(left) =
+    2 and height(right) = 1 → 3. Answer 3.
+  4: |
+    ```
+    height(node):
+        if not node: return 0
+        l, r = height(node.left), height(node.right)
+        best = max(best, l + r)
+        return 1 + max(l, r)
+    ```
+tests:
+  visible:
+    - input: {root: [1, 2, 3, 4, 5]}
+      expected: 3
+    - input: {root: [1, 2, null, 3, 4, 5, null, null, 6]}
+      expected: 4
+  hidden:
+    - input: {root: [1]}
+      expected: 0
+    - input: {root: [1, 2]}
+      expected: 1
+    - input: {root: [1, 2, 3]}
+      expected: 2
+    - input: {root: [1, 2, null, 3, null, 4]}
+      expected: 3
+    - input: {root: [1, 2, 3, 4, null, null, 5, 6, null, null, 7]}
+      expected: 6
+    - input: {root: [0, 0, 0, 0, 0, 0, 0]}
+      expected: 4
+    - input: {root: [5, 4, null, 3, 2, 1, null, null, 0]}
+      expected: 4
+    - input: {root: [9, 8, 7, null, 6, null, 5, null, 4]}
+      expected: 5

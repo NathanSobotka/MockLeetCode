@@ -1,0 +1,92 @@
+slug: maximum-number-of-vowels-in-a-substring-of-given-length
+title: Maximum Number of Vowels in a Substring of Given Length
+difficulty: medium
+source: classic
+leetcode: {number: 1456, url: "https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/"}
+lists: []
+concepts: [sliding-window, strings]
+description: |
+  Return the largest number of vowels (`a e i o u`) in any substring of `s`
+  of length exactly `k`.
+examples:
+  - input: {s: "rhythmandblues", k: 4}
+    output: 2
+    explanation: "\"lues\" has u and e."
+  - input: {s: "aeiou", k: 2}
+    output: 2
+constraints:
+  - "1 <= k <= len(s) <= 10^5; lowercase letters"
+signature:
+  function: max_vowels
+  params:
+    - {name: s, type: str}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_vowels(self, s: str, k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_vowels(self, s: str, k: int) -> int:
+            vowels = set("aeiou")
+            count = sum(ch in vowels for ch in s[:k])   # the first window
+            best = count
+            for i in range(k, len(s)):
+                # slide by one: s[i] enters, s[i-k] leaves
+                count += (s[i] in vowels) - (s[i - k] in vowels)
+                if count > best:
+                    best = count
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def max_vowels(self, s, k):
+            return max(sum(ch in "aeiou" for ch in s[i:i + k]) for i in range(len(s) - k + 1))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      pool = rng.choice(["abcde", "aeioubcd", "bcdfghjklmnpqrstvwxyz"])
+      return {"s": "".join(rng.choice(pool) for _ in range(n)), "k": rng.randint(1, n) if size != "max" else 5000}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Neighbouring windows share k − 1 characters. Do you need to recount the
+    whole window each time?
+  2: |
+    Count the vowels in the first window. Then slide right one step at a time:
+    add 1 if the entering character is a vowel, subtract 1 if the leaving one
+    was. Track the maximum.
+  3: |
+    "rhythmandblues", k = 4: most windows have 0 or 1 vowel; "lues" (the last four)
+    has 2.
+  4: |
+    ```
+    count = vowels in s[:k]; best = count
+    for i in k..n-1: count += is_vowel(s[i]) - is_vowel(s[i-k]); best = max(best, count)
+    ```
+tests:
+  visible:
+    - input: {s: "rhythmandblues", k: 4}
+      expected: 2
+    - input: {s: "aeiou", k: 2}
+      expected: 2
+  hidden:
+    - input: {s: "a", k: 1}
+      expected: 1
+    - input: {s: "b", k: 1}
+      expected: 0
+    - input: {s: "xyz", k: 3}
+      expected: 0
+    - input: {s: "banana", k: 2}
+      expected: 1
+    - input: {s: "strengths", k: 9}
+      expected: 1
+    - input: {s: "queueing", k: 5}
+      expected: 5
+    - input: {s: "abciiidef", k: 3}
+      expected: 3
+    - input: {s: "zzzzaeizzzzoozz", k: 4}
+      expected: 3

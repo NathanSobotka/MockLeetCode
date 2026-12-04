@@ -1,0 +1,124 @@
+slug: edit-steps-between-words
+title: Edit Steps Between Words
+difficulty: hard
+concepts: [dynamic-programming, strings]
+description: |
+  A spell checker ranks suggestions by how many single-letter edits separate
+  them from the typed word. One **edit** is either inserting one character,
+  deleting one character, or replacing one character with another.
+
+  Return the minimum number of edits needed to turn `source` into `target`.
+examples:
+  - input: {source: "kitten", target: "sitting"}
+    output: 3
+    explanation: "Replace k with s, replace e with i, insert g at the end."
+  - input: {source: "", target: "abc"}
+    output: 3
+  - input: {source: "same", target: "same"}
+    output: 0
+constraints:
+  - "0 <= len(source), len(target) <= 500"
+  - "both contain lowercase English letters"
+signature:
+  function: edit_steps
+  params:
+    - {name: source, type: str}
+    - {name: target, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def edit_steps(self, source: str, target: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def edit_steps(self, source: str, target: str) -> int:
+            m, n = len(source), len(target)
+            prev = list(range(n + 1))  # row for source[:0]
+            for i in range(1, m + 1):
+                cur = [i] + [0] * n
+                for j in range(1, n + 1):
+                    if source[i - 1] == target[j - 1]:
+                        cur[j] = prev[j - 1]
+                    else:
+                        cur[j] = 1 + min(prev[j - 1], prev[j], cur[j - 1])
+                prev = cur
+            return prev[n]
+brute_force:
+  python: |
+    from functools import lru_cache
+    class Solution:
+        def edit_steps(self, source, target):
+            @lru_cache(maxsize=None)
+            def go(s, t):
+                if not s:
+                    return len(t)
+                if not t:
+                    return len(s)
+                if s[0] == t[0]:
+                    return go(s[1:], t[1:])
+                return 1 + min(go(s[1:], t), go(s, t[1:]), go(s[1:], t[1:]))
+            return go(source, target)
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          a, b, letters = rng.randint(0, 6), rng.randint(0, 6), "abc"
+      elif size == "large":
+          a, b, letters = rng.randint(0, 120), rng.randint(0, 120), "abcde"
+      else:
+          a, b, letters = 500, 500, "abcdefghij"
+      return {"source": "".join(rng.choice(letters) for _ in range(a)),
+              "target": "".join(rng.choice(letters) for _ in range(b))}
+generated_tests: 15
+cross_check_trials: 300
+time_limit_ms: 3000
+complexity: {time: "O(m * n)", space: "O(n) with a rolling row"}
+hints:
+  1: |
+    Look at the last letters of both words. If they match, what's left to
+    solve? If they don't, what are the three things the final edit could be?
+  2: |
+    **Dynamic programming** on prefixes: dist[i][j] is the edits to turn the
+    first i letters of source into the first j letters of target.
+  3: |
+    source "ab", target "cb". Row 0: [0, 1, 2]. Row for "a": [1, 1, 2]
+    ('a' vs 'c' differs: 1 + min(0, 1, 1) = 1; then 1 + min(1, 2, 1) = 2).
+    Row for "ab": first 2; 'b' vs 'c' differs: 1 + min(1, 1, 2) = 2;
+    'b' vs 'b' matches: take the diagonal value 1. Answer 1 (replace a with c).
+  4: |
+    ```
+    prev = [0, 1, ..., n]
+    for i in 1..m:
+        cur = [i] + [0] * n
+        for j in 1..n:
+            if source[i-1] == target[j-1]: cur[j] = prev[j-1]
+            else: cur[j] = 1 + min(prev[j-1], prev[j], cur[j-1])
+        prev = cur
+    return prev[n]
+    ```
+tests:
+  visible:
+    - input: {source: "kitten", target: "sitting"}
+      expected: 3
+    - input: {source: "", target: "abc"}
+      expected: 3
+    - input: {source: "same", target: "same"}
+      expected: 0
+  hidden:
+    - input: {source: "", target: ""}
+      expected: 0
+    - input: {source: "abc", target: ""}
+      expected: 3
+    - input: {source: "a", target: "b"}
+      expected: 1
+    - input: {source: "ab", target: "ba"}
+      expected: 2
+    - input: {source: "horse", target: "ros"}
+      expected: 3
+    - input: {source: "intention", target: "execution"}
+      expected: 5
+    - input: {source: "aaaa", target: "aa"}
+      expected: 2
+    - input: {source: "abcdef", target: "azced"}
+      expected: 3

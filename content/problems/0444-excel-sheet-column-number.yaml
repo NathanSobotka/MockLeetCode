@@ -1,0 +1,86 @@
+slug: excel-sheet-column-number
+title: Excel Sheet Column Number
+difficulty: easy
+source: classic
+leetcode: {number: 171, url: "https://leetcode.com/problems/excel-sheet-column-number/"}
+lists: []
+concepts: [strings]
+description: |
+  Spreadsheet columns are labelled `A, B, …, Z, AA, AB, …`. Given a label,
+  return its column number (`A` is 1, `Z` is 26, `AA` is 27).
+examples:
+  - input: {column_title: "AZ"}
+    output: 52
+  - input: {column_title: "AAA"}
+    output: 703
+constraints:
+  - "1 <= len(column_title) <= 7; uppercase letters; the answer fits in a 32-bit integer"
+signature:
+  function: title_to_number
+  params:
+    - {name: column_title, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def title_to_number(self, column_title: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def title_to_number(self, column_title: str) -> int:
+            n = 0
+            for ch in column_title:
+                n = n * 26 + (ord(ch) - 64)   # A = 1 … Z = 26, like base 26 without a zero digit
+            return n
+brute_force:
+  python: |
+    class Solution:
+        def title_to_number(self, column_title):
+            # all shorter labels come first, then the position among labels of this length
+            L = len(column_title)
+            before = sum(26 ** k for k in range(1, L))
+            pos = 0
+            for ch in column_title:
+                pos = pos * 26 + (ord(ch) - 65)
+            return before + pos + 1
+generator: |
+  def generate(rng, size):
+      L = {"small": rng.randint(1, 2), "large": rng.randint(1, 4), "max": 6}[size]
+      return {"column_title": "".join(rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(L))}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Read the label like a number in base 26. What value does each letter have?
+  2: |
+    A = 1 … Z = 26 (there is no zero). Process left to right: `n = n · 26 + value(ch)`.
+  3: |
+    "AZ": 1, then 1 · 26 + 26 = 52.
+  4: |
+    ```
+    n = 0
+    for ch: n = n * 26 + (ord(ch) - ord('A') + 1)
+    ```
+tests:
+  visible:
+    - input: {column_title: "AZ"}
+      expected: 52
+    - input: {column_title: "AAA"}
+      expected: 703
+  hidden:
+    - input: {column_title: "A"}
+      expected: 1
+    - input: {column_title: "Z"}
+      expected: 26
+    - input: {column_title: "BA"}
+      expected: 53
+    - input: {column_title: "ZZ"}
+      expected: 702
+    - input: {column_title: "XFD"}
+      expected: 16384
+    - input: {column_title: "ABCD"}
+      expected: 19010
+    - input: {column_title: "ZZZZ"}
+      expected: 475254
+    - input: {column_title: "FXSHRXW"}
+      expected: 2147483647

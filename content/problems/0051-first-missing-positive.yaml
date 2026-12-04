@@ -1,0 +1,121 @@
+slug: first-missing-positive
+title: First Missing Positive
+difficulty: hard
+source: classic
+leetcode: {number: 41, url: "https://leetcode.com/problems/first-missing-positive/"}
+lists: [neetcode150]
+concepts: [arrays, hash-maps]
+description: |
+  Given an unsorted list of integers `nums`, return the **smallest positive
+  integer** (1, 2, 3, …) that does not appear in it.
+
+  The challenge: O(n) time and **O(1) extra space**. You may rearrange
+  `nums` itself.
+examples:
+  - input: {nums: [5, 1, -2, 2]}
+    output: 3
+  - input: {nums: [8, 9, 10]}
+    output: 1
+  - input: {nums: [2, 1, 3]}
+    output: 4
+    explanation: 1, 2 and 3 are all present, so the answer is the next one.
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "-2^31 <= nums[i] <= 2^31 - 1"
+signature:
+  function: first_missing_positive
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def first_missing_positive(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def first_missing_positive(self, nums: List[int]) -> int:
+            n = len(nums)
+            # place every value v in 1..n at index v - 1 ("cyclic sort")
+            for i in range(n):
+                while 1 <= nums[i] <= n and nums[nums[i] - 1] != nums[i]:
+                    j = nums[i] - 1
+                    nums[i], nums[j] = nums[j], nums[i]
+            for i in range(n):
+                if nums[i] != i + 1:
+                    return i + 1
+            return n + 1
+brute_force:
+  python: |
+    class Solution:
+        def first_missing_positive(self, nums):
+            v = 1
+            while v in nums:
+                v += 1
+            return v
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      if size == "max":
+          nums = list(range(1, n + 1))  # answer n + 1: worst case for repeated scanning
+          rng.shuffle(nums)
+          return {"nums": nums}
+      r = rng.random()
+      if r < 0.6:
+          nums = [rng.randint(-3, n + 2) for _ in range(n)]
+      elif r < 0.8:
+          nums = rng.sample(range(1, n + 2), n)  # a permutation with one gap
+      else:
+          nums = [rng.randint(-2**31, 2**31 - 1) for _ in range(n)]
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    If the list has n entries, the answer must be somewhere in 1..n+1. Why?
+    Values outside 1..n can be ignored.
+  2: |
+    Use the list itself as the "seen" table: try to put value `v` at index
+    `v − 1` by **swapping** it there. Afterwards, the first index i where
+    `nums[i] != i + 1` gives the answer.
+  3: |
+    [5, 1, -2, 2], n = 4. 5 is out of range, so leave it. 1 swaps into index 0 →
+    [1, 5, -2, 2]. 2 swaps into index 1 → [1, 2, -2, 5]. Scan: index 2 holds
+    −2, not 3 → answer 3. Watch out for duplicates: stop swapping when the
+    target slot already holds the same value, or you'll loop forever.
+  4: |
+    ```
+    for i in 0..n-1:
+        while 1 <= nums[i] <= n and nums[nums[i]-1] != nums[i]:
+            swap nums[i] with nums[nums[i]-1]
+    for i in 0..n-1:
+        if nums[i] != i+1: return i+1
+    return n+1
+    ```
+tests:
+  visible:
+    - input: {nums: [5, 1, -2, 2]}
+      expected: 3
+    - input: {nums: [8, 9, 10]}
+      expected: 1
+    - input: {nums: [2, 1, 3]}
+      expected: 4
+  hidden:
+    - input: {nums: [1]}
+      expected: 2
+    - input: {nums: [2]}
+      expected: 1
+    - input: {nums: [-1]}
+      expected: 1
+    - input: {nums: [1, 1]}
+      expected: 2
+    - input: {nums: [0, 0, 0]}
+      expected: 1
+    - input: {nums: [2, 2, 3, 3, 1]}
+      expected: 4
+    - input: {nums: [4, 3, 2, 1, 6]}
+      expected: 5
+    - input: {nums: [2147483647, -2147483648, 1]}
+      expected: 2
+    - input: {nums: [3, 4, -1, 1, 1, 2, 8]}
+      expected: 5

@@ -1,0 +1,130 @@
+slug: evaluate-division
+title: Evaluate Division
+difficulty: medium
+source: classic
+leetcode: {number: 399, url: "https://leetcode.com/problems/evaluate-division/"}
+lists: []
+concepts: [graphs, hash-maps]
+description: |
+  Each `equations[i] = [a, b]` with `values[i]` states that `a / b =
+  values[i]` (variables are strings; values are positive). For each query
+  `[c, d]` in `queries`, return `c / d` if it can be deduced from the
+  equations, else `-1.0`. A variable that never appears in an equation is
+  unknown, even in `x / x`. Answers within `1e-5` are accepted.
+examples:
+  - input: {equations: [[p, q], [r, q]], values: [4.0, 2.0], queries: [[p, r], [q, r], [s, p], [r, r]]}
+    output: [2.0, 0.5, -1.0, 1.0]
+    explanation: "p/r = (p/q) · (q/r) = 4 · 0.5 = 2; q/r = 1/2; s is unknown; r/r = 1."
+  - input: {equations: [[u, v]], values: [3.0], queries: [[w, w]]}
+    output: [-1.0]
+constraints:
+  - "1 <= len(equations), len(queries) <= 50"
+  - "0 < values[i] <= 20; the equations never contradict each other"
+signature:
+  function: calc_equation
+  params:
+    - {name: equations, type: "list[list[str]]"}
+    - {name: values, type: "list[float]"}
+    - {name: queries, type: "list[list[str]]"}
+  returns: "list[float]"
+comparator: "float:1e-5"
+starter_code:
+  python: |
+    class Solution:
+        def calc_equation(self, equations: List[List[str]], values: List[float], queries: List[List[str]]) -> List[float]:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+
+    class Solution:
+        def calc_equation(self, equations: List[List[str]], values: List[float], queries: List[List[str]]) -> List[float]:
+            graph = defaultdict(list)            # a --(a/b)--> b and b --(b/a)--> a
+            for (a, b), v in zip(equations, values):
+                graph[a].append((b, v))
+                graph[b].append((a, 1 / v))
+
+            def solve(src, dst):
+                if src not in graph or dst not in graph:
+                    return -1.0
+                seen, stack = {src}, [(src, 1.0)]
+                while stack:                     # multiply ratios along any path src → dst
+                    node, ratio = stack.pop()
+                    if node == dst:
+                        return ratio
+                    for nxt, v in graph[node]:
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            stack.append((nxt, ratio * v))
+                return -1.0
+
+            return [solve(c, d) for c, d in queries]
+brute_force:
+  python: |
+    class Solution:
+        def calc_equation(self, equations, values, queries):
+            names = sorted({x for e in equations for x in e})
+            ratio = {(a, a): 1.0 for a in names}
+            for (a, b), v in zip(equations, values):
+                ratio[(a, b)] = v; ratio[(b, a)] = 1 / v
+            for k in names:                      # Floyd–Warshall style closure
+                for i in names:
+                    for j in names:
+                        if (i, j) not in ratio and (i, k) in ratio and (k, j) in ratio:
+                            ratio[(i, j)] = ratio[(i, k)] * ratio[(k, j)]
+            return [ratio.get((c, d), -1.0) for c, d in queries]
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(2, 4), "large": rng.randint(2, 15), "max": 40}[size]
+      m = {"small": rng.randint(1, 4), "large": rng.randint(1, 20), "max": 50}[size]
+      names = ["v" + str(i) for i in range(k)]
+      worth = {x: rng.choice([0.5, 1.0, 2.0, 3.0, 4.0, 5.0]) for x in names}   # hidden true values
+      eqs, vals = [], []
+      for _ in range(m):
+          a, b = rng.sample(names, 2)
+          eqs.append([a, b]); vals.append(worth[a] / worth[b])    # consistent by construction
+      pool = names + ["zz"]
+      qs = [[rng.choice(pool), rng.choice(pool)] for _ in range(rng.randint(1, 50 if size == "max" else 6))]
+      return {"equations": eqs, "values": vals, "queries": qs}
+complexity: {time: "O(Q · (V + E))", space: "O(V + E)"}
+hints:
+  1: |
+    If you know a/b and b/c, you know a/c. Think of each variable as a node:
+    what is an equation, and what is a query?
+  2: |
+    Build a weighted graph: edge a → b with weight a/b and b → a with b/a. A
+    query c/d is the **product of weights along any path** from c to d (all
+    paths agree because the equations are consistent). DFS or BFS per query;
+    unknown variables → −1.
+  3: |
+    Edges p → q (4), q → p (0.25), r → q (2), q → r (0.5). Path p → q → r:
+    4 · 0.5 = 2.
+  4: |
+    ```
+    graph[a] += (b, v); graph[b] += (a, 1/v)
+    per query: if either is unknown → -1
+               DFS from c carrying the product; return it at d, else -1
+    ```
+tests:
+  visible:
+    - input: {equations: [[p, q], [r, q]], values: [4.0, 2.0], queries: [[p, r], [q, r], [s, p], [r, r]]}
+      expected: [2.0, 0.5, -1.0, 1.0]
+    - input: {equations: [[u, v]], values: [3.0], queries: [[w, w]]}
+      expected: [-1.0]
+  hidden:
+    - input: {equations: [[a, b]], values: [2.0], queries: [[a, b], [b, a], [a, a]]}
+      expected: [2.0, 0.5, 1.0]
+    - input: {equations: [[a, b], [c, d]], values: [2.0, 3.0], queries: [[a, c], [d, c]]}
+      expected: [-1.0, 0.3333333333333333]
+    - input: {equations: [[x1, x2], [x2, x3], [x3, x4]], values: [2.0, 2.0, 2.0], queries: [[x1, x4], [x4, x1]]}
+      expected: [8.0, 0.125]
+    - input: {equations: [[m, n], [m, o]], values: [6.0, 3.0], queries: [[o, n], [n, o]]}
+      expected: [2.0, 0.5]
+    - input: {equations: [[ab, cd]], values: [0.25], queries: [[cd, ab], [ab, ab], [cd, ef]]}
+      expected: [4.0, 1.0, -1.0]
+    - input: {equations: [[k, l], [l, k]], values: [5.0, 0.2], queries: [[k, l]]}
+      expected: [5.0]
+    - input: {equations: [[a, b], [b, c], [d, e]], values: [1.5, 2.0, 10.0], queries: [[a, c], [c, a], [a, e], [e, d]]}
+      expected: [3.0, 0.3333333333333333, -1.0, 0.1]
+    - input: {equations: [[gg, hh], [hh, ii], [ii, jj]], values: [20.0, 0.05, 4.0], queries: [[gg, jj], [jj, hh], [ii, ii]]}
+      expected: [4.0, 5.0, 1.0]

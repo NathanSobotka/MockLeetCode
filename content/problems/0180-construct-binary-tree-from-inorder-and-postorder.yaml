@@ -1,0 +1,177 @@
+slug: construct-binary-tree-from-inorder-and-postorder
+title: Construct Binary Tree from Inorder and Postorder Traversal
+difficulty: medium
+source: classic
+leetcode: {number: 106, url: "https://leetcode.com/problems/construct-binary-tree-from-inorder-and-postorder-traversal/"}
+lists: []
+concepts: [trees, hash-maps]
+description: |
+  `inorder` (left, node, right) and `postorder` (left, right, node) are
+  traversals of the same binary tree with **distinct** values. Rebuild the
+  tree and return its root.
+examples:
+  - input: {inorder: [1, 2, 5, 8, 9], postorder: [1, 5, 2, 9, 8]}
+    output: [8, 2, 9, 1, 5]
+  - input: {inorder: [3, 7], postorder: [3, 7]}
+    output: [7, 3]
+constraints:
+  - "1 <= n <= 3000"
+  - "-3000 <= val <= 3000, all distinct"
+signature:
+  function: build_tree
+  params:
+    - {name: inorder, type: "list[int]"}
+    - {name: postorder, type: "list[int]"}
+  returns: TreeNode
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def build_tree(self, inorder: List[int], postorder: List[int]) -> Optional[TreeNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def build_tree(self, inorder: List[int], postorder: List[int]) -> Optional[TreeNode]:
+            where = {v: i for i, v in enumerate(inorder)}
+            next_post = len(postorder) - 1   # read post-order backwards: node, right, left
+
+            def build(lo, hi):
+                nonlocal next_post
+                if lo >= hi:
+                    return None
+                val = postorder[next_post]
+                next_post -= 1
+                node = TreeNode(val)
+                mid = where[val]
+                node.right = build(mid + 1, hi)   # right first, matching the backwards read
+                node.left = build(lo, mid)
+                return node
+
+            return build(0, len(inorder))
+brute_force:
+  python: |
+    class Solution:
+        def build_tree(self, inorder, postorder):
+            if not postorder:
+                return None
+            root = TreeNode(postorder[-1])
+            i = inorder.index(postorder[-1])
+            root.left = self.build_tree(inorder[:i], postorder[:i])
+            root.right = self.build_tree(inorder[i + 1:], postorder[i:-1])
+            return root
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 3000}[size]
+      children = random_shape(rng, n)
+      vals = dict(zip(children, rng.sample(range(-3000, 3001), n)))
+      ino, stack, cur = [], [], 0
+      while stack or cur is not None:
+          while cur is not None:
+              stack.append(cur)
+              cur = children[cur][0]
+          cur = stack.pop()
+          ino.append(vals[cur])
+          cur = children[cur][1]
+      post, st = [], [0]          # reverse of (node, right, left) pre-order = post-order
+      while st:
+          v = st.pop()
+          post.append(vals[v])
+          for c in children[v]:
+              if c is not None:
+                  st.append(c)
+      return {"inorder": ino, "postorder": post[::-1]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Which value in `postorder` is definitely the root? What does its position
+    in `inorder` tell you?
+  2: |
+    The **last** post-order value is the root. In `inorder`, everything left of
+    it is the left subtree and everything right of it is the right subtree.
+    Recurse, using a hash map for in-order positions.
+  3: |
+    If you read post-order **backwards**, you see node, right subtree, left
+    subtree. So build the right child before the left child.
+    in [1, 2, 5, 8, 9], post [1, 5, 2, 9, 8]: root 8; then 9 (right), then 2
+    (left) with children 1 and 5.
+  4: |
+    ```
+    where = {v: i}; j = n - 1
+    build(lo, hi):
+        if lo >= hi: return None
+        node = TreeNode(postorder[j]); j -= 1
+        mid = where[node.val]
+        node.right = build(mid + 1, hi); node.left = build(lo, mid)
+        return node
+    ```
+tests:
+  visible:
+    - input: {inorder: [1, 2, 5, 8, 9], postorder: [1, 5, 2, 9, 8]}
+      expected: [8, 2, 9, 1, 5]
+    - input: {inorder: [3, 7], postorder: [3, 7]}
+      expected: [7, 3]
+  hidden:
+    - input: {inorder: [4], postorder: [4]}
+      expected: [4]
+    - input: {inorder: [1, 2], postorder: [2, 1]}
+      expected: [1, null, 2]
+    - input: {inorder: [1, 2, 3], postorder: [1, 2, 3]}
+      expected: [3, 2, null, 1]
+    - input: {inorder: [3, 2, 1], postorder: [3, 2, 1]}
+      expected: [1, 2, null, 3]
+    - input: {inorder: [1, 3, 4, 5, 7, 8, 9], postorder: [1, 4, 3, 7, 9, 8, 5]}
+      expected: [5, 3, 8, 1, 4, 7, 9]
+    - input: {inorder: [-2, -1, 0, 1, 2], postorder: [-2, -1, 1, 2, 0]}
+      expected: [0, -1, 2, -2, null, 1]
+    - input: {inorder: [2, 6, 7, 9], postorder: [2, 7, 9, 6]}
+      expected: [6, 2, 9, null, null, 7]
+    - input: {inorder: [40, 20, 10, 50, 30, 60], postorder: [40, 20, 50, 60, 30, 10]}
+      expected: [10, 20, 30, 40, null, 50, 60]

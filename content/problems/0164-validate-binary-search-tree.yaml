@@ -1,0 +1,160 @@
+slug: validate-binary-search-tree
+title: Validate Binary Search Tree
+difficulty: medium
+source: classic
+leetcode: {number: 98, url: "https://leetcode.com/problems/validate-binary-search-tree/"}
+lists: [blind75, neetcode150]
+concepts: [trees]
+description: |
+  Return `true` if the binary tree is a valid **binary search tree**: for every
+  node, **all** values in its left subtree are strictly smaller than the
+  node's value, and **all** values in its right subtree are strictly larger.
+examples:
+  - input: {root: [6, 3, 9, 1, 4]}
+    output: true
+  - input: {root: [6, 3, 9, 1, 7]}
+    output: false
+    explanation: "7 is in 6's left subtree but larger than 6, even though it's fine relative to its parent 3."
+constraints:
+  - "1 <= number of nodes <= 10^4"
+  - "-2^31 <= val <= 2^31 - 1"
+signature:
+  function: is_valid_bst
+  params:
+    - {name: root, type: TreeNode}
+  returns: bool
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def is_valid_bst(self, root: Optional[TreeNode]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_valid_bst(self, root: Optional[TreeNode]) -> bool:
+            # every node must lie strictly inside the (low, high) range its ancestors allow
+            stack = [(root, float("-inf"), float("inf"))]
+            while stack:
+                node, low, high = stack.pop()
+                if not node:
+                    continue
+                if not low < node.val < high:
+                    return False
+                stack.append((node.left, low, node.val))
+                stack.append((node.right, node.val, high))
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def is_valid_bst(self, root):
+            def values(node):
+                return [] if not node else values(node.left) + [node.val] + values(node.right)
+            def ok(node):
+                if not node:
+                    return True
+                return (all(v < node.val for v in values(node.left))
+                        and all(v > node.val for v in values(node.right))
+                        and ok(node.left) and ok(node.right))
+            return ok(root)
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 10000}[size]
+      values = rng.sample(range(-50, 50) if size == "small" else range(-2**31, 2**31), n)
+      tree = random_bst(rng, values)
+      if rng.random() < 0.5:
+          spots = [i for i, v in enumerate(tree) if v is not None]
+          i = rng.choice(spots)
+          tree[i] = tree[i] + rng.choice([-3, -1, 1, 3]) if size == "small" else rng.choice(values)
+      return {"root": tree}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    Checking only each node against its direct children is not enough (see the
+    second example). What constraint does a node inherit from **all** its
+    ancestors?
+  2: |
+    Pass down an allowed open interval `(low, high)`. Going left, the upper
+    bound becomes the parent's value; going right, the lower bound does. Every
+    node must lie strictly inside its interval.
+  3: |
+    [6, 3, 9, 1, 7]: 3 gets (−∞, 6), so its right child 7 gets (3, 6), and 7 is
+    not < 6 → false.
+    Alternative: an in-order traversal of a BST is strictly increasing.
+  4: |
+    ```
+    check(node, low, high):
+        if not node: return True
+        if not low < node.val < high: return False
+        return check(node.left, low, node.val) and check(node.right, node.val, high)
+    ```
+tests:
+  visible:
+    - input: {root: [6, 3, 9, 1, 4]}
+      expected: true
+    - input: {root: [6, 3, 9, 1, 7]}
+      expected: false
+  hidden:
+    - input: {root: [1]}
+      expected: true
+    - input: {root: [1, 1]}
+      expected: false
+    - input: {root: [1, null, 1]}
+      expected: false
+    - input: {root: [2, 1, 3]}
+      expected: true
+    - input: {root: [2, 3, 1]}
+      expected: false
+    - input: {root: [-2147483648, null, 2147483647]}
+      expected: true
+    - input: {root: [10, 5, 15, null, null, 6, 20]}
+      expected: false
+    - input: {root: [8, 4, 12, 2, 6, 10, 14, 1, 3, 5, 7]}
+      expected: true

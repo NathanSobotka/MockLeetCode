@@ -1,0 +1,85 @@
+slug: max-consecutive-ones
+title: Max Consecutive Ones
+difficulty: easy
+source: classic
+leetcode: {number: 485, url: "https://leetcode.com/problems/max-consecutive-ones/"}
+lists: []
+concepts: [arrays]
+description: |
+  `nums` contains only 0s and 1s. Return the length of the longest run of
+  consecutive 1s.
+examples:
+  - input: {nums: [1, 0, 1, 1, 1, 0, 1, 1]}
+    output: 3
+  - input: {nums: [0, 0]}
+    output: 0
+constraints:
+  - "1 <= len(nums) <= 10^5"
+signature:
+  function: find_max_consecutive_ones
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_max_consecutive_ones(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_max_consecutive_ones(self, nums: List[int]) -> int:
+            best = run = 0
+            for x in nums:
+                run = run + 1 if x == 1 else 0    # a 0 ends the current run
+                if run > best:
+                    best = run
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def find_max_consecutive_ones(self, nums):
+            text = "".join(map(str, nums))
+            return max(len(part) for part in text.split("0"))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 500), "max": 100000}[size]
+      p = rng.choice([0.3, 0.7, 0.95])
+      return {"nums": [1 if rng.random() < p else 0 for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Walk through the array once. What do you need to remember?
+  2: |
+    The length of the current run of 1s (reset to 0 on a 0) and the longest run
+    seen so far.
+  3: |
+    [1, 0, 1, 1, 1, 0, 1, 1]: runs 1, 3, 2 → 3.
+  4: |
+    ```
+    run = best = 0
+    for x: run = run + 1 if x else 0; best = max(best, run)
+    ```
+tests:
+  visible:
+    - input: {nums: [1, 0, 1, 1, 1, 0, 1, 1]}
+      expected: 3
+    - input: {nums: [0, 0]}
+      expected: 0
+  hidden:
+    - input: {nums: [1]}
+      expected: 1
+    - input: {nums: [0]}
+      expected: 0
+    - input: {nums: [1, 1, 1, 1]}
+      expected: 4
+    - input: {nums: [0, 1, 0, 1, 0]}
+      expected: 1
+    - input: {nums: [1, 1, 0, 1]}
+      expected: 2
+    - input: {nums: [0, 1, 1, 1, 1, 1]}
+      expected: 5
+    - input: {nums: [1, 1, 0, 0, 1, 1, 1, 0, 1, 1]}
+      expected: 3
+    - input: {nums: [0, 0, 0, 1, 0, 0]}
+      expected: 1

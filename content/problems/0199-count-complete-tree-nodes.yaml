@@ -1,0 +1,116 @@
+slug: count-complete-tree-nodes
+title: Count Complete Tree Nodes
+difficulty: easy
+source: classic
+leetcode: {number: 222, url: "https://leetcode.com/problems/count-complete-tree-nodes/"}
+lists: []
+concepts: [trees, binary-search]
+description: |
+  The tree is **complete**: every level is full except possibly the last,
+  and the last level's nodes are packed to the left. Return the number of
+  nodes in fewer than O(n) steps.
+examples:
+  - input: {root: [3, 9, 4, 2, 8, 6]}
+    output: 6
+  - input: {root: []}
+    output: 0
+constraints:
+  - "0 <= number of nodes <= 5 * 10^4"
+  - "0 <= val <= 5 * 10^4"
+signature:
+  function: count_nodes
+  params:
+    - {name: root, type: TreeNode}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def count_nodes(self, root: Optional[TreeNode]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_nodes(self, root: Optional[TreeNode]) -> int:
+            def left_height(node):
+                h = 0
+                while node:
+                    h += 1
+                    node = node.left
+                return h
+
+            count, node = 0, root
+            while node:
+                lh, rh = left_height(node.left), left_height(node.right)
+                if lh == rh:
+                    count += 1 << lh          # left subtree is perfect: 2^lh - 1 nodes + this node
+                    node = node.right
+                else:
+                    count += 1 << rh          # right subtree is perfect (one level shorter)
+                    node = node.left
+            return count
+brute_force:
+  python: |
+    class Solution:
+        def count_nodes(self, root):
+            count, stack = 0, [root]
+            while stack:
+                n = stack.pop()
+                if n:
+                    count += 1
+                    stack += [n.left, n.right]
+            return count
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 15), "large": rng.randint(0, 2000), "max": 50000}[size]
+      return {"root": [rng.randint(0, 5 * 10**4) for _ in range(n)]}
+complexity: {time: "O(log² n)", space: "O(1)"}
+hints:
+  1: |
+    Counting every node is O(n). A **perfect** binary tree of height h has
+    exactly 2^h − 1 nodes. How can you tell that a subtree is perfect cheaply?
+  2: |
+    Compare the height of the left subtree with the height of the right
+    subtree, each measured by walking down left edges only. If they're equal,
+    the left subtree is perfect; otherwise the right one is (just shorter).
+    Count the perfect one with the formula and continue into the other.
+  3: |
+    [3, 9, 4, 2, 8, 6]: at the root, left height 2, right height 1 → right subtree
+    is perfect with 1 node; add it plus the root = 2, then go left. At 9: heights
+    1 and 1 → add 2 (left subtree + 9), go right → 8: add 1. Total 6.
+  4: |
+    ```
+    count = 0; node = root
+    while node:
+        lh, rh = left_height(node.left), left_height(node.right)
+        if lh == rh: count += 2**lh; node = node.right
+        else: count += 2**rh; node = node.left
+    return count
+    ```
+tests:
+  visible:
+    - input: {root: [3, 9, 4, 2, 8, 6]}
+      expected: 6
+    - input: {root: []}
+      expected: 0
+  hidden:
+    - input: {root: [1]}
+      expected: 1
+    - input: {root: [1, 2]}
+      expected: 2
+    - input: {root: [1, 2, 3]}
+      expected: 3
+    - input: {root: [1, 2, 3, 4]}
+      expected: 4
+    - input: {root: [1, 2, 3, 4, 5, 6, 7]}
+      expected: 7
+    - input: {root: [1, 2, 3, 4, 5, 6, 7, 8]}
+      expected: 8
+    - input: {root: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+      expected: 15
+    - input: {root: [5, 4, 3, 2, 1, 0, 9, 8, 7, 6, 5]}
+      expected: 11

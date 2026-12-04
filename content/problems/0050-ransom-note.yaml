@@ -1,0 +1,111 @@
+slug: ransom-note
+title: Ransom Note
+difficulty: easy
+source: classic
+leetcode: {number: 383, url: "https://leetcode.com/problems/ransom-note/"}
+lists: []
+concepts: [hash-maps, strings]
+description: |
+  You want to spell the string `note` by cutting single letters out of the
+  string `magazine`. Each letter in `magazine` can be used **at most once**.
+
+  Return `true` if `note` can be built this way.
+examples:
+  - input: {note: "dead", magazine: "added"}
+    output: true
+    explanation: "dead needs d×2, e×1, a×1; added has d×3, e×1, a×1."
+  - input: {note: "tot", magazine: "tool"}
+    output: false
+    explanation: The note needs two t's but the magazine has only one.
+constraints:
+  - "1 <= len(note), len(magazine) <= 100000"
+  - "both contain only lowercase English letters"
+signature:
+  function: can_construct
+  params:
+    - {name: note, type: str}
+    - {name: magazine, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def can_construct(self, note: str, magazine: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def can_construct(self, note: str, magazine: str) -> bool:
+            counts = [0] * 26
+            for ch in magazine:
+                counts[ord(ch) - 97] += 1
+            for ch in note:
+                i = ord(ch) - 97
+                counts[i] -= 1
+                if counts[i] < 0:
+                    return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def can_construct(self, note, magazine):
+            rest = list(magazine)
+            for ch in note:
+                if ch not in rest:
+                    return False
+                rest.remove(ch)
+            return True
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 2000), "max": 100000}[size]
+      m = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      letters = "abc" if size == "small" else "abcdefghijklmnopqrstuvwxyz"
+      magazine = "".join(rng.choice(letters) for _ in range(m))
+      if rng.random() < 0.5 and size != "small":
+          pool = list(magazine)
+          rng.shuffle(pool)
+          note = "".join(pool[:min(n, m)])
+      else:
+          note = "".join(rng.choice(letters) for _ in range(n))
+      return {"note": note, "magazine": magazine}
+complexity: {time: "O(n + m)", space: "O(1) (26 counters)"}
+hints:
+  1: |
+    For each letter, compare how many the note needs with how many the
+    magazine offers.
+  2: |
+    Count the magazine's letters (an **array of 26** or a hash map). Walk the
+    note, spending one count per letter; if any count goes negative, fail.
+  3: |
+    note "tot", magazine "tool": counts t:1, o:2, l:1. Spend t → 0, o → 1,
+    t → −1 → false.
+  4: |
+    ```
+    counts = letter counts of magazine
+    for ch in note:
+        counts[ch] -= 1
+        if counts[ch] < 0: return false
+    return true
+    ```
+tests:
+  visible:
+    - input: {note: "dead", magazine: "added"}
+      expected: true
+    - input: {note: "tot", magazine: "tool"}
+      expected: false
+  hidden:
+    - input: {note: "a", magazine: "a"}
+      expected: true
+    - input: {note: "a", magazine: "b"}
+      expected: false
+    - input: {note: "aa", magazine: "a"}
+      expected: false
+    - input: {note: "abc", magazine: "cba"}
+      expected: true
+    - input: {note: "zzz", magazine: "zzzzz"}
+      expected: true
+    - input: {note: "hello", magazine: "ohlleh"}
+      expected: true
+    - input: {note: "xyz", magazine: "xxyy"}
+      expected: false
+    - input: {note: "mississippi", magazine: "pimississpi"}
+      expected: true

@@ -1,0 +1,114 @@
+slug: string-to-integer-atoi
+title: String to Integer (atoi)
+difficulty: medium
+source: classic
+leetcode: {number: 8, url: "https://leetcode.com/problems/string-to-integer-atoi/"}
+lists: []
+concepts: [strings]
+description: |
+  Parse a 32-bit signed integer from the start of `s`, in this order:
+
+  1. Skip leading spaces (`' '`).
+  2. Read an optional `+` or `-` sign.
+  3. Read digits until a non-digit or the end of the string. If no digits
+     were read, the result is 0. Leading zeros are fine.
+  4. Clamp the value to the range `[-2^31, 2^31 − 1]`.
+
+  Everything after the digits is ignored.
+examples:
+  - input: {s: "  +17 apples"}
+    output: 17
+  - input: {s: "-5000000000"}
+    output: -2147483648
+    explanation: "Below −2³¹, so it is clamped."
+constraints:
+  - "0 <= len(s) <= 200; letters, digits, ' ', '+', '-' and '.'"
+signature:
+  function: my_atoi
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def my_atoi(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def my_atoi(self, s: str) -> int:
+            LO, HI = -2**31, 2**31 - 1
+            i, n = 0, len(s)
+            while i < n and s[i] == " ":
+                i += 1
+            sign = 1
+            if i < n and s[i] in "+-":
+                sign = -1 if s[i] == "-" else 1
+                i += 1
+            value = 0
+            while i < n and s[i].isdigit():
+                value = value * 10 + int(s[i])
+                if value > HI + 1:            # already out of range: stop growing the number
+                    value = HI + 1
+                i += 1
+            return max(LO, min(HI, sign * value))
+brute_force:
+  python: |
+    import re
+
+    class Solution:
+        def my_atoi(self, s):
+            m = re.match(r" *([+-]?)(\d+)", s)
+            if not m:
+                return 0
+            v = int(m.group(2)) * (-1 if m.group(1) == "-" else 1)
+            return max(-2**31, min(2**31 - 1, v))
+generator: |
+  def generate(rng, size):
+      parts = [" " * rng.randint(0, 3), rng.choice(["", "+", "-", "+-", "-"]),
+               "0" * rng.randint(0, 2),
+               "".join(rng.choice("0123456789") for _ in range(rng.randint(0, 14))),
+               rng.choice(["", " ", "a", ".5", "-3", " 42", "x9"])]
+      if rng.random() < 0.15:
+          parts.insert(0, rng.choice(["w", ".", "-"]))
+      return {"s": "".join(parts)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Follow the steps exactly in order with one index into the string. What can
+    go wrong at each step?
+  2: |
+    Skip spaces; then at most one sign; then digits. A second sign, a letter or
+    a dot before any digit means the result is 0. Stop at the first non-digit.
+  3: |
+    Clamp at the end (or cap while reading, so the number never grows huge).
+    "-5000000000" → −5000000000 < −2147483648 → −2147483648.
+  4: |
+    ```
+    skip ' '; read sign; value = 0
+    while digit: value = value * 10 + d (cap at 2^31)
+    return clamp(sign * value)
+    ```
+tests:
+  visible:
+    - input: {s: "  +17 apples"}
+      expected: 17
+    - input: {s: "-5000000000"}
+      expected: -2147483648
+  hidden:
+    - input: {s: ""}
+      expected: 0
+    - input: {s: "   "}
+      expected: 0
+    - input: {s: "words 7"}
+      expected: 0
+    - input: {s: "+-12"}
+      expected: 0
+    - input: {s: "00099"}
+      expected: 99
+    - input: {s: "  -0012a42"}
+      expected: -12
+    - input: {s: "2147483648"}
+      expected: 2147483647
+    - input: {s: ".1"}
+      expected: 0

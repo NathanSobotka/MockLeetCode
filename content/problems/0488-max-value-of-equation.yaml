@@ -1,0 +1,112 @@
+slug: max-value-of-equation
+title: Max Value of Equation
+difficulty: hard
+source: classic
+leetcode: {number: 1499, url: "https://leetcode.com/problems/max-value-of-equation/"}
+lists: []
+concepts: [queues, sliding-window, heaps]
+description: |
+  `points[i] = [x_i, y_i]`, sorted by strictly increasing `x`. For a pair
+  `i < j` with `x_j − x_i <= k`, the value is `y_i + y_j + |x_i − x_j|`.
+  Return the largest value over all such pairs. At least one valid pair is
+  guaranteed.
+examples:
+  - input: {points: [[1, 2], [3, 5], [4, 1], [8, 4]], k: 3}
+    output: 9
+    explanation: "Points (1, 2) and (3, 5): 2 + 5 + 2."
+  - input: {points: [[0, -1], [2, -3], [3, 4]], k: 2}
+    output: 2
+constraints:
+  - "2 <= len(points) <= 10^5; -10^8 <= x, y <= 10^8; 0 <= k <= 2 · 10^8; x strictly increasing"
+signature:
+  function: find_max_value_of_equation
+  params:
+    - {name: points, type: "list[list[int]]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_max_value_of_equation(self, points: List[List[int]], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def find_max_value_of_equation(self, points: List[List[int]], k: int) -> int:
+            # for i < j the value is (y_i - x_i) + (y_j + x_j): keep the best y_i - x_i within reach
+            window = deque()                  # (x, y - x) with decreasing y - x
+            best = float("-inf")
+            for x, y in points:
+                while window and x - window[0][0] > k:
+                    window.popleft()          # too far to the left
+                if window:
+                    best = max(best, window[0][1] + y + x)
+                while window and window[-1][1] <= y - x:
+                    window.pop()              # dominated: further left and not better
+                window.append((x, y - x))
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def find_max_value_of_equation(self, points, k):
+            best = float("-inf")
+            for i in range(len(points)):
+                for j in range(i + 1, len(points)):
+                    if points[j][0] - points[i][0] > k:
+                        break
+                    best = max(best, points[i][1] + points[j][1] + points[j][0] - points[i][0])
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 300), "max": 100000}[size]
+      xs, x = [], rng.randint(-100, 0)
+      for _ in range(n):
+          xs.append(x)
+          x += rng.randint(1, 5)
+      ys = [rng.randint(-50, 50) for _ in range(n)]
+      k = max(xs[i + 1] - xs[i] for i in range(n - 1)) + rng.randint(0, 10)   # at least one valid pair
+      return {"points": [[a, b] for a, b in zip(xs, ys)], "k": k}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Since `x_j > x_i`, the value is `(y_i − x_i) + (y_j + x_j)`. For a fixed j, what
+    do you need to know about the earlier points?
+  2: |
+    The largest `y_i − x_i` among points with `x_i ≥ x_j − k`. That's a sliding-window
+    maximum: keep a deque of (x, y − x) with decreasing y − x, dropping the front
+    when it's too far left.
+  3: |
+    Example 1: at (3, 5) the window holds (1, y − x = 1) → 1 + 5 + 3 = 9. At (4, 1)
+    the window's best is 2 (from (3, 5)) → 2 + 1 + 4 = 7. At (8, 4) every earlier point
+    is more than 3 away, so the window is empty. The answer is 9.
+  4: |
+    ```
+    for x, y: drop front while x - front.x > k
+        if dq: best = max(best, front.val + y + x)
+        pop back while back.val <= y - x; append (x, y - x)
+    ```
+tests:
+  visible:
+    - input: {points: [[1, 2], [3, 5], [4, 1], [8, 4]], k: 3}
+      expected: 9
+    - input: {points: [[0, -1], [2, -3], [3, 4]], k: 2}
+      expected: 2
+  hidden:
+    - input: {points: [[0, 0], [1, 0]], k: 1}
+      expected: 1
+    - input: {points: [[-5, 3], [0, 3]], k: 5}
+      expected: 11
+    - input: {points: [[1, 1], [2, 2], [3, 3], [4, 4]], k: 1}
+      expected: 8
+    - input: {points: [[1, 10], [2, -10], [10, 10]], k: 9}
+      expected: 29
+    - input: {points: [[1, 10], [2, -10], [10, 10]], k: 8}
+      expected: 8
+    - input: {points: [[0, 5], [1, -5], [2, 5], [3, -5]], k: 2}
+      expected: 12
+    - input: {points: [[-100000000, 100000000], [100000000, 100000000]], k: 200000000}
+      expected: 400000000
+    - input: {points: [[2, 7], [3, -2], [5, 6], [6, 1], [9, 8], [10, -4]], k: 3}
+      expected: 16

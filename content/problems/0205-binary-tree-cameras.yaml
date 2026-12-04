@@ -1,0 +1,174 @@
+slug: binary-tree-cameras
+title: Binary Tree Cameras
+difficulty: hard
+source: classic
+leetcode: {number: 968, url: "https://leetcode.com/problems/binary-tree-cameras/"}
+lists: []
+concepts: [trees, greedy, dynamic-programming]
+description: |
+  You may put cameras on nodes of a binary tree. A camera watches its own
+  node, its parent and its children. Return the **fewest** cameras needed so
+  that every node is watched. (Node values don't matter; they're all 0.)
+examples:
+  - input: {root: [0, 0, null, 0, 0]}
+    output: 1
+    explanation: "One camera on the middle node watches all four."
+  - input: {root: [0, 0, null, 0, null, 0, null, null, 0]}
+    output: 2
+constraints:
+  - "1 <= number of nodes <= 1000"
+  - "every val is 0"
+signature:
+  function: min_camera_cover
+  params:
+    - {name: root, type: TreeNode}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def min_camera_cover(self, root: Optional[TreeNode]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_camera_cover(self, root: Optional[TreeNode]) -> int:
+            # Greedy post-order. States: 0 = not watched, 1 = watched (no camera), 2 = has a camera.
+            cameras = 0
+
+            def visit(node):
+                nonlocal cameras
+                if not node:
+                    return 1                 # empty spots need nothing
+                left, right = visit(node.left), visit(node.right)
+                if left == 0 or right == 0:  # a child is unwatched: only this node can still cover it
+                    cameras += 1
+                    return 2
+                if left == 2 or right == 2:
+                    return 1
+                return 0                     # leave it for the parent: a camera higher up covers more
+
+            if visit(root) == 0:
+                cameras += 1
+            return cameras
+brute_force:
+  python: |
+    class Solution:
+        def min_camera_cover(self, root):
+            nodes, nbrs, stack = [], {}, [root]
+            while stack:
+                n = stack.pop()
+                nodes.append(n)
+                nbrs.setdefault(n, {n})
+                for c in (n.left, n.right):
+                    if c:
+                        nbrs[n].add(c)
+                        nbrs.setdefault(c, {c}).add(n)
+                        stack.append(c)
+            from itertools import combinations
+            for k in range(1, len(nodes) + 1):     # smallest set of cameras that watches everything
+                for chosen in combinations(nodes, k):
+                    watched = set()
+                    for c in chosen:
+                        watched |= nbrs[c]
+                    if len(watched) == len(nodes):
+                        return k
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 13), "max": 1000}[size]
+      return {"root": random_tree(rng, n, 0, 0)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    Should a leaf ever get a camera? Compare a camera on a leaf with one on
+    its parent.
+  2: |
+    The parent covers everything the leaf camera would, and more. So work
+    **bottom-up** (post-order) and place a camera only when a child would
+    otherwise stay unwatched. Each node reports one of three states: unwatched,
+    watched, or has-camera.
+  3: |
+    Rules: if any child is unwatched → put a camera here. Else if any child has
+    a camera → this node is watched. Else → report unwatched and let the parent
+    handle it. If the root ends unwatched, it needs its own camera. Treat a
+    missing child as "watched".
+  4: |
+    ```
+    visit(node):
+        if not node: return WATCHED
+        l, r = visit(left), visit(right)
+        if l == UNWATCHED or r == UNWATCHED: cams += 1; return CAMERA
+        if l == CAMERA or r == CAMERA: return WATCHED
+        return UNWATCHED
+    if visit(root) == UNWATCHED: cams += 1
+    ```
+tests:
+  visible:
+    - input: {root: [0, 0, null, 0, 0]}
+      expected: 1
+    - input: {root: [0, 0, null, 0, null, 0, null, null, 0]}
+      expected: 2
+  hidden:
+    - input: {root: [0]}
+      expected: 1
+    - input: {root: [0, 0]}
+      expected: 1
+    - input: {root: [0, 0, 0]}
+      expected: 1
+    - input: {root: [0, 0, 0, 0, 0, 0, 0]}
+      expected: 2
+    - input: {root: [0, null, 0, null, 0, null, 0]}
+      expected: 2
+    - input: {root: [0, 0, 0, null, 0, null, 0, 0, null, null, 0]}
+      expected: 3
+    - input: {root: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+      expected: 5
+    - input: {root: [0, 0, null, null, 0, 0, null, null, 0, 0]}
+      expected: 2

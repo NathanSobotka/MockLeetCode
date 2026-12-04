@@ -1,0 +1,132 @@
+slug: boats-to-save-people
+title: Boats to Save People
+difficulty: medium
+source: classic
+leetcode: {number: 881, url: "https://leetcode.com/problems/boats-to-save-people/"}
+lists: [neetcode150]
+concepts: [two-pointers, greedy]
+description: |
+  `people[i]` is the weight of person `i`. Every boat can carry **at most two
+  people**, and their total weight may not exceed `limit`. Nobody weighs more
+  than `limit`.
+
+  Return the smallest number of boats needed to carry everyone.
+examples:
+  - input: {people: [4, 2, 7, 5], limit: 9}
+    output: 2
+    explanation: "Boats (2, 7) and (4, 5)."
+  - input: {people: [6, 6, 6], limit: 10}
+    output: 3
+    explanation: No two people fit together.
+constraints:
+  - "1 <= len(people) <= 50000"
+  - "1 <= people[i] <= limit <= 30000"
+signature:
+  function: num_rescue_boats
+  params:
+    - {name: people, type: "list[int]"}
+    - {name: limit, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_rescue_boats(self, people: List[int], limit: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def num_rescue_boats(self, people: List[int], limit: int) -> int:
+            people = sorted(people)
+            lo, hi = 0, len(people) - 1
+            boats = 0
+            while lo <= hi:
+                # the heaviest person always leaves now; take the lightest along if they fit
+                if people[lo] + people[hi] <= limit:
+                    lo += 1
+                hi -= 1
+                boats += 1
+            return boats
+brute_force:
+  python: |
+    class Solution:
+        def num_rescue_boats(self, people, limit):
+            from functools import lru_cache
+            w = sorted(people)
+            n = len(w)
+            if n > 16:
+                # O(n^2) alternative greedy: heaviest rides with the heaviest partner that fits
+                rest = sorted(w, reverse=True)
+                boats = 0
+                while rest:
+                    heavy = rest.pop(0)
+                    for k in range(len(rest)):
+                        if heavy + rest[k] <= limit:
+                            rest.pop(k)
+                            break
+                    boats += 1
+                return boats
+
+            @lru_cache(maxsize=None)
+            def best(mask):  # fewest boats for everyone not yet in mask (exhaustive)
+                i = 0
+                while i < n and mask >> i & 1:
+                    i += 1
+                if i == n:
+                    return 0
+                m = mask | 1 << i
+                result = 1 + best(m)
+                for j in range(i + 1, n):
+                    if not mask >> j & 1 and w[i] + w[j] <= limit:
+                        result = min(result, 1 + best(m | 1 << j))
+                return result
+
+            return best(0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 1500), "max": 50000}[size]
+      limit = rng.randint(1, 12) if size == "small" else rng.randint(1, 30000)
+      return {"people": [rng.randint(1, limit) for _ in range(n)], "limit": limit}
+complexity: {time: "O(n log n)", space: "O(1) besides sorting"}
+hints:
+  1: |
+    Think about the heaviest person. They need a boat no matter what. Who is
+    the best partner to try to put in with them?
+  2: |
+    **Sort**, then use **two pointers**: the heaviest (right) and the lightest
+    (left). If the lightest fits with the heaviest, send both; otherwise send
+    the heaviest alone. Either way, one boat is used.
+  3: |
+    [2, 4, 5, 7], limit 9: 2 + 7 = 9 fits → boat 1. 4 + 5 = 9 fits → boat 2.
+    Pairing the heaviest with the lightest is safe: if even the lightest can't
+    ride with them, nobody can.
+  4: |
+    ```
+    sort people; lo, hi = 0, n-1; boats = 0
+    while lo <= hi:
+        if people[lo] + people[hi] <= limit: lo++
+        hi--; boats++
+    return boats
+    ```
+tests:
+  visible:
+    - input: {people: [4, 2, 7, 5], limit: 9}
+      expected: 2
+    - input: {people: [6, 6, 6], limit: 10}
+      expected: 3
+  hidden:
+    - input: {people: [5], limit: 5}
+      expected: 1
+    - input: {people: [1, 1], limit: 2}
+      expected: 1
+    - input: {people: [1, 2], limit: 2}
+      expected: 2
+    - input: {people: [3, 3, 3, 3], limit: 6}
+      expected: 2
+    - input: {people: [1, 8, 2, 7, 3, 6], limit: 9}
+      expected: 3
+    - input: {people: [5, 1, 4, 2], limit: 6}
+      expected: 2
+    - input: {people: [30000, 30000, 1], limit: 30000}
+      expected: 3
+    - input: {people: [2, 3, 3, 4, 9], limit: 9}
+      expected: 3

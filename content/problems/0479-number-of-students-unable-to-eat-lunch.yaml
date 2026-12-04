@@ -1,0 +1,109 @@
+slug: number-of-students-unable-to-eat-lunch
+title: Number of Students Unable to Eat Lunch
+difficulty: easy
+source: classic
+leetcode: {number: 1700, url: "https://leetcode.com/problems/number-of-students-unable-to-eat-lunch/"}
+lists: []
+concepts: [queues]
+description: |
+  A canteen serves two kinds of sandwich, `0` and `1`. Students stand in a
+  queue; `students[i]` is the kind the i-th student wants. The sandwiches are
+  in a stack and `sandwiches[0]` is on top. Repeatedly:
+
+  - if the student at the front wants the top sandwich, they take it and leave
+  - otherwise they go to the back of the queue
+
+  This stops when nobody in the queue wants the top sandwich. Return how
+  many students are left without lunch.
+examples:
+  - input: {students: [0, 0, 1], sandwiches: [1, 1, 0]}
+    output: 2
+    explanation: "One student takes the first 1; the next top sandwich is 1 again, and only 0-lovers remain."
+  - input: {students: [1, 0, 1, 0], sandwiches: [0, 0, 1, 1]}
+    output: 0
+constraints:
+  - "1 <= len(students) == len(sandwiches) <= 100; values are 0 or 1"
+signature:
+  function: count_students
+  params:
+    - {name: students, type: "list[int]"}
+    - {name: sandwiches, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_students(self, students: List[int], sandwiches: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_students(self, students: List[int], sandwiches: List[int]) -> int:
+            # the queue order never matters: whoever wants the top sandwich eventually reaches the front
+            want = [students.count(0), students.count(1)]
+            for i, s in enumerate(sandwiches):
+                if want[s] == 0:              # nobody left wants this sandwich: everyone else is stuck
+                    return len(sandwiches) - i
+                want[s] -= 1
+            return 0
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def count_students(self, students, sandwiches):
+            q = deque(students)
+            top, misses = 0, 0
+            while q and misses < len(q):      # simulate until a full lap passes with no taker
+                if q[0] == sandwiches[top]:
+                    q.popleft()
+                    top += 1
+                    misses = 0
+                else:
+                    q.append(q.popleft())
+                    misses += 1
+            return len(q)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 40), "max": 100}[size]
+      return {"students": [rng.randint(0, 1) for _ in range(n)], "sandwiches": [rng.randint(0, 1) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Simulating the queue works. But does the order of the students actually
+    matter for the final answer?
+  2: |
+    No: if anyone in the queue wants the top sandwich, they'll reach the front
+    eventually. So only the **counts** of 0-lovers and 1-lovers matter. Serve
+    sandwiches from the top while someone wants the current kind.
+  3: |
+    Students want {0: 2, 1: 1}. Sandwich 1 → served (1-lovers: 0). Next sandwich 1
+    → nobody wants it → 2 students left.
+  4: |
+    ```
+    want = [count of 0s, count of 1s]
+    for i, s in sandwiches: if want[s] == 0: return n - i; want[s] -= 1
+    return 0
+    ```
+tests:
+  visible:
+    - input: {students: [0, 0, 1], sandwiches: [1, 1, 0]}
+      expected: 2
+    - input: {students: [1, 0, 1, 0], sandwiches: [0, 0, 1, 1]}
+      expected: 0
+  hidden:
+    - input: {students: [0], sandwiches: [0]}
+      expected: 0
+    - input: {students: [0], sandwiches: [1]}
+      expected: 1
+    - input: {students: [1, 1], sandwiches: [1, 1]}
+      expected: 0
+    - input: {students: [0, 1], sandwiches: [1, 0]}
+      expected: 0
+    - input: {students: [1, 1, 1, 1], sandwiches: [1, 0, 1, 1]}
+      expected: 3
+    - input: {students: [0, 0, 0, 1, 1], sandwiches: [1, 1, 0, 0, 0]}
+      expected: 0
+    - input: {students: [0, 1, 0, 1, 0, 1], sandwiches: [1, 1, 1, 0, 0, 0]}
+      expected: 0
+    - input: {students: [1, 0, 0, 0, 0], sandwiches: [0, 0, 0, 1, 0]}
+      expected: 0

@@ -1,0 +1,154 @@
+slug: rotate-queue
+title: 'Debug: Rotate the Queue'
+difficulty: medium
+mode: debug
+concepts:
+- debug-off-by-one
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `rotate` moves the last `k` people of the queue to the front, keeping their order
+    (k may be larger than the queue). An empty queue stays empty.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    queue:
+    - 1
+    - 2
+    - 3
+    - 4
+    k: 1
+  output: &id002
+  - 4
+  - 1
+  - 2
+  - 3
+- input: &id003
+    queue:
+    - 1
+    - 2
+    - 3
+    k: 3
+  output: &id004
+  - 1
+  - 2
+  - 3
+constraints: []
+signature:
+  function: rotate
+  params:
+  - name: queue
+    type: list[int]
+  - name: k
+    type: int
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def rotate(self, queue: List[int], k: int) -> List[int]:
+            if not queue:
+                return []
+            return queue[-k:] + queue[:-k]
+reference_solution:
+  python: |
+    class Solution:
+        def rotate(self, queue: List[int], k: int) -> List[int]:
+            if not queue:
+                return []
+            k %= len(queue)
+            return queue[-k:] + queue[:-k] if k else queue[:]
+bug:
+  lines:
+  - 4
+  - 5
+  summary: k is never reduced modulo the length; k == 0 (or a multiple of the length) makes `queue[-0:]` the whole
+    list and `queue[:-0]` empty, and k > len breaks the slices.
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Small k works. Try k = 0 and k larger than the queue.
+  2: What are `queue[-0:]` and `queue[:-0]`? (-0 is just 0.)
+  3: Line 5 uses k directly. Rotating by len(queue) changes nothing.
+  4: 'Reduce first: `k %= len(queue)`, and return a copy when k is 0.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      queue: []
+      k: 2
+    expected: []
+  - input:
+      queue:
+      - 7
+      k: 5
+    expected:
+    - 7
+  - input:
+      queue:
+      - 1
+      - 2
+      k: 0
+    expected:
+    - 1
+    - 2
+  - input:
+      queue:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      k: 2
+    expected:
+    - 4
+    - 5
+    - 1
+    - 2
+    - 3
+  - input:
+      queue:
+      - 1
+      - 2
+      - 3
+      k: 7
+    expected:
+    - 3
+    - 1
+    - 2
+  - input:
+      queue:
+      - 9
+      - 8
+      k: 1
+    expected:
+    - 8
+    - 9
+  - input:
+      queue:
+      - 1
+      - 2
+      - 3
+      - 4
+      k: 8
+    expected:
+    - 1
+    - 2
+    - 3
+    - 4
+  - input:
+      queue:
+      - 5
+      - 6
+      - 7
+      k: 4
+    expected:
+    - 7
+    - 5
+    - 6

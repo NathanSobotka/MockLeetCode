@@ -1,0 +1,295 @@
+slug: all-subsets
+title: 'Debug: All Subsets'
+difficulty: medium
+mode: debug
+concepts:
+- debug-state
+- backtracking
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `subsets` returns every subset of `items` (distinct values). Each subset keeps the
+    original order; the list of subsets may come in any order.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    items:
+    - 1
+    - 2
+  output: &id002
+  - []
+  - - 2
+  - - 1
+  - - 1
+    - 2
+- input: &id003
+    items: []
+  output: &id004
+  - []
+constraints: []
+signature:
+  function: subsets
+  params:
+  - name: items
+    type: list[int]
+  returns: list[list[int]]
+comparator:
+  type: unordered
+starter_code:
+  python: |
+    class Solution:
+        def subsets(self, items: List[int]) -> List[List[int]]:
+            result, path = [], []
+
+            def go(i):
+                if i == len(items):
+                    result.append(path)
+                    return
+                go(i + 1)
+                path.append(items[i])
+                go(i + 1)
+                path.pop()
+
+            go(0)
+            return result
+reference_solution:
+  python: |
+    class Solution:
+        def subsets(self, items: List[int]) -> List[List[int]]:
+            result, path = [], []
+
+            def go(i):
+                if i == len(items):
+                    result.append(path[:])
+                    return
+                go(i + 1)
+                path.append(items[i])
+                go(i + 1)
+                path.pop()
+
+            go(0)
+            return result
+bug:
+  lines:
+  - 7
+  summary: '`result.append(path)` stores the same list object every time; when backtracking empties it, every stored
+    subset becomes [].'
+complexity:
+  time: O(n·2^n)
+  space: O(n)
+hints:
+  1: The right number of subsets comes back, but they're all empty.
+  2: How many different list objects does `result` hold? Print `id()` of each.
+  3: Line 7 appends `path` itself, which keeps changing afterwards.
+  4: 'Append a copy: `result.append(path[:])`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      items:
+      - 5
+    expected:
+    - []
+    - - 5
+  - input:
+      items:
+      - 1
+      - 2
+      - 3
+    expected:
+    - []
+    - - 3
+    - - 2
+    - - 2
+      - 3
+    - - 1
+    - - 1
+      - 3
+    - - 1
+      - 2
+    - - 1
+      - 2
+      - 3
+  - input:
+      items:
+      - 3
+      - 1
+    expected:
+    - []
+    - - 1
+    - - 3
+    - - 3
+      - 1
+  - input:
+      items:
+      - 0
+      - -1
+    expected:
+    - []
+    - - -1
+    - - 0
+    - - 0
+      - -1
+  - input:
+      items:
+      - 4
+      - 5
+      - 6
+      - 7
+    expected:
+    - []
+    - - 7
+    - - 6
+    - - 6
+      - 7
+    - - 5
+    - - 5
+      - 7
+    - - 5
+      - 6
+    - - 5
+      - 6
+      - 7
+    - - 4
+    - - 4
+      - 7
+    - - 4
+      - 6
+    - - 4
+      - 6
+      - 7
+    - - 4
+      - 5
+    - - 4
+      - 5
+      - 7
+    - - 4
+      - 5
+      - 6
+    - - 4
+      - 5
+      - 6
+      - 7
+  - input:
+      items:
+      - 9
+      - 8
+      - 7
+    expected:
+    - []
+    - - 7
+    - - 8
+    - - 8
+      - 7
+    - - 9
+    - - 9
+      - 7
+    - - 9
+      - 8
+    - - 9
+      - 8
+      - 7
+  - input:
+      items:
+      - 2
+      - 4
+    expected:
+    - []
+    - - 4
+    - - 2
+    - - 2
+      - 4
+  - input:
+      items:
+      - 10
+      - 20
+      - 30
+      - 40
+      - 50
+    expected:
+    - []
+    - - 50
+    - - 40
+    - - 40
+      - 50
+    - - 30
+    - - 30
+      - 50
+    - - 30
+      - 40
+    - - 30
+      - 40
+      - 50
+    - - 20
+    - - 20
+      - 50
+    - - 20
+      - 40
+    - - 20
+      - 40
+      - 50
+    - - 20
+      - 30
+    - - 20
+      - 30
+      - 50
+    - - 20
+      - 30
+      - 40
+    - - 20
+      - 30
+      - 40
+      - 50
+    - - 10
+    - - 10
+      - 50
+    - - 10
+      - 40
+    - - 10
+      - 40
+      - 50
+    - - 10
+      - 30
+    - - 10
+      - 30
+      - 50
+    - - 10
+      - 30
+      - 40
+    - - 10
+      - 30
+      - 40
+      - 50
+    - - 10
+      - 20
+    - - 10
+      - 20
+      - 50
+    - - 10
+      - 20
+      - 40
+    - - 10
+      - 20
+      - 40
+      - 50
+    - - 10
+      - 20
+      - 30
+    - - 10
+      - 20
+      - 30
+      - 50
+    - - 10
+      - 20
+      - 30
+      - 40
+    - - 10
+      - 20
+      - 30
+      - 40
+      - 50

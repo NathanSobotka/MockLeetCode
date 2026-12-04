@@ -1,0 +1,124 @@
+slug: add-two-numbers-ii
+title: Add Two Numbers II
+difficulty: medium
+source: classic
+leetcode: {number: 445, url: "https://leetcode.com/problems/add-two-numbers-ii/"}
+lists: []
+concepts: [linked-lists, stacks]
+description: |
+  Two non-negative integers are stored as linked lists of digits, **most
+  significant digit first**: 382 is `3 → 8 → 2`. There are no leading zeros
+  except for the number 0 itself.
+
+  Return their sum in the same format. Try not to reverse the input lists.
+examples:
+  - input: {l1: [3, 8, 2], l2: [4, 9]}
+    output: [4, 3, 1]
+    explanation: "382 + 49 = 431."
+  - input: {l1: [5], l2: [5]}
+    output: [1, 0]
+constraints:
+  - "1 <= number of nodes in each list <= 100"
+  - "0 <= digit <= 9"
+signature:
+  function: add_two_numbers
+  params:
+    - {name: l1, type: ListNode}
+    - {name: l2, type: ListNode}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def add_two_numbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def add_two_numbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+            a, b = [], []                 # stacks give the digits back last-first
+            while l1:
+                a.append(l1.val)
+                l1 = l1.next
+            while l2:
+                b.append(l2.val)
+                l2 = l2.next
+            head, carry = None, 0
+            while a or b or carry:
+                total = carry + (a.pop() if a else 0) + (b.pop() if b else 0)
+                carry, digit = divmod(total, 10)
+                head = ListNode(digit, head)   # prepend: we produce digits right to left
+            return head
+brute_force:
+  python: |
+    class Solution:
+        def add_two_numbers(self, l1, l2):
+            def to_int(node):
+                s = ""
+                while node:
+                    s += str(node.val)
+                    node = node.next
+                return int(s)
+            vals = [int(c) for c in str(to_int(l1) + to_int(l2))]
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      top = {"small": 4, "large": 40, "max": 100}[size]
+      def number():
+          n = rng.randint(1, top)
+          if n == 1:
+              return [rng.randint(0, 9)]
+          return [rng.randint(1, 9)] + [rng.randint(0, 9) for _ in range(n - 1)]
+      return {"l1": number(), "l2": number()}
+complexity: {time: "O(m + n)", space: "O(m + n)"}
+hints:
+  1: |
+    Addition starts from the least significant digit, but these lists give
+    you the most significant one first. How can you get the digits in reverse
+    order without reversing the lists?
+  2: |
+    Push each list's digits onto a **stack**, then pop from both stacks,
+    adding with a carry. Build the result by **prepending** each new digit.
+  3: |
+    [3, 8, 2] + [4, 9]: pop 2 + 9 = 11 → 1, carry 1. 8 + 4 + 1 = 13 → 3, carry 1.
+    3 + 1 = 4. Prepending gives 4 → 3 → 1.
+  4: |
+    ```
+    a, b = stacks of digits
+    head = None; carry = 0
+    while a or b or carry:
+        total = carry + pop(a) + pop(b)
+        carry, d = divmod(total, 10)
+        head = ListNode(d, head)
+    return head
+    ```
+tests:
+  visible:
+    - input: {l1: [3, 8, 2], l2: [4, 9]}
+      expected: [4, 3, 1]
+    - input: {l1: [5], l2: [5]}
+      expected: [1, 0]
+  hidden:
+    - input: {l1: [0], l2: [0]}
+      expected: [0]
+    - input: {l1: [0], l2: [6, 1]}
+      expected: [6, 1]
+    - input: {l1: [9, 9, 9, 9], l2: [1]}
+      expected: [1, 0, 0, 0, 0]
+    - input: {l1: [1, 2, 3], l2: [8, 7, 6]}
+      expected: [9, 9, 9]
+    - input: {l1: [9, 9], l2: [9, 9]}
+      expected: [1, 9, 8]
+    - input: {l1: [2, 4, 0, 6], l2: [3, 9, 4]}
+      expected: [2, 8, 0, 0]
+    - input: {l1: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], l2: [9]}
+      expected: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]
+    - input: {l1: [7], l2: [8, 0, 0]}
+      expected: [8, 0, 7]

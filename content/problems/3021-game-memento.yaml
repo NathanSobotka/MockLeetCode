@@ -1,0 +1,386 @@
+slug: game-memento
+title: 'Pattern: Game Saves (Memento)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-advanced
+pattern: memento
+description: |
+  Save and restore a game's state with the **Memento** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Game()` | starts at (0, 0) with no items |
+  | `move(dx, dy)` | moves the player |
+  | `collect(item)` | adds an item (a set: collecting twice keeps one) |
+  | `save()` | the slot number of a new save (0, 1, 2, ...) |
+  | `load(slot)` | restores that save; False if the slot doesn't exist |
+  | `status()` | `"(<x>,<y>) items=[<sorted items joined by ','>]"` |
+  | `slots()` | how many saves exist |
+
+  A save must not change when the game continues, and loading a save must not tie the game to it either
+  (you can load the same slot again later and get the same state).
+
+  **Design goal:** a snapshot (memento) class that holds a copy of the state; `Game` creates snapshots in
+  `save()` and restores from them in `load()`.
+examples:
+- input: &id001
+    operations:
+    - Game
+    - move
+    - collect
+    - save
+    - collect
+    - move
+    - load
+    - status
+    arguments:
+    - []
+    - - 2
+      - 3
+    - - key
+    - []
+    - - gem
+    - - 1
+      - 1
+    - - 0
+    - []
+  output: &id002
+  - null
+  - null
+  - null
+  - 0
+  - null
+  - null
+  - true
+  - (2,3) items=[key]
+constraints: []
+signature:
+  class_name: Game
+  returns: list
+starter_code:
+  python: |
+    class Game:
+        """Memento: save() stores a snapshot object holding a COPY of the state; load() restores
+        from it. Nothing outside Game needs to know what's inside a snapshot."""
+
+        def move(self, dx: int, dy: int) -> None:
+            raise NotImplementedError
+
+        def collect(self, item: str) -> None:
+            raise NotImplementedError
+
+        def save(self) -> int:
+            raise NotImplementedError
+
+        def load(self, slot: int) -> bool:
+            raise NotImplementedError
+
+        def status(self) -> str:
+            raise NotImplementedError
+
+        def slots(self) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Snapshot:
+        """An immutable copy of the game state."""
+
+        def __init__(self, x, y, items):
+            self.x, self.y, self.items = x, y, frozenset(items)
+
+
+    class Game:
+        def __init__(self):
+            self.x = self.y = 0
+            self.items = set()
+            self._saves = []
+
+        def move(self, dx: int, dy: int) -> None:
+            self.x += dx
+            self.y += dy
+
+        def collect(self, item: str) -> None:
+            self.items.add(item)
+
+        def save(self) -> int:
+            self._saves.append(Snapshot(self.x, self.y, self.items))
+            return len(self._saves) - 1
+
+        def load(self, slot: int) -> bool:
+            if not 0 <= slot < len(self._saves):
+                return False
+            snapshot = self._saves[slot]
+            self.x, self.y, self.items = snapshot.x, snapshot.y, set(snapshot.items)
+            return True
+
+        def status(self) -> str:
+            return f"({self.x},{self.y}) items=[{','.join(sorted(self.items))}]"
+
+        def slots(self) -> int:
+            return len(self._saves)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      cls, ms = entry(tree, "Game")
+      others = set(classes(tree)) - {"Game"}
+      if "save" not in ms:
+          return ["Game needs a save() method."]
+      made = {n.func.id for n in ast.walk(ms["save"]) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in others}
+      if not made:
+          return ["Game.save should create a snapshot (memento) object from your own snapshot class."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: A save must be frozen in time. What happens if the save keeps a reference to the game's live items set?
+  2: Make a Snapshot class holding x, y and a COPY of the items (a frozenset is a natural choice).
+  3: save() appends a new Snapshot and returns its index; load() checks the index and copies the values back.
+  4: Copy again when loading (`set(snapshot.items)`), so later collecting doesn't change the saved snapshot.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Game
+      - load
+      - status
+      - slots
+      arguments:
+      - []
+      - - 0
+      - []
+      - []
+    expected:
+    - null
+    - false
+    - (0,0) items=[]
+    - 0
+  hidden:
+  - input:
+      operations:
+      - Game
+      - save
+      - move
+      - load
+      - status
+      arguments:
+      - []
+      - []
+      - - 5
+        - 5
+      - - 0
+      - []
+    expected:
+    - null
+    - 0
+    - null
+    - true
+    - (0,0) items=[]
+  - input:
+      operations:
+      - Game
+      - collect
+      - save
+      - collect
+      - save
+      - load
+      - status
+      - load
+      - status
+      arguments:
+      - []
+      - - a
+      - []
+      - - b
+      - []
+      - - 0
+      - []
+      - - 1
+      - []
+    expected:
+    - null
+    - null
+    - 0
+    - null
+    - 1
+    - true
+    - (0,0) items=[a]
+    - true
+    - (0,0) items=[a,b]
+  - input:
+      operations:
+      - Game
+      - save
+      - load
+      - collect
+      - load
+      - status
+      arguments:
+      - []
+      - []
+      - - 0
+      - - x
+      - - 0
+      - []
+    expected:
+    - null
+    - 0
+    - true
+    - null
+    - true
+    - (0,0) items=[]
+  - input:
+      operations:
+      - Game
+      - collect
+      - collect
+      - status
+      arguments:
+      - []
+      - - z
+      - - z
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - (0,0) items=[z]
+  - input:
+      operations:
+      - Game
+      - save
+      - load
+      - load
+      - slots
+      arguments:
+      - []
+      - []
+      - - 1
+      - - -1
+      - []
+    expected:
+    - null
+    - 0
+    - false
+    - false
+    - 1
+  - input:
+      operations:
+      - Game
+      - move
+      - collect
+      - collect
+      - save
+      - move
+      - status
+      - load
+      - status
+      arguments:
+      - []
+      - - -2
+        - 0
+      - - map
+      - - axe
+      - []
+      - - 0
+        - -9
+      - []
+      - - 0
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - 0
+    - null
+    - (-2,-9) items=[axe,map]
+    - true
+    - (-2,0) items=[axe,map]
+  - input:
+      operations:
+      - Game
+      - save
+      - save
+      - save
+      - slots
+      arguments:
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - 0
+    - 1
+    - 2
+    - 3
+  - input:
+      operations:
+      - Game
+      - collect
+      - collect
+      - collect
+      - save
+      - load
+      - status
+      arguments:
+      - []
+      - - c
+      - - b
+      - - a
+      - []
+      - - 0
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - 0
+    - true
+    - (0,0) items=[a,b,c]

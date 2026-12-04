@@ -1,0 +1,109 @@
+slug: koko-eating-bananas
+title: Koko Eating Bananas
+difficulty: medium
+source: classic
+leetcode: {number: 875, url: "https://leetcode.com/problems/koko-eating-bananas/"}
+lists: [neetcode150]
+concepts: [binary-search]
+description: |
+  There are piles of bananas; `piles[i]` is the size of pile `i`. A monkey eats
+  at a fixed speed of `k` bananas per hour. Each hour it picks one pile and
+  eats `k` bananas from it, or the whole pile if fewer remain, and then waits
+  for the hour to end; it never moves on to another pile within the same hour.
+
+  Return the **smallest** integer speed `k` that lets it finish every pile
+  within `h` hours.
+examples:
+  - input: {piles: [5, 9, 2], h: 5}
+    output: 5
+    explanation: "Speed 4 needs 2 + 3 + 1 = 6 hours (too slow). Speed 5 needs 1 + 2 + 1 = 4 hours."
+  - input: {piles: [6, 6], h: 2}
+    output: 6
+constraints:
+  - "1 <= len(piles) <= 10^4"
+  - "len(piles) <= h <= 10^9"
+  - "1 <= piles[i] <= 10^9"
+signature:
+  function: min_eating_speed
+  params:
+    - {name: piles, type: "list[int]"}
+    - {name: h, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_eating_speed(self, piles: List[int], h: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_eating_speed(self, piles: List[int], h: int) -> int:
+            def hours(k):
+                return sum((p + k - 1) // k for p in piles)  # ceil(p / k) per pile
+
+            lo, hi = 1, max(piles)  # speed max(piles) always works
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if hours(mid) <= h:
+                    hi = mid        # fast enough: try slower
+                else:
+                    lo = mid + 1    # too slow
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def min_eating_speed(self, piles, h):
+            k = 1
+            while sum(-(-p // k) for p in piles) > h:
+                k += 1
+            return k
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 300), "max": 10000}[size]
+      top = {"small": 12, "large": 3000, "max": 10**9}[size]
+      piles = [rng.randint(1, top) for _ in range(n)]
+      h = rng.randint(n, n + sum(piles) // 2 + 1) if size != "max" else n
+      return {"piles": piles, "h": h}
+complexity: {time: "O(n log max(piles))", space: "O(1)"}
+hints:
+  1: |
+    If speed `k` is fast enough, is every speed above `k` fast enough too?
+    That one-way property is what makes binary search possible.
+  2: |
+    **Binary search on the answer**: try speeds between 1 and `max(piles)`.
+    For a candidate `k`, the hours needed are `Σ ceil(pile / k)`. If that's
+    ≤ h, try slower; otherwise go faster.
+  3: |
+    piles [5, 9, 2], h 5: speed 4 → 2 + 3 + 1 = 6 > 5 (too slow).
+    Speed 5 → 1 + 2 + 1 = 4 ≤ 5. The smallest working speed is 5.
+  4: |
+    ```
+    lo, hi = 1, max(piles)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if sum(ceil(p / mid)) <= h: hi = mid else: lo = mid + 1
+    return lo
+    ```
+tests:
+  visible:
+    - input: {piles: [5, 9, 2], h: 5}
+      expected: 5
+    - input: {piles: [6, 6], h: 2}
+      expected: 6
+  hidden:
+    - input: {piles: [1], h: 1}
+      expected: 1
+    - input: {piles: [10], h: 3}
+      expected: 4
+    - input: {piles: [10], h: 1000000000}
+      expected: 1
+    - input: {piles: [1, 1, 1, 1], h: 4}
+      expected: 1
+    - input: {piles: [7, 15, 3, 9], h: 8}
+      expected: 5
+    - input: {piles: [100000, 100000], h: 3}
+      expected: 100000
+    - input: {piles: [2, 2, 2, 2, 2], h: 6}
+      expected: 2
+    - input: {piles: [12, 1, 30, 7, 4], h: 9}
+      expected: 8

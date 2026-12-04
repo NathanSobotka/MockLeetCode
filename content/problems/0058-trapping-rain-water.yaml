@@ -1,0 +1,115 @@
+slug: trapping-rain-water
+title: Trapping Rain Water
+difficulty: hard
+source: classic
+leetcode: {number: 42, url: "https://leetcode.com/problems/trapping-rain-water/"}
+lists: [blind75, neetcode150]
+concepts: [two-pointers, stacks, arrays]
+description: |
+  `height` describes a row of stone columns of width 1 each: column `i` is
+  `height[i]` blocks tall. After a heavy rain, water settles in the dips
+  between taller columns.
+
+  Return the total number of unit squares of water trapped. Water spills off
+  both ends of the row.
+examples:
+  - input: {height: [3, 0, 1, 0, 4]}
+    output: 8
+    explanation: "Above columns 1..3 the water rises to 3 (the lower of the two side walls): 3 + 2 + 3 = 8."
+  - input: {height: [1, 2, 3]}
+    output: 0
+    explanation: No dip, so nothing is trapped.
+constraints:
+  - "1 <= len(height) <= 20000"
+  - "0 <= height[i] <= 10^5"
+signature:
+  function: trap
+  params:
+    - {name: height, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def trap(self, height: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def trap(self, height: List[int]) -> int:
+            lo, hi = 0, len(height) - 1
+            left_max = right_max = 0
+            water = 0
+            while lo < hi:
+                # the side with the lower wall is limited by its own running max
+                if height[lo] < height[hi]:
+                    left_max = max(left_max, height[lo])
+                    water += left_max - height[lo]
+                    lo += 1
+                else:
+                    right_max = max(right_max, height[hi])
+                    water += right_max - height[hi]
+                    hi -= 1
+            return water
+brute_force:
+  python: |
+    class Solution:
+        def trap(self, height):
+            water = 0
+            for i in range(len(height)):
+                level = min(max(height[:i + 1]), max(height[i:]))
+                water += level - height[i]
+            return water
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 1500), "max": 20000}[size]
+      top = 5 if size == "small" else 10**5
+      return {"height": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Look at a single column. How high does the water stand above it? It
+    depends on the tallest column somewhere to its left and somewhere to its
+    right.
+  2: |
+    Water above column i = `min(max to the left, max to the right) − height[i]`.
+    Prefix/suffix max arrays give O(n) time and O(n) space. For O(1) space,
+    use **two pointers** and process whichever side has the lower wall.
+  3: |
+    If `height[lo] < height[hi]`, the right side is guaranteed to have a wall at
+    least as tall as `height[lo]`, so the water at `lo` depends only on
+    `left_max`. Add `left_max − height[lo]` and move `lo`. Symmetric for `hi`.
+  4: |
+    ```
+    lo, hi = 0, n-1; left_max = right_max = water = 0
+    while lo < hi:
+        if h[lo] < h[hi]:
+            left_max = max(left_max, h[lo]); water += left_max - h[lo]; lo++
+        else:
+            right_max = max(right_max, h[hi]); water += right_max - h[hi]; hi--
+    return water
+    ```
+tests:
+  visible:
+    - input: {height: [3, 0, 1, 0, 4]}
+      expected: 8
+    - input: {height: [1, 2, 3]}
+      expected: 0
+  hidden:
+    - input: {height: [5]}
+      expected: 0
+    - input: {height: [2, 0]}
+      expected: 0
+    - input: {height: [2, 0, 2]}
+      expected: 2
+    - input: {height: [0, 0, 0]}
+      expected: 0
+    - input: {height: [5, 4, 3, 2, 1]}
+      expected: 0
+    - input: {height: [4, 1, 3, 1, 5, 0, 2]}
+      expected: 9
+    - input: {height: [100000, 0, 0, 0, 100000]}
+      expected: 300000
+    - input: {height: [0, 3, 1, 2, 0, 4, 1, 1, 3]}
+      expected: 10
+    - input: {height: [6, 2, 6, 2, 6]}
+      expected: 8

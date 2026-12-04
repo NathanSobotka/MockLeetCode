@@ -1,0 +1,122 @@
+slug: longest-valid-parentheses
+title: Longest Valid Parentheses
+difficulty: hard
+source: classic
+leetcode: {number: 32, url: "https://leetcode.com/problems/longest-valid-parentheses/"}
+lists: []
+concepts: [stacks, dynamic-programming]
+description: |
+  `s` consists only of `(` and `)`. Return the length of the longest
+  **contiguous** piece of `s` whose brackets are balanced, meaning every `(` is
+  closed later in the piece and every `)` closes an earlier `(` in the piece.
+examples:
+  - input: {s: ")()(())("}
+    output: 6
+    explanation: '"()(())" from index 1 to 6.'
+  - input: {s: "())("}
+    output: 2
+  - input: {s: "))"}
+    output: 0
+constraints:
+  - "0 <= len(s) <= 30000"
+  - "s contains only '(' and ')'"
+signature:
+  function: longest_valid_parentheses
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_valid_parentheses(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_valid_parentheses(self, s: str) -> int:
+            stack = [-1]  # bottom = index just before the current valid stretch
+            best = 0
+            for i, ch in enumerate(s):
+                if ch == "(":
+                    stack.append(i)
+                else:
+                    stack.pop()
+                    if not stack:
+                        stack.append(i)  # unmatched ')': the next stretch starts after it
+                    else:
+                        best = max(best, i - stack[-1])
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def longest_valid_parentheses(self, s):
+            best = 0
+            for i in range(len(s)):
+                depth = 0
+                for j in range(i, len(s)):
+                    depth += 1 if s[j] == "(" else -1
+                    if depth < 0:
+                        break
+                    if depth == 0:
+                        best = max(best, j - i + 1)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(0, 2000), "max": 30000}[size]
+      if size == "max":
+          return {"s": "(" * (n // 2) + ")" * (n // 2)}  # one giant balanced block
+      p = rng.uniform(0.35, 0.65)
+      return {"s": "".join("(" if rng.random() < p else ")" for _ in range(n))}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Matching brackets is the classic stack job. But here you need *lengths*:
+    when a `)` finds its match, where does the balanced stretch it belongs
+    to begin?
+  2: |
+    Push **indexes** instead of characters, and keep a "base" index at the
+    bottom of the **stack**: the position just before the current balanced
+    stretch (start with −1). When a `)` pops a match, the stretch length is
+    `i − (new top)`. When a `)` empties the stack, it becomes the new base.
+  3: |
+    ")()(())(": stack [−1]. ")" at 0 pops −1 → empty → push 0.
+    "(" 1 → [0,1]. ")" 2 → pop → 2 − 0 = 2. "(" 3, "(" 4 → [0,3,4].
+    ")" 5 → pop → 5 − 3 = 2. ")" 6 → pop → 6 − 0 = 6. Best 6.
+  4: |
+    ```
+    stack = [-1]; best = 0
+    for i, ch in s:
+        if ch == "(": push i
+        else:
+            pop
+            if stack empty: push i
+            else: best = max(best, i - stack.top)
+    return best
+    ```
+tests:
+  visible:
+    - input: {s: ")()(())("}
+      expected: 6
+    - input: {s: "())("}
+      expected: 2
+    - input: {s: "))"}
+      expected: 0
+  hidden:
+    - input: {s: ""}
+      expected: 0
+    - input: {s: "("}
+      expected: 0
+    - input: {s: "()"}
+      expected: 2
+    - input: {s: ")("}
+      expected: 0
+    - input: {s: "()()"}
+      expected: 4
+    - input: {s: "(()())"}
+      expected: 6
+    - input: {s: "())(())"}
+      expected: 4
+    - input: {s: "((((()"}
+      expected: 2
+    - input: {s: "()(()"}
+      expected: 2

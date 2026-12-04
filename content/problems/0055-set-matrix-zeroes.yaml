@@ -1,0 +1,126 @@
+slug: set-matrix-zeroes
+title: Set Matrix Zeroes
+difficulty: medium
+source: classic
+leetcode: {number: 73, url: "https://leetcode.com/problems/set-matrix-zeroes/"}
+lists: [blind75, neetcode150]
+concepts: [arrays]
+description: |
+  Given an `m × n` grid of integers, whenever a cell **originally** holds `0`,
+  set its whole row and whole column to `0`.
+
+  Zeros you write along the way must not cause more rows or columns to be
+  cleared; only the original zeros count.
+
+  Modify `matrix` **in place** and return nothing; the tests read `matrix`
+  afterwards. The follow-up: O(1) extra space.
+examples:
+  - input: {matrix: [[1, 2, 3], [4, 0, 6], [7, 8, 9]]}
+    output: [[1, 0, 3], [0, 0, 0], [7, 0, 9]]
+  - input: {matrix: [[0, 5], [6, 7], [8, 9]]}
+    output: [[0, 0], [0, 7], [0, 9]]
+constraints:
+  - "1 <= m, n <= 200"
+  - "-2^31 <= matrix[i][j] <= 2^31 - 1"
+signature:
+  function: set_zeroes
+  params:
+    - {name: matrix, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+  mutates: matrix
+starter_code:
+  python: |
+    class Solution:
+        def set_zeroes(self, matrix: List[List[int]]) -> None:
+            """Modify matrix in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def set_zeroes(self, matrix: List[List[int]]) -> None:
+            m, n = len(matrix), len(matrix[0])
+            # use row 0 and column 0 as marker storage; remember their own state first
+            first_row = any(matrix[0][c] == 0 for c in range(n))
+            first_col = any(matrix[r][0] == 0 for r in range(m))
+            for r in range(1, m):
+                for c in range(1, n):
+                    if matrix[r][c] == 0:
+                        matrix[r][0] = 0
+                        matrix[0][c] = 0
+            for r in range(1, m):
+                for c in range(1, n):
+                    if matrix[r][0] == 0 or matrix[0][c] == 0:
+                        matrix[r][c] = 0
+            if first_row:
+                for c in range(n):
+                    matrix[0][c] = 0
+            if first_col:
+                for r in range(m):
+                    matrix[r][0] = 0
+brute_force:
+  python: |
+    class Solution:
+        def set_zeroes(self, matrix):
+            m, n = len(matrix), len(matrix[0])
+            zeros = [(r, c) for r in range(m) for c in range(n) if matrix[r][c] == 0]
+            for r, c in zeros:
+                for k in range(n):
+                    matrix[r][k] = 0
+                for k in range(m):
+                    matrix[k][c] = 0
+generator: |
+  def generate(rng, size):
+      top = {"small": 4, "large": 50, "max": 200}[size]
+      m = rng.randint(1, top) if size != "max" else top
+      n = rng.randint(1, top) if size != "max" else top
+      p = rng.choice([0.0, 0.05, 0.2]) if size != "max" else 0.002
+      span = 3 if size == "small" else 2**31 - 1
+      grid = [[0 if rng.random() < p else rng.randint(-span, span) for _ in range(n)] for _ in range(m)]
+      return {"matrix": grid}
+complexity: {time: "O(m·n)", space: "O(1)"}
+hints:
+  1: |
+    If you clear rows and columns as soon as you see a 0, the new zeros
+    trick you into clearing more. Separate "finding" from "clearing".
+  2: |
+    First record which rows and columns contain a 0 (two sets, O(m + n)
+    space), then clear them. For O(1) space, store those marks **in the first
+    row and first column** of the grid itself.
+  3: |
+    Before using row 0 and column 0 as markers, note whether *they* originally
+    contained a 0 (two booleans). Mark using cells (r, 0) and (0, c) for
+    r, c ≥ 1, clear the inner grid from the marks, and only then clear row 0
+    and column 0 if their booleans say so.
+  4: |
+    ```
+    first_row = any zero in row 0; first_col = any zero in column 0
+    for r, c >= 1: if matrix[r][c] == 0: matrix[r][0] = matrix[0][c] = 0
+    for r, c >= 1: if matrix[r][0] == 0 or matrix[0][c] == 0: matrix[r][c] = 0
+    if first_row: zero row 0
+    if first_col: zero column 0
+    ```
+tests:
+  visible:
+    - input: {matrix: [[1, 2, 3], [4, 0, 6], [7, 8, 9]]}
+      expected: [[1, 0, 3], [0, 0, 0], [7, 0, 9]]
+    - input: {matrix: [[0, 5], [6, 7], [8, 9]]}
+      expected: [[0, 0], [0, 7], [0, 9]]
+  hidden:
+    - input: {matrix: [[0]]}
+      expected: [[0]]
+    - input: {matrix: [[4]]}
+      expected: [[4]]
+    - input: {matrix: [[1, 0, 3]]}
+      expected: [[0, 0, 0]]
+    - input: {matrix: [[1], [0], [3]]}
+      expected: [[0], [0], [0]]
+    - input: {matrix: [[1, 2], [3, 4]]}
+      expected: [[1, 2], [3, 4]]
+    - input: {matrix: [[0, 0], [1, 1]]}
+      expected: [[0, 0], [0, 0]]
+    - input: {matrix: [[5, 6, 7, 0], [1, 2, 3, 4], [0, 9, 8, 7]]}
+      expected: [[0, 0, 0, 0], [0, 2, 3, 0], [0, 0, 0, 0]]
+    - input: {matrix: [[1, 1, 1], [1, 1, 1], [1, 1, 0]]}
+      expected: [[1, 1, 0], [1, 1, 0], [0, 0, 0]]
+    - input: {matrix: [[2147483647, 2], [3, -2147483648]]}
+      expected: [[2147483647, 2], [3, -2147483648]]

@@ -1,0 +1,131 @@
+slug: decode-string
+title: Decode String
+difficulty: medium
+source: classic
+leetcode: {number: 394, url: "https://leetcode.com/problems/decode-string/"}
+lists: []
+concepts: [stacks, strings]
+description: |
+  A string is compressed with the rule `k[text]`, meaning "`text` repeated
+  `k` times". Brackets can be nested, and plain letters can appear anywhere.
+
+  Given a valid encoded string `s`, return the fully decoded string. `k` is
+  always a positive integer (possibly with several digits), digits appear only
+  as repeat counts, and the decoded result has at most 100000 characters.
+examples:
+  - input: {s: "2[ab]c"}
+    output: "ababc"
+  - input: {s: "x3[y2[z]]"}
+    output: "xyzzyzzyzz"
+    explanation: '"2[z]" is "zz", so "3[yzz]" is "yzzyzzyzz".'
+constraints:
+  - "1 <= len(s) <= 2000"
+  - "s contains lowercase letters, digits and square brackets, and is valid"
+  - "1 <= k <= 300"
+signature:
+  function: decode_string
+  params:
+    - {name: s, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def decode_string(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def decode_string(self, s: str) -> str:
+            stack = []      # (text built before this bracket, repeat count)
+            current = []    # pieces of the text inside the innermost open bracket
+            k = 0
+            for ch in s:
+                if ch.isdigit():
+                    k = k * 10 + int(ch)
+                elif ch == "[":
+                    stack.append((current, k))
+                    current, k = [], 0
+                elif ch == "]":
+                    before, times = stack.pop()
+                    before.append("".join(current) * times)
+                    current = before
+                else:
+                    current.append(ch)
+            return "".join(current)
+brute_force:
+  python: |
+    class Solution:
+        def decode_string(self, s):
+            import re
+            inner = re.compile(r"(\d+)\[([a-z]*)\]")  # a bracket with no brackets inside
+            while "[" in s:
+                s = inner.sub(lambda m: m.group(2) * int(m.group(1)), s, count=1)
+            return s
+generator: |
+  def generate(rng, size):
+      budget = {"small": 30, "large": 3000, "max": 100000}[size]
+      def build(depth, room):
+          out, length = [], 0
+          for _ in range(rng.randint(1, 3)):
+              if depth < 4 and rng.random() < 0.4 and room > 4:
+                  k = rng.randint(1, 4 if size == "small" else 9)
+                  inner, ilen = build(depth + 1, room // max(k, 1))
+                  if ilen * k + length <= room:
+                      out.append(str(k) + "[" + inner + "]")
+                      length += ilen * k
+                      continue
+              word = "".join(rng.choice("abc") for _ in range(rng.randint(1, 3)))
+              out.append(word)
+              length += len(word)
+          return "".join(out), length
+      if size == "max":
+          return {"s": "250[" + "200[ab]" + "]"}  # 100000 characters out
+      s, _ = build(0, budget)
+      return {"s": s}
+complexity: {time: "O(length of the output)", space: "O(length of the output)"}
+hints:
+  1: |
+    When you reach a `]`, you need the text since the matching `[` **and** the
+    count written just before it. Nested brackets mean several of these are
+    "open" at once. What structure fits?
+  2: |
+    Use a **stack**. On `[`, push the text built so far plus the pending count,
+    and start fresh. On `]`, pop them and append `inner text × count` to the
+    popped text. Accumulate multi-digit counts digit by digit.
+  3: |
+    "x3[y2[z]]": current "x"; 3[ → push ("x", 3), current "". "y" → "y";
+    2[ → push ("y", 2), current "". "z"; ] → pop → "y" + "zz" = "yzz";
+    ] → pop → "x" + "yzz"·3 = "xyzzyzzyzz".
+  4: |
+    ```
+    stack = []; current = ""; k = 0
+    for ch in s:
+        digit → k = k*10 + digit
+        "["   → push (current, k); current = ""; k = 0
+        "]"   → (before, times) = pop; current = before + current * times
+        letter → current += ch
+    return current
+    ```
+tests:
+  visible:
+    - input: {s: "2[ab]c"}
+      expected: "ababc"
+    - input: {s: "x3[y2[z]]"}
+      expected: "xyzzyzzyzz"
+  hidden:
+    - input: {s: "a"}
+      expected: "a"
+    - input: {s: "1[a]"}
+      expected: "a"
+    - input: {s: "10[k]"}
+      expected: "kkkkkkkkkk"
+    - input: {s: "2[a]2[b]"}
+      expected: "aabb"
+    - input: {s: "pq2[r]st"}
+      expected: "pqrrst"
+    - input: {s: "2[2[2[m]]]"}
+      expected: "mmmmmmmm"
+    - input: {s: "3[ab2[c]d]e"}
+      expected: "abccdabccdabccde"
+    - input: {s: "12[xy]z"}
+      expected: "xyxyxyxyxyxyxyxyxyxyxyxyz"

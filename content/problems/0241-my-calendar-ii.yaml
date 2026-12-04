@@ -1,0 +1,117 @@
+slug: my-calendar-ii
+title: My Calendar II
+difficulty: medium
+source: classic
+leetcode: {number: 731, url: "https://leetcode.com/problems/my-calendar-ii/"}
+lists: []
+concepts: [intervals]
+kind: class
+description: |
+  Now double bookings are fine, but **triple bookings** are not. Events are
+  half-open intervals `[start, end)`.
+  - `MyCalendarTwo()` starts empty.
+  - `book(start, end)` adds the event and returns `true` unless that would
+    make some moment covered by three events; then it returns `false` and
+    adds nothing.
+examples:
+  - input:
+      operations: [MyCalendarTwo, book, book, book, book]
+      arguments: [[], [1, 5], [3, 8], [4, 6], [5, 7]]
+    output: [null, true, true, false, true]
+    explanation: "[4, 6) would overlap both earlier events at time 4. [5, 7) only overlaps [3, 8)."
+constraints:
+  - "0 <= start < end <= 10^9"
+  - "at most 1000 calls to book"
+signature:
+  class_name: MyCalendarTwo
+  returns: "list"
+starter_code:
+  python: |
+    class MyCalendarTwo:
+        def __init__(self):
+            pass
+
+        def book(self, start: int, end: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class MyCalendarTwo:
+        def __init__(self):
+            self.booked = []    # every accepted event
+            self.doubled = []   # regions already covered twice
+
+        def book(self, start: int, end: int) -> bool:
+            for s, e in self.doubled:
+                if s < end and start < e:          # would become a triple booking
+                    return False
+            for s, e in self.booked:
+                if s < end and start < e:          # new double-booked region
+                    self.doubled.append((max(s, start), min(e, end)))
+            self.booked.append((start, end))
+            return True
+brute_force:
+  python: |
+    class MyCalendarTwo:
+        def __init__(self):
+            self.events = []
+
+        def book(self, start, end):
+            # coverage inside [start, end) peaks at some event's start (or at `start` itself)
+            trial = self.events + [(start, end)]
+            for t in {start} | {s for s, _ in self.events if start <= s < end}:
+                if sum(1 for s, e in trial if s <= t < e) >= 3:
+                    return False
+            self.events.append((start, end))
+            return True
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 1000}[size]
+      top = 25 if size == "small" else 10**9
+      span = 10 if size == "small" else top // 100
+      ops, args = ["MyCalendarTwo"], [[]]
+      for _ in range(calls):
+          s = rng.randint(0, top - 1)
+          ops.append("book"); args.append([s, rng.randint(s + 1, min(top, s + span))])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(n) per book", space: "O(n)"}
+hints:
+  1: |
+    A new event causes a triple booking exactly when it overlaps a region
+    that is **already double-booked**. Can you keep those regions?
+  2: |
+    Keep two lists: all accepted events, and the overlap regions between pairs
+    of them. To book: if the new event overlaps any double region, refuse.
+    Otherwise add its overlaps with every existing event to the double list,
+    then accept it.
+  3: |
+    Book [1,5) → events {[1,5)}. [3,8): overlaps [1,5) on [3,5) → doubles {[3,5)}.
+    [4,6) overlaps double [3,5) → refuse. [5,7): no double overlap (5 is not < 5);
+    add overlap with [3,8) → [5,7) → accept.
+  4: |
+    ```
+    book(s, e):
+        if any overlap(d, (s, e)) for d in doubled: return False
+        for b in booked: if overlap: doubled.append((max starts, min ends))
+        booked.append((s, e)); return True
+    ```
+tests:
+  visible:
+    - input: {operations: [MyCalendarTwo, book, book, book, book], arguments: [[], [1, 5], [3, 8], [4, 6], [5, 7]]}
+      expected: [null, true, true, false, true]
+  hidden:
+    - input: {operations: [MyCalendarTwo, book], arguments: [[], [0, 1]]}
+      expected: [null, true]
+    - input: {operations: [MyCalendarTwo, book, book, book], arguments: [[], [2, 4], [2, 4], [2, 4]]}
+      expected: [null, true, true, false]
+    - input: {operations: [MyCalendarTwo, book, book, book], arguments: [[], [2, 4], [2, 4], [4, 6]]}
+      expected: [null, true, true, true]
+    - input: {operations: [MyCalendarTwo, book, book, book, book], arguments: [[], [0, 10], [0, 3], [7, 10], [3, 7]]}
+      expected: [null, true, true, true, true]
+    - input: {operations: [MyCalendarTwo, book, book, book, book], arguments: [[], [0, 10], [0, 3], [7, 10], [2, 8]]}
+      expected: [null, true, true, true, false]
+    - input: {operations: [MyCalendarTwo, book, book, book], arguments: [[], [10, 20], [15, 25], [19, 21]]}
+      expected: [null, true, true, false]
+    - input: {operations: [MyCalendarTwo, book, book, book, book, book], arguments: [[], [5, 9], [1, 6], [8, 12], [6, 8], [7, 8]]}
+      expected: [null, true, true, true, true, false]
+    - input: {operations: [MyCalendarTwo, book, book, book], arguments: [[], [0, 1000000000], [0, 1000000000], [999999999, 1000000000]]}
+      expected: [null, true, true, false]

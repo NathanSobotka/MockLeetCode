@@ -1,0 +1,163 @@
+slug: parking-lot
+title: Parking Garage
+difficulty: easy
+target_minutes: 45
+prompt: |
+  Design the software behind a multi-level parking garage.
+
+  Vehicles arrive at an entrance, are assigned a suitable spot, and receive a ticket.
+  When they leave, the driver pays at an exit based on how long they stayed, and the spot
+  becomes free again. The garage has several levels; each level has spots of different
+  sizes (for example motorcycle, compact and large). Staff want to see how many free
+  spots of each kind remain.
+
+  You are designing the classes and their interactions, not a database or a UI.
+  Start by asking clarifying questions.
+
+stages:
+  clarify:
+    goal: "Pin down the scope: vehicle types, spot sizes, how pricing works, and what happens when the garage is full."
+    interviewer_focus:
+      - Does the student ask which vehicles fit which spots (can a motorcycle use a large spot?)
+      - Do they ask how the fee is calculated (hourly, flat, per vehicle type)?
+      - Do they ask about multiple entrances and exits, and concurrency at the gates?
+      - Do they state assumptions explicitly when the interviewer leaves something open?
+  classes:
+    goal: Identify the core classes and the responsibility of each one.
+    interviewer_focus:
+      - Garage, Level, ParkingSpot, Vehicle, Ticket, and something that assigns spots
+      - Is spot assignment its own responsibility rather than buried in Garage?
+      - Is pricing separated from Ticket so rules can change?
+      - Avoid god classes; each class should have one clear reason to change
+  relationships:
+    goal: Connect the classes and define the key methods and data flow for park and unpark.
+    interviewer_focus:
+      - Garage has Levels; Level has Spots; Ticket references Vehicle and Spot plus entry time
+      - Walk through park(vehicle) -> ticket and exit(ticket) -> fee step by step
+      - How free-spot counts are kept accurate without scanning every spot
+      - Where state changes happen and which class owns them
+  patterns:
+    goal: Apply design principles and patterns where they genuinely help.
+    interviewer_focus:
+      - Strategy for pricing (hourly vs flat vs weekend rates)
+      - Strategy or policy object for spot selection (nearest, lowest level)
+      - Vehicle-size compatibility without long if/else chains (polymorphism or a fits() method)
+      - Thread safety when two cars grab the last spot at the same time
+  new_requirement:
+    goal: Extend the design to the new requirement without rewriting what already works.
+    interviewer_focus:
+      - Can the student add EV charging spots and reservations with minimal changes?
+      - Do they extend via new classes rather than editing many existing ones (open/closed)?
+      - How do reserved spots interact with the assignment strategy?
+      - Do they reconsider the edge cases the change introduces?
+
+rubric:
+  requirements:
+    strong: Asks about vehicle/spot compatibility, pricing, full garage and multiple gates; writes down clear assumptions before designing.
+    weak: Starts drawing classes immediately; misses pricing rules or what happens when the garage is full.
+  class_design:
+    strong: Small focused classes (Garage, Level, Spot, Vehicle, Ticket, SpotAssigner, PricingStrategy) with clear responsibilities and sensible methods.
+    weak: One large Garage class doing assignment, pricing and bookkeeping; unclear ownership of state.
+  solid:
+    strong: Pricing and spot selection are swappable strategies; spot compatibility uses polymorphism; dependencies point at abstractions.
+    weak: Type checks with if/else on vehicle type everywhere; changing the price rule means editing Ticket or Garage.
+  extensibility:
+    strong: New vehicle types, spot types and pricing rules can be added with new classes; the new requirement fits naturally.
+    weak: Adding a spot type or price rule requires changes in many places.
+  edge_cases:
+    strong: Handles full garage, lost ticket, double exit of the same ticket, a vehicle too big for any free spot, and concurrent arrivals.
+    weak: Only the happy path is considered.
+
+hints:
+  1: What different kinds of things exist in a garage, and which of them change state when a car parks?
+  2: Separate "where should this car go?" and "how much does this stay cost?" from the Garage itself; both are rules that change independently.
+  3: "Model Garage -> Level -> ParkingSpot. A SpotAssigner picks a free compatible spot and marks it occupied; the Ticket records vehicle, spot and entry time. On exit, a PricingStrategy computes the fee from the ticket and the spot is freed. Keep per-level free counts updated on each park and exit."
+  4: |
+    park(vehicle):
+      spot = assigner.find_spot(levels, vehicle)   # None -> garage full for this size
+      spot.occupy(vehicle); level.free[spot.size] -= 1
+      return Ticket(id, vehicle, spot, now)
+    exit(ticket):
+      fee = pricing.fee(ticket, now)
+      ticket.spot.release(); level.free[spot.size] += 1
+      ticket.close(fee)
+
+new_requirement: |
+  The garage is adding **electric-vehicle charging spots** and **reservations**:
+  - Some spots have chargers; EVs prefer them and pay a charging fee on top of parking.
+  - Drivers can reserve a spot for a time window through an app; reserved spots must not be
+    given to walk-in vehicles during that window.
+  How does your design change?
+
+reference_design: |
+  **Core idea:** keep the Garage as a coordinator; move the rules that change (spot choice,
+  pricing) into strategies, and let spots decide what fits them.
+
+  ```mermaid
+  classDiagram
+    class Garage {
+      +levels: List~Level~
+      +park(vehicle) Ticket
+      +exit(ticket) Money
+      +free_counts() Map
+    }
+    class Level {
+      +number: int
+      +spots: List~ParkingSpot~
+      +free: Map~SpotSize,int~
+    }
+    class ParkingSpot {
+      +id: str
+      +size: SpotSize
+      +vehicle: Vehicle
+      +fits(vehicle) bool
+      +occupy(vehicle)
+      +release()
+    }
+    class Vehicle {
+      <<abstract>>
+      +plate: str
+      +size() SpotSize
+    }
+    class Ticket {
+      +id: str
+      +vehicle: Vehicle
+      +spot: ParkingSpot
+      +entered_at: datetime
+      +paid: Money
+    }
+    class SpotAssigner {
+      <<interface>>
+      +find_spot(levels, vehicle) ParkingSpot
+    }
+    class PricingStrategy {
+      <<interface>>
+      +fee(ticket, now) Money
+    }
+    Garage "1" *-- "many" Level
+    Level "1" *-- "many" ParkingSpot
+    Garage --> SpotAssigner
+    Garage --> PricingStrategy
+    Ticket --> Vehicle
+    Ticket --> ParkingSpot
+    Vehicle <|-- Motorcycle
+    Vehicle <|-- Car
+    Vehicle <|-- Truck
+    SpotAssigner <|.. NearestSpotAssigner
+    PricingStrategy <|.. HourlyPricing
+  ```
+
+  **Key decisions**
+  - `ParkingSpot.fits(vehicle)` keeps the size rules in one place (no type switches elsewhere).
+  - `SpotAssigner` and `PricingStrategy` are interfaces: new rules are new classes (open/closed).
+  - Free counts per level and size are updated on each park/exit, so "spots left" is O(1).
+  - Assignment of the last spot must be atomic (a lock per level, or compare-and-set on the spot).
+
+  **New requirement**
+  - `ChargingSpot` extends `ParkingSpot` (it still fits by size, and adds a charger).
+  - The assigner prefers charging spots for EVs; a `ChargingFee` decorator wraps the pricing strategy.
+  - A `Reservation(spot, window, plate)` store is checked by the assigner, which skips reserved
+    spots during their window, while the reserving vehicle is sent to its own spot.
+
+  **Edge cases:** full garage, oversize vehicle, lost ticket (flat maximum fee), paying twice,
+  reservation no-shows (release after a grace period), concurrent arrivals.

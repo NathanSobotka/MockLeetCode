@@ -1,0 +1,177 @@
+slug: design-linked-list
+title: Design Linked List
+difficulty: medium
+source: classic
+leetcode: {number: 707, url: "https://leetcode.com/problems/design-linked-list/"}
+lists: []
+concepts: [linked-lists]
+kind: class
+description: |
+  Implement your own linked list (singly or doubly linked; no Python `list`
+  doing the work for you) with 0-based indexes.
+
+  `MyLinkedList` supports:
+  - `MyLinkedList()`: an empty list.
+  - `get(index)`: the value at `index`, or `-1` if the index is invalid.
+  - `add_at_head(val)` / `add_at_tail(val)`: insert at the front / back.
+  - `add_at_index(index, val)`: insert so the new node ends up at `index`.
+    If `index` equals the length, append; if it's larger, do nothing.
+  - `delete_at_index(index)`: delete the node at `index` if it is valid.
+examples:
+  - input:
+      operations: [MyLinkedList, add_at_tail, add_at_head, add_at_index, get, delete_at_index, get, get]
+      arguments: [[], [8], [3], [1, 5], [1], [0], [0], [2]]
+    output: [null, null, null, null, 5, null, 5, -1]
+    explanation: "After the inserts the list is 3, 5, 8. Deleting index 0 leaves 5, 8."
+constraints:
+  - "0 <= index, val <= 1000"
+  - "at most 2000 calls"
+signature:
+  class_name: MyLinkedList
+  returns: "list"
+starter_code:
+  python: |
+    class MyLinkedList:
+        def __init__(self):
+            pass
+
+        def get(self, index: int) -> int:
+            pass
+
+        def add_at_head(self, val: int) -> None:
+            pass
+
+        def add_at_tail(self, val: int) -> None:
+            pass
+
+        def add_at_index(self, index: int, val: int) -> None:
+            pass
+
+        def delete_at_index(self, index: int) -> None:
+            pass
+reference_solution:
+  python: |
+    class _Node:
+        __slots__ = ("val", "next")
+
+        def __init__(self, val, nxt=None):
+            self.val, self.next = val, nxt
+
+
+    class MyLinkedList:
+        def __init__(self):
+            self.dummy = _Node(0)   # sentinel before index 0
+            self.size = 0
+
+        def _before(self, index):
+            """Node just before position `index` (0 <= index <= size)."""
+            node = self.dummy
+            for _ in range(index):
+                node = node.next
+            return node
+
+        def get(self, index: int) -> int:
+            if not 0 <= index < self.size:
+                return -1
+            return self._before(index).next.val
+
+        def add_at_head(self, val: int) -> None:
+            self.add_at_index(0, val)
+
+        def add_at_tail(self, val: int) -> None:
+            self.add_at_index(self.size, val)
+
+        def add_at_index(self, index: int, val: int) -> None:
+            if not 0 <= index <= self.size:
+                return
+            prev = self._before(index)
+            prev.next = _Node(val, prev.next)
+            self.size += 1
+
+        def delete_at_index(self, index: int) -> None:
+            if not 0 <= index < self.size:
+                return
+            prev = self._before(index)
+            prev.next = prev.next.next
+            self.size -= 1
+brute_force:
+  python: |
+    class MyLinkedList:
+        def __init__(self):
+            self.items = []
+
+        def get(self, index):
+            return self.items[index] if 0 <= index < len(self.items) else -1
+
+        def add_at_head(self, val):
+            self.items.insert(0, val)
+
+        def add_at_tail(self, val):
+            self.items.append(val)
+
+        def add_at_index(self, index, val):
+            if 0 <= index <= len(self.items):
+                self.items.insert(index, val)
+
+        def delete_at_index(self, index):
+            if 0 <= index < len(self.items):
+                del self.items[index]
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 12), "large": rng.randint(1, 500), "max": 2000}[size]
+      ops, args, n = ["MyLinkedList"], [[]], 0
+      for _ in range(calls):
+          r = rng.random()
+          if r < 0.2:
+              ops.append("add_at_head"); args.append([rng.randint(0, 1000)]); n += 1
+          elif r < 0.4:
+              ops.append("add_at_tail"); args.append([rng.randint(0, 1000)]); n += 1
+          elif r < 0.6:
+              i = rng.randint(0, n + 1)
+              ops.append("add_at_index"); args.append([i, rng.randint(0, 1000)]); n += i <= n
+          elif r < 0.8:
+              i = rng.randint(0, n)
+              ops.append("delete_at_index"); args.append([i]); n -= i < n
+          else:
+              ops.append("get"); args.append([rng.randint(0, n)])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(index) per operation", space: "O(n)"}
+hints:
+  1: |
+    Almost every operation needs the node **just before** some position.
+    Could one helper find it for all of them?
+  2: |
+    Keep a **sentinel (dummy) node** before index 0 and a size counter. Then
+    insert-at-head, insert-at-tail and insert-at-index are all "find the node
+    before index i, splice a new node after it".
+  3: |
+    Check bounds first: `get`/`delete` need `0 ≤ i < size`, `add_at_index`
+    allows `0 ≤ i ≤ size` (i == size appends).
+  4: |
+    ```
+    before(i): node = dummy; repeat i times: node = node.next
+    add_at_index(i, v): if 0 <= i <= size: p = before(i); p.next = Node(v, p.next); size++
+    delete_at_index(i): if 0 <= i < size: p = before(i); p.next = p.next.next; size--
+    get(i): before(i).next.val if valid else -1
+    ```
+tests:
+  visible:
+    - input: {operations: [MyLinkedList, add_at_tail, add_at_head, add_at_index, get, delete_at_index, get, get], arguments: [[], [8], [3], [1, 5], [1], [0], [0], [2]]}
+      expected: [null, null, null, null, 5, null, 5, -1]
+  hidden:
+    - input: {operations: [MyLinkedList, get], arguments: [[], [0]]}
+      expected: [null, -1]
+    - input: {operations: [MyLinkedList, add_at_index, get], arguments: [[], [0, 4], [0]]}
+      expected: [null, null, 4]
+    - input: {operations: [MyLinkedList, add_at_index, get], arguments: [[], [1, 4], [0]]}
+      expected: [null, null, -1]
+    - input: {operations: [MyLinkedList, add_at_head, delete_at_index, get, delete_at_index], arguments: [[], [1], [0], [0], [0]]}
+      expected: [null, null, null, -1, null]
+    - input: {operations: [MyLinkedList, add_at_tail, add_at_tail, add_at_tail, delete_at_index, get, get], arguments: [[], [1], [2], [3], [2], [1], [2]]}
+      expected: [null, null, null, null, null, 2, -1]
+    - input: {operations: [MyLinkedList, add_at_head, add_at_head, add_at_index, get, get, get], arguments: [[], [2], [1], [2, 9], [0], [1], [2]]}
+      expected: [null, null, null, null, 1, 2, 9]
+    - input: {operations: [MyLinkedList, add_at_tail, delete_at_index, add_at_tail, get], arguments: [[], [7], [5], [6], [1]]}
+      expected: [null, null, null, null, 6]
+    - input: {operations: [MyLinkedList, add_at_head, add_at_tail, add_at_index, delete_at_index, get, get], arguments: [[], [10], [30], [1, 20], [1], [0], [1]]}
+      expected: [null, null, null, null, null, 10, 30]

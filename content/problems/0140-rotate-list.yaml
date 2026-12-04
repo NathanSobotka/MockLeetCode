@@ -1,0 +1,120 @@
+slug: rotate-list
+title: Rotate List
+difficulty: medium
+source: classic
+leetcode: {number: 61, url: "https://leetcode.com/problems/rotate-list/"}
+lists: []
+concepts: [linked-lists, two-pointers]
+description: |
+  Rotate the linked list to the right by `k` places: `k` times, the last node
+  moves to the front. Return the new head. `k` can be much larger than the
+  length of the list.
+examples:
+  - input: {head: [3, 6, 9, 12], k: 1}
+    output: [12, 3, 6, 9]
+  - input: {head: [3, 6, 9], k: 5}
+    output: [6, 9, 3]
+    explanation: "Rotating 3 times gives the original list, so 5 rotations = 2."
+constraints:
+  - "0 <= number of nodes <= 500"
+  - "-100 <= val <= 100"
+  - "0 <= k <= 2 * 10^9"
+signature:
+  function: rotate_right
+  params:
+    - {name: head, type: ListNode}
+    - {name: k, type: int}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def rotate_right(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def rotate_right(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
+            if not head:
+                return None
+            length, tail = 1, head
+            while tail.next:
+                tail = tail.next
+                length += 1
+            k %= length
+            if k == 0:
+                return head
+            new_tail = head
+            for _ in range(length - k - 1):   # node that ends up last
+                new_tail = new_tail.next
+            new_head = new_tail.next
+            new_tail.next = None
+            tail.next = head                  # old tail joins the old head
+            return new_head
+brute_force:
+  python: |
+    class Solution:
+        def rotate_right(self, head, k):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            if vals:
+                for _ in range(k % len(vals)):
+                    vals.insert(0, vals.pop())
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 6), "large": rng.randint(0, 200), "max": 500}[size]
+      k = rng.randint(0, 15) if size == "small" else rng.randint(0, 2 * 10**9)
+      return {"head": [rng.randint(-100, 100) for _ in range(n)], "k": k}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Rotating a list of length n by n gives the same list. So which rotations
+    actually matter?
+  2: |
+    Count the length and find the tail; reduce `k %= length`. Rotating by k
+    means the last k nodes move to the front: cut after node `length − k` and
+    connect the old tail to the old head.
+  3: |
+    [3, 6, 9], k = 5: length 3, k = 2. Cut after node 1 (3): new head 6,
+    9.next = 3, 3.next = None → [6, 9, 3].
+  4: |
+    ```
+    if not head: return None
+    find length and tail; k %= length; if k == 0: return head
+    new_tail = node at position length-k-1 (0-based)
+    new_head = new_tail.next; new_tail.next = None; tail.next = head
+    return new_head
+    ```
+tests:
+  visible:
+    - input: {head: [3, 6, 9, 12], k: 1}
+      expected: [12, 3, 6, 9]
+    - input: {head: [3, 6, 9], k: 5}
+      expected: [6, 9, 3]
+  hidden:
+    - input: {head: [], k: 3}
+      expected: []
+    - input: {head: [4], k: 100}
+      expected: [4]
+    - input: {head: [1, 2], k: 0}
+      expected: [1, 2]
+    - input: {head: [1, 2], k: 1}
+      expected: [2, 1]
+    - input: {head: [1, 2], k: 2}
+      expected: [1, 2]
+    - input: {head: [1, 2, 3, 4, 5], k: 2000000000}
+      expected: [1, 2, 3, 4, 5]
+    - input: {head: [-1, 0, 1], k: 4}
+      expected: [1, -1, 0]
+    - input: {head: [5, 10, 15, 20, 25, 30], k: 4}
+      expected: [15, 20, 25, 30, 5, 10]

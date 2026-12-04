@@ -1,0 +1,360 @@
+slug: canvas-bridge
+title: 'Pattern: Canvas (Bridge)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-structural
+pattern: bridge
+description: |
+  Shapes can be drawn by different renderers. Use the **Bridge** pattern: shapes and renderers are two
+  separate hierarchies, and a shape *has* a renderer.
+
+  | Call | Returns |
+  |---|---|
+  | `Canvas(renderer)` | `"ascii"` or `"svg"` (anything else means ascii) |
+  | `circle(r)` | the circle drawn with the current renderer |
+  | `square(side)` | the square drawn with the current renderer |
+  | `switch(renderer)` | switches every shape (old and new) to that renderer |
+  | `redraw()` | every shape drawn again, in order |
+  | `total_area()` | sum of areas (circles π·r², squares side²), rounded to 2 decimals |
+
+  | Renderer | circle | square |
+  |---|---|---|
+  | ascii | `O(r=<r>)` | `[<side>]` |
+  | svg | `<circle r="<r>"/>` | `<rect width="<side>" height="<side>"/>` |
+
+  **Design goal:** renderer classes with `render_circle(r)` and `render_square(side)`; shape classes
+  with `draw()` and `area()` that hold a renderer, giving 2 + 2 classes rather than one class per combination.
+examples:
+- input: &id001
+    operations:
+    - Canvas
+    - circle
+    - square
+    - switch
+    - redraw
+    - total_area
+    arguments:
+    - - ascii
+    - - 2
+    - - 3
+    - - svg
+    - []
+    - []
+  output: &id002
+  - null
+  - O(r=2)
+  - '[3]'
+  - null
+  - - <circle r="2"/>
+    - <rect width="3" height="3"/>
+  - 21.57
+constraints: []
+signature:
+  class_name: Canvas
+  returns: list
+starter_code:
+  python: |
+    class Canvas:
+        """Bridge: renderer classes (render_circle, render_square) and shape classes (draw, area)
+        that hold a renderer. Switching renderer must not need new shape classes."""
+
+        def __init__(self, renderer: str):
+            self.renderer = renderer
+
+        def circle(self, r: int) -> str:
+            raise NotImplementedError
+
+        def square(self, side: int) -> str:
+            raise NotImplementedError
+
+        def switch(self, renderer: str) -> None:
+            raise NotImplementedError
+
+        def redraw(self) -> list:
+            raise NotImplementedError
+
+        def total_area(self) -> float:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    import math
+
+
+    class AsciiRenderer:
+        def render_circle(self, r):
+            return f"O(r={r})"
+
+        def render_square(self, side):
+            return f"[{side}]"
+
+
+    class SvgRenderer:
+        def render_circle(self, r):
+            return f'<circle r="{r}"/>'
+
+        def render_square(self, side):
+            return f'<rect width="{side}" height="{side}"/>'
+
+
+    RENDERERS = {"ascii": AsciiRenderer, "svg": SvgRenderer}
+
+
+    def make_renderer(name):
+        return RENDERERS.get(name, AsciiRenderer)()
+
+
+    class Circle:
+        def __init__(self, renderer, r):
+            self.renderer, self.r = renderer, r
+
+        def draw(self):
+            return self.renderer.render_circle(self.r)
+
+        def area(self):
+            return math.pi * self.r ** 2
+
+
+    class Square:
+        def __init__(self, renderer, side):
+            self.renderer, self.side = renderer, side
+
+        def draw(self):
+            return self.renderer.render_square(self.side)
+
+        def area(self):
+            return self.side ** 2
+
+
+    class Canvas:
+        def __init__(self, renderer: str):
+            self.renderer = make_renderer(renderer)
+            self.shapes = []
+
+        def _add(self, shape):
+            self.shapes.append(shape)
+            return shape.draw()
+
+        def circle(self, r: int) -> str:
+            return self._add(Circle(self.renderer, r))
+
+        def square(self, side: int) -> str:
+            return self._add(Square(self.renderer, side))
+
+        def switch(self, renderer: str) -> None:
+            self.renderer = make_renderer(renderer)
+            for shape in self.shapes:
+                shape.renderer = self.renderer
+
+        def redraw(self) -> list:
+            return [shape.draw() for shape in self.shapes]
+
+        def total_area(self) -> float:
+            return round(sum(shape.area() for shape in self.shapes), 2)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      renderers = implementers(tree, "render_circle", "render_square")
+      if len(renderers) < 2:
+          issues.append(f"Expected renderer classes with render_circle() and render_square() (found {len(renderers)}, need 2).")
+      shapes = implementers(tree, "draw", "area", exclude=("Canvas",))
+      if len(shapes) < 2:
+          issues.append(f"Expected shape classes with draw() and area() that use a renderer (found {len(shapes)}, need 2).")
+      _, ms = entry(tree, "Canvas")
+      for name in ("circle", "square", "redraw"):
+          if name in ms and string_compares(ms[name], {"ascii", "svg"}):
+              issues.append(f"Canvas.{name} compares renderer names: the shape's renderer object should decide.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Without a bridge you'd need AsciiCircle, SvgCircle, AsciiSquare, SvgSquare... What are the two independent
+    dimensions?
+  2: Renderers know HOW to draw (render_circle, render_square); shapes know WHAT they are (draw, area).
+  3: A shape holds a reference to a renderer and calls it in draw(). Switching renderer just replaces that reference.
+  4: Canvas keeps the list of shapes; switch() points every shape at the new renderer, redraw() calls draw() on
+    each.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Canvas
+      - square
+      arguments:
+      - - svg
+      - - 1
+    expected:
+    - null
+    - <rect width="1" height="1"/>
+  hidden:
+  - input:
+      operations:
+      - Canvas
+      - redraw
+      - total_area
+      arguments:
+      - - ascii
+      - []
+      - []
+    expected:
+    - null
+    - []
+    - 0
+  - input:
+      operations:
+      - Canvas
+      - circle
+      arguments:
+      - - paper
+      - - 1
+    expected:
+    - null
+    - O(r=1)
+  - input:
+      operations:
+      - Canvas
+      - circle
+      - switch
+      - circle
+      - redraw
+      arguments:
+      - - svg
+      - - 5
+      - - ascii
+      - - 1
+      - []
+    expected:
+    - null
+    - <circle r="5"/>
+    - null
+    - O(r=1)
+    - - O(r=5)
+      - O(r=1)
+  - input:
+      operations:
+      - Canvas
+      - square
+      - square
+      - total_area
+      arguments:
+      - - ascii
+      - - 10
+      - - 0
+      - []
+    expected:
+    - null
+    - '[10]'
+    - '[0]'
+    - 100
+  - input:
+      operations:
+      - Canvas
+      - circle
+      - total_area
+      arguments:
+      - - svg
+      - - 1
+      - []
+    expected:
+    - null
+    - <circle r="1"/>
+    - 3.14
+  - input:
+      operations:
+      - Canvas
+      - circle
+      - switch
+      - switch
+      - redraw
+      arguments:
+      - - ascii
+      - - 3
+      - - svg
+      - - ascii
+      - []
+    expected:
+    - null
+    - O(r=3)
+    - null
+    - null
+    - - O(r=3)
+  - input:
+      operations:
+      - Canvas
+      - square
+      - circle
+      - redraw
+      - total_area
+      arguments:
+      - - svg
+      - - 2
+      - - 2
+      - []
+      - []
+    expected:
+    - null
+    - <rect width="2" height="2"/>
+    - <circle r="2"/>
+    - - <rect width="2" height="2"/>
+      - <circle r="2"/>
+    - 16.57
+  - input:
+      operations:
+      - Canvas
+      - switch
+      - square
+      - redraw
+      arguments:
+      - - ascii
+      - - unknown
+      - - 4
+      - []
+    expected:
+    - null
+    - null
+    - '[4]'
+    - - '[4]'

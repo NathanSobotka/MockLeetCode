@@ -1,0 +1,100 @@
+slug: best-time-to-buy-and-sell-stock-with-transaction-fee
+title: Best Time to Buy and Sell Stock with Transaction Fee
+difficulty: medium
+source: classic
+leetcode: {number: 714, url: "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/"}
+lists: []
+concepts: [dynamic-programming, greedy]
+description: |
+  Trade a stock as many times as you like (at most one share at a time), but
+  every completed transaction costs `fee`. Return the largest total profit.
+examples:
+  - input: {prices: [2, 6, 3, 9, 4, 10], fee: 2}
+    output: 10
+    explanation: "2 → 6, 3 → 9 and 4 → 10: (4 − 2) + (6 − 2) + (6 − 2) = 10."
+  - input: {prices: [5, 4, 3], fee: 1}
+    output: 0
+constraints:
+  - "1 <= len(prices) <= 5 * 10^4; 1 <= prices[i] < 5 * 10^4; 0 <= fee < 5 * 10^4"
+signature:
+  function: max_profit
+  params:
+    - {name: prices, type: "list[int]"}
+    - {name: fee, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int], fee: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int], fee: int) -> int:
+            cash, hold = 0, -prices[0]      # best cash without / with a share in hand
+            for p in prices[1:]:
+                cash = max(cash, hold + p - fee)   # sell today (paying the fee)
+                hold = max(hold, cash - p)         # buy today
+            return cash
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def max_profit(self, prices, fee):
+            n = len(prices)
+            @lru_cache(maxsize=None)
+            def best(i, holding):
+                if i == n:
+                    return 0
+                skip = best(i + 1, holding)
+                if holding:
+                    return max(skip, prices[i] - fee + best(i + 1, False))
+                return max(skip, -prices[i] + best(i + 1, True))
+            return best(0, False)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 50000}[size]
+      top = 12 if size == "small" else 49999
+      return {"prices": [rng.randint(1, top) for _ in range(n)], "fee": rng.randint(0, top // 3)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    At the end of each day you either hold a share or you don't. What's the
+    best cash for each of those two states?
+  2: |
+    `cash = max(cash, hold + p − fee)` (sell today) and `hold = max(hold, cash − p)`
+    (buy today). Using the new `cash` in the `hold` update is safe: selling and
+    rebuying on the same day only loses the fee.
+  3: |
+    In example 1, merging 2 → 6 and 3 → 9 into one trade 2 → 9 would save a fee
+    but lose the dip; the DP compares both automatically.
+  4: |
+    ```
+    cash, hold = 0, -prices[0]
+    for p in prices[1:]: cash = max(cash, hold + p - fee); hold = max(hold, cash - p)
+    return cash
+    ```
+tests:
+  visible:
+    - input: {prices: [2, 6, 3, 9, 4, 10], fee: 2}
+      expected: 10
+    - input: {prices: [5, 4, 3], fee: 1}
+      expected: 0
+  hidden:
+    - input: {prices: [7], fee: 0}
+      expected: 0
+    - input: {prices: [1, 5], fee: 4}
+      expected: 0
+    - input: {prices: [1, 5], fee: 3}
+      expected: 1
+    - input: {prices: [1, 2, 3, 4, 5], fee: 0}
+      expected: 4
+    - input: {prices: [1, 2, 3, 4, 5], fee: 1}
+      expected: 3
+    - input: {prices: [1, 4, 2, 5, 3, 6], fee: 1}
+      expected: 6
+    - input: {prices: [1, 4, 2, 5, 3, 6], fee: 3}
+      expected: 2
+    - input: {prices: [10, 1, 12, 8, 9, 2, 20], fee: 5}
+      expected: 19

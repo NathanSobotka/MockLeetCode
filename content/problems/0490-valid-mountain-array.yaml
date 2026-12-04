@@ -1,0 +1,113 @@
+slug: valid-mountain-array
+title: Valid Mountain Array
+difficulty: easy
+source: classic
+leetcode: {number: 941, url: "https://leetcode.com/problems/valid-mountain-array/"}
+lists: []
+concepts: [arrays, two-pointers]
+description: |
+  `arr` is a **mountain** if it has at least 3 elements and there is a peak
+  index `p` (not the first or last index) such that the values strictly
+  increase up to `p` and then strictly decrease after it. Return `true` if
+  `arr` is a mountain.
+examples:
+  - input: {arr: [1, 4, 6, 3]}
+    output: true
+  - input: {arr: [2, 2, 1]}
+    output: false
+    explanation: "The first step is flat, not a strict climb."
+constraints:
+  - "1 <= len(arr) <= 10^4; 0 <= arr[i] <= 10^4"
+signature:
+  function: valid_mountain_array
+  params:
+    - {name: arr, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def valid_mountain_array(self, arr: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def valid_mountain_array(self, arr: List[int]) -> bool:
+            n, i = len(arr), 0
+            while i + 1 < n and arr[i] < arr[i + 1]:   # walk up
+                i += 1
+            if i == 0 or i == n - 1:                   # no climb, or no descent
+                return False
+            while i + 1 < n and arr[i] > arr[i + 1]:   # walk down
+                i += 1
+            return i == n - 1
+brute_force:
+  python: |
+    class Solution:
+        def valid_mountain_array(self, arr):
+            n = len(arr)
+            for p in range(1, n - 1):                  # try every peak
+                if (all(arr[i] < arr[i + 1] for i in range(p)) and
+                        all(arr[i] > arr[i + 1] for i in range(p, n - 1))):
+                    return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 200), "max": 10000}[size]
+      if rng.random() < 0.6 and n >= 3:
+          p = rng.randint(1, n - 2)
+          arr, v = [], 0
+          for _ in range(p + 1):            # strictly rising to the peak
+              arr.append(v)
+              v += 1
+          v -= 1
+          for _ in range(n - p - 1):        # strictly falling after it
+              v -= 1
+              arr.append(v)
+          low = min(arr)
+          arr = [x - low for x in arr]      # shift into 0..10^4
+          if rng.random() < 0.3:
+              k = rng.randrange(n - 1)
+              arr[k + 1] = arr[k]           # a flat step breaks it
+          return {"arr": arr}
+      return {"arr": [rng.randint(0, 5) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Walk up the mountain as far as the values strictly increase. Where must you
+    be at that point for a mountain to still be possible?
+  2: |
+    Not at the very start (no climb) and not at the very end (no descent). Then
+    walk down while values strictly decrease; you must reach the last index.
+  3: |
+    [1, 4, 6, 3]: climb to 6 (index 2), descend to 3 (the end) → true. [2, 2, 1]:
+    can't climb at all → false.
+  4: |
+    ```
+    i = 0; while rising: i++
+    if i == 0 or i == n-1: return False
+    while falling: i++
+    return i == n - 1
+    ```
+tests:
+  visible:
+    - input: {arr: [1, 4, 6, 3]}
+      expected: true
+    - input: {arr: [2, 2, 1]}
+      expected: false
+  hidden:
+    - input: {arr: [1]}
+      expected: false
+    - input: {arr: [1, 2]}
+      expected: false
+    - input: {arr: [1, 2, 1]}
+      expected: true
+    - input: {arr: [1, 2, 3]}
+      expected: false
+    - input: {arr: [3, 2, 1]}
+      expected: false
+    - input: {arr: [1, 3, 3, 1]}
+      expected: false
+    - input: {arr: [0, 1, 2, 5, 4, 3, 0]}
+      expected: true
+    - input: {arr: [1, 5, 3, 4, 2]}
+      expected: false

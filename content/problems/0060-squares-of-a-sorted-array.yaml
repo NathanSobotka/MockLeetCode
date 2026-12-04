@@ -1,0 +1,102 @@
+slug: squares-of-a-sorted-array
+title: Squares of a Sorted Array
+difficulty: easy
+source: classic
+leetcode: {number: 977, url: "https://leetcode.com/problems/squares-of-a-sorted-array/"}
+lists: []
+concepts: [two-pointers, arrays]
+description: |
+  `nums` is sorted in non-decreasing order and may contain negative numbers.
+  Return a new list of the **squares** of every value, also sorted in
+  non-decreasing order.
+
+  Squaring and then sorting takes O(n log n). Can you do it in O(n)?
+examples:
+  - input: {nums: [-5, -2, 0, 3, 4]}
+    output: [0, 4, 9, 16, 25]
+  - input: {nums: [-3, -1]}
+    output: [1, 9]
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "-10^4 <= nums[i] <= 10^4, sorted"
+signature:
+  function: sorted_squares
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def sorted_squares(self, nums: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def sorted_squares(self, nums: List[int]) -> List[int]:
+            n = len(nums)
+            out = [0] * n
+            lo, hi = 0, n - 1
+            for k in range(n - 1, -1, -1):  # the largest square is always at one of the ends
+                if abs(nums[lo]) > abs(nums[hi]):
+                    out[k] = nums[lo] * nums[lo]
+                    lo += 1
+                else:
+                    out[k] = nums[hi] * nums[hi]
+                    hi -= 1
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def sorted_squares(self, nums):
+            out = [x * x for x in nums]
+            for i in range(len(out)):
+                for j in range(len(out) - 1 - i):
+                    if out[j] > out[j + 1]:
+                        out[j], out[j + 1] = out[j + 1], out[j]
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 1500), "max": 100000}[size]
+      span = 6 if size == "small" else 10**4
+      return {"nums": sorted(rng.randint(-span, span) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(n) for the output"}
+hints:
+  1: |
+    Where in the sorted input are the values with the **biggest** squares?
+  2: |
+    The biggest square is always at one of the two ends (the most negative or
+    the most positive value). Use **two pointers** at the ends and fill the
+    output from the back.
+  3: |
+    [-5, -2, 0, 3, 4]: |−5| > |4| → out[4] = 25. |−2| < |4| → out[3] = 16.
+    |−2| < |3| → out[2] = 9. |−2| > |0| → out[1] = 4. Then out[0] = 0.
+  4: |
+    ```
+    lo, hi = 0, n-1
+    for k from n-1 down to 0:
+        if |nums[lo]| > |nums[hi]|: out[k] = nums[lo]²; lo++
+        else: out[k] = nums[hi]²; hi--
+    ```
+tests:
+  visible:
+    - input: {nums: [-5, -2, 0, 3, 4]}
+      expected: [0, 4, 9, 16, 25]
+    - input: {nums: [-3, -1]}
+      expected: [1, 9]
+  hidden:
+    - input: {nums: [0]}
+      expected: [0]
+    - input: {nums: [-7]}
+      expected: [49]
+    - input: {nums: [1, 2, 3]}
+      expected: [1, 4, 9]
+    - input: {nums: [-3, -2, -1]}
+      expected: [1, 4, 9]
+    - input: {nums: [-2, -2, 2, 2]}
+      expected: [4, 4, 4, 4]
+    - input: {nums: [-10000, 0, 10000]}
+      expected: [0, 100000000, 100000000]
+    - input: {nums: [-6, -1, 2, 5, 7]}
+      expected: [1, 4, 25, 36, 49]
+    - input: {nums: [-1, 0, 0, 1]}
+      expected: [0, 0, 1, 1]

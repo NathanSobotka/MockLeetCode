@@ -1,0 +1,130 @@
+slug: substring-with-concatenation-of-all-words
+title: Substring with Concatenation of All Words
+difficulty: hard
+source: classic
+leetcode: {number: 30, url: "https://leetcode.com/problems/substring-with-concatenation-of-all-words/"}
+lists: []
+concepts: [strings, sliding-window, hash-maps]
+description: |
+  All strings in `words` have the same length. Find every index `i` where
+  `s` contains, starting at `i`, a concatenation of **all** the words in
+  some order, each used exactly as many times as it appears in `words`.
+  Return those indices in increasing order.
+examples:
+  - input: {s: "catdogcatfox", words: ["cat", "dog"]}
+    output: [0, 3]
+    explanation: "\"catdog\" at 0 and \"dogcat\" at 3."
+  - input: {s: "aaaa", words: ["aa", "aa"]}
+    output: [0]
+constraints:
+  - "1 <= len(s) <= 10^4; 1 <= len(words) <= 5000; 1 <= len(words[i]) <= 30; lowercase letters"
+signature:
+  function: find_substring
+  params:
+    - {name: s, type: str}
+    - {name: words, type: "list[str]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def find_substring(self, s: str, words: List[str]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def find_substring(self, s: str, words: List[str]) -> List[int]:
+            L, k = len(words[0]), len(words)
+            need = Counter(words)
+            found = []
+            for offset in range(L):                 # one sliding window per alignment
+                left, have, used = offset, Counter(), 0
+                for right in range(offset, len(s) - L + 1, L):
+                    w = s[right:right + L]
+                    if w not in need:               # a foreign word: restart after it
+                        have.clear()
+                        used = 0
+                        left = right + L
+                        continue
+                    have[w] += 1
+                    used += 1
+                    while have[w] > need[w]:        # too many copies of w: shrink from the left
+                        have[s[left:left + L]] -= 1
+                        used -= 1
+                        left += L
+                    if used == k:                   # exactly the right multiset in the window
+                        found.append(left)
+                        have[s[left:left + L]] -= 1
+                        used -= 1
+                        left += L
+            return sorted(found)
+brute_force:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def find_substring(self, s, words):
+            L, k = len(words[0]), len(words)
+            need = Counter(words)
+            return [i for i in range(len(s) - L * k + 1)
+                    if Counter(s[i + j * L:i + (j + 1) * L] for j in range(k)) == need]
+generator: |
+  def generate(rng, size):
+      L = {"small": rng.randint(1, 2), "large": rng.randint(1, 3), "max": 3}[size]
+      k = {"small": rng.randint(1, 3), "large": rng.randint(1, 6), "max": 200}[size]
+      words = ["".join(rng.choice("ab") for _ in range(L)) for _ in range(k)]
+      n = {"small": rng.randint(1, 12), "large": rng.randint(1, 80), "max": 10000}[size]
+      parts = []
+      while sum(map(len, parts)) < n:
+          if rng.random() < 0.5:
+              perm = words[:]
+              rng.shuffle(perm)
+              parts.append("".join(perm))
+          else:
+              parts.append("".join(rng.choice("ab") for _ in range(rng.randint(1, 3))))
+      return {"s": "".join(parts)[:n], "words": words}
+complexity: {time: "O(n · L)", space: "O(k)"}
+hints:
+  1: |
+    Checking every start with a fresh word count is O(n · k). Notice that the
+    word boundaries only fall in L different alignments. Within one alignment,
+    can you slide a window word by word?
+  2: |
+    For each offset 0..L−1, move a window across `s` one word at a time, keeping
+    counts of the words inside. A word not in `words` resets the window; too
+    many copies of a word shrink it from the left. When it holds exactly k words,
+    record its start.
+  3: |
+    "catdogcatfox", L = 3, offset 0: cat, dog → a match at 0; slide: dog, cat → a
+    match at 3; fox resets. Offsets 1 and 2 find nothing.
+  4: |
+    ```
+    for offset in 0..L-1: left = offset; have = {}
+        for each word w at right: if w not needed: reset
+            else add it; shrink while have[w] > need[w]; if window has k words: record left, drop one word
+    return sorted results
+    ```
+tests:
+  visible:
+    - input: {s: "catdogcatfox", words: ["cat", "dog"]}
+      expected: [0, 3]
+    - input: {s: "aaaa", words: ["aa", "aa"]}
+      expected: [0]
+  hidden:
+    - input: {s: "a", words: ["a"]}
+      expected: [0]
+    - input: {s: "a", words: ["b"]}
+      expected: []
+    - input: {s: "ab", words: ["a", "b"]}
+      expected: [0]
+    - input: {s: "aaa", words: ["a", "a"]}
+      expected: [0, 1]
+    - input: {s: "abcabc", words: ["abc"]}
+      expected: [0, 3]
+    - input: {s: "xyzxyzzyx", words: ["xyz", "zyx"]}
+      expected: [3]
+    - input: {s: "onetwoonethree", words: ["one", "two"]}
+      expected: [0, 3]
+    - input: {s: "abababab", words: ["ab", "ba"]}
+      expected: []

@@ -1,0 +1,117 @@
+slug: max-consecutive-ones-iii
+title: Max Consecutive Ones III
+difficulty: medium
+source: classic
+leetcode: {number: 1004, url: "https://leetcode.com/problems/max-consecutive-ones-iii/"}
+lists: []
+concepts: [sliding-window, arrays]
+description: |
+  `nums` contains only `0`s and `1`s. You may flip **at most `k`** zeros into
+  ones. Return the length of the longest contiguous run of `1`s you can end
+  up with.
+examples:
+  - input: {nums: [1, 0, 1, 1, 0, 0, 1], k: 1}
+    output: 4
+    explanation: "Flip the 0 at index 1: [1, 1, 1, 1] at indexes 0..3."
+  - input: {nums: [0, 0], k: 0}
+    output: 0
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "nums[i] is 0 or 1"
+  - "0 <= k <= len(nums)"
+signature:
+  function: longest_ones
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_ones(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_ones(self, nums: List[int], k: int) -> int:
+            start = 0
+            zeros = 0  # zeros inside the window nums[start..i]
+            best = 0
+            for i, x in enumerate(nums):
+                if x == 0:
+                    zeros += 1
+                while zeros > k:
+                    if nums[start] == 0:
+                        zeros -= 1
+                    start += 1
+                best = max(best, i - start + 1)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def longest_ones(self, nums, k):
+            best = 0
+            for i in range(len(nums)):
+                zeros = 0
+                for j in range(i, len(nums)):
+                    zeros += nums[j] == 0
+                    if zeros > k:
+                        break
+                    best = max(best, j - i + 1)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      p = rng.random()
+      nums = [1 if rng.random() < p else 0 for _ in range(n)]
+      k = rng.randint(0, n) if size == "small" else rng.randint(0, max(1, n // 20))
+      if size == "max":
+          nums = [1] * n
+          k = 0
+      return {"nums": nums, "k": k}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Rephrase it: find the longest stretch that contains **at most k zeros**.
+  2: |
+    **Sliding window**: grow the right end and count the zeros inside. While
+    there are more than `k`, move the left end forward (dropping a zero when
+    you pass one).
+  3: |
+    [1, 0, 1, 1, 0, 0, 1], k = 1: window grows to [1,0,1,1] (one zero, length 4).
+    Adding the next 0 makes two zeros → shrink past index 1 → [1,1,0] … the best
+    stays 4.
+  4: |
+    ```
+    start = 0; zeros = 0; best = 0
+    for i, x in nums:
+        if x == 0: zeros++
+        while zeros > k:
+            if nums[start] == 0: zeros--
+            start++
+        best = max(best, i - start + 1)
+    return best
+    ```
+tests:
+  visible:
+    - input: {nums: [1, 0, 1, 1, 0, 0, 1], k: 1}
+      expected: 4
+    - input: {nums: [0, 0], k: 0}
+      expected: 0
+  hidden:
+    - input: {nums: [1], k: 0}
+      expected: 1
+    - input: {nums: [0], k: 1}
+      expected: 1
+    - input: {nums: [1, 1, 1], k: 0}
+      expected: 3
+    - input: {nums: [0, 0, 0], k: 3}
+      expected: 3
+    - input: {nums: [0, 1, 0, 1, 0], k: 2}
+      expected: 4
+    - input: {nums: [1, 1, 0, 1, 1, 0, 1, 1, 1], k: 1}
+      expected: 6
+    - input: {nums: [0, 0, 1, 1, 1, 0, 0], k: 0}
+      expected: 3
+    - input: {nums: [1, 0, 0, 1, 0, 1, 1, 0, 1], k: 2}
+      expected: 6

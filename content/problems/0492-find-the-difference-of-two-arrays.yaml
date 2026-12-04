@@ -1,0 +1,86 @@
+slug: find-the-difference-of-two-arrays
+title: Find the Difference of Two Arrays
+difficulty: easy
+source: classic
+leetcode: {number: 2215, url: "https://leetcode.com/problems/find-the-difference-of-two-arrays/"}
+lists: []
+concepts: [hash-maps, arrays]
+description: |
+  Return two lists: the distinct values of `nums1` that don't appear in
+  `nums2`, and the distinct values of `nums2` that don't appear in `nums1`.
+  Write each list in increasing order.
+examples:
+  - input: {nums1: [1, 4, 4, 6], nums2: [4, 2, 6, 8]}
+    output: [[1], [2, 8]]
+  - input: {nums1: [3, 3], nums2: [3]}
+    output: [[], []]
+constraints:
+  - "1 <= len(nums1), len(nums2) <= 1000; -1000 <= values <= 1000"
+signature:
+  function: find_difference
+  params:
+    - {name: nums1, type: "list[int]"}
+    - {name: nums2, type: "list[int]"}
+  returns: "list[list[int]]"
+starter_code:
+  python: |
+    class Solution:
+        def find_difference(self, nums1: List[int], nums2: List[int]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_difference(self, nums1: List[int], nums2: List[int]) -> List[List[int]]:
+            a, b = set(nums1), set(nums2)     # sets drop duplicates and give O(1) lookups
+            return [sorted(a - b), sorted(b - a)]
+brute_force:
+  python: |
+    class Solution:
+        def find_difference(self, nums1, nums2):
+            only1 = sorted({x for x in nums1 if x not in nums2})
+            only2 = sorted({x for x in nums2 if x not in nums1})
+            return [only1, only2]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 100), "max": 1000}[size]
+      m = {"small": rng.randint(1, 6), "large": rng.randint(1, 100), "max": 1000}[size]
+      top = rng.choice([5, 50, 1000])
+      return {"nums1": [rng.randint(-top, top) for _ in range(n)], "nums2": [rng.randint(-top, top) for _ in range(m)]}
+complexity: {time: "O(n log n + m log m) because of sorting", space: "O(n + m)"}
+hints:
+  1: |
+    For each value you need to ask "is it in the other array?" quickly. Which
+    structure answers that in O(1)?
+  2: |
+    Turn both arrays into sets. Then the answers are the set differences
+    `set1 − set2` and `set2 − set1`, sorted.
+  3: |
+    {1, 4, 6} − {2, 4, 6, 8} = {1}; {2, 4, 6, 8} − {1, 4, 6} = {2, 8}.
+  4: |
+    ```
+    a, b = set(nums1), set(nums2)
+    return [sorted(a - b), sorted(b - a)]
+    ```
+tests:
+  visible:
+    - input: {nums1: [1, 4, 4, 6], nums2: [4, 2, 6, 8]}
+      expected: [[1], [2, 8]]
+    - input: {nums1: [3, 3], nums2: [3]}
+      expected: [[], []]
+  hidden:
+    - input: {nums1: [0], nums2: [1]}
+      expected: [[0], [1]]
+    - input: {nums1: [5, 5, 5], nums2: [5, 6]}
+      expected: [[], [6]]
+    - input: {nums1: [-1, -2, -3], nums2: [1, 2, 3]}
+      expected: [[-3, -2, -1], [1, 2, 3]]
+    - input: {nums1: [1, 2, 3], nums2: [3, 2, 1]}
+      expected: [[], []]
+    - input: {nums1: [7, 1, 7, 2, 9], nums2: [2, 2, 8]}
+      expected: [[1, 7, 9], [8]]
+    - input: {nums1: [-1000, 1000], nums2: [0]}
+      expected: [[-1000, 1000], [0]]
+    - input: {nums1: [4, 3, 2, 1], nums2: [6, 5, 4, 3]}
+      expected: [[1, 2], [5, 6]]
+    - input: {nums1: [10, 20, 10, 30], nums2: [30, 40, 50, 40]}
+      expected: [[10, 20], [40, 50]]

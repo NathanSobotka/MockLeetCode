@@ -1,0 +1,105 @@
+slug: k-loudest-readings
+title: k Loudest Readings
+difficulty: easy
+concepts: [heaps]
+description: |
+  A noise sensor near an airport logs decibel readings all day. The city wants
+  the `k` loudest readings for its report.
+
+  Return the `k` largest values in `readings`, sorted from loudest to
+  quietest. Repeated values count separately: if the two loudest readings are
+  both 90, the answer for `k = 2` is `[90, 90]`.
+examples:
+  - input: {readings: [62, 88, 71, 95, 88, 40], k: 3}
+    output: [95, 88, 88]
+  - input: {readings: [50, 51], k: 2}
+    output: [51, 50]
+constraints:
+  - "1 <= k <= len(readings) <= 100000"
+  - "0 <= readings[i] <= 200"
+signature:
+  function: loudest
+  params:
+    - {name: readings, type: "list[int]"}
+    - {name: k, type: int}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def loudest(self, readings: List[int], k: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+    class Solution:
+        def loudest(self, readings: List[int], k: int) -> List[int]:
+            heap = []  # min-heap holding the k largest so far
+            for r in readings:
+                if len(heap) < k:
+                    heapq.heappush(heap, r)
+                elif r > heap[0]:
+                    heapq.heapreplace(heap, r)
+            return sorted(heap, reverse=True)
+brute_force:
+  python: |
+    class Solution:
+        def loudest(self, readings, k):
+            rest = list(readings)
+            out = []
+            for _ in range(k):
+                best = max(rest)
+                rest.remove(best)
+                out.append(best)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      readings = [rng.randint(0, 200) for _ in range(n)]
+      k = 1000 if size == "max" else rng.randint(1, n)
+      return {"readings": readings, "k": k}
+complexity: {time: "O(n log k)", space: "O(k)"}
+hints:
+  1: |
+    Sorting everything works. Can you do it while only ever remembering `k`
+    readings at a time?
+  2: |
+    Keep a **min-heap of size k**. Its smallest element is the "entry bar":
+    a new reading only gets in if it beats that bar.
+  3: |
+    readings = [62, 88, 71, 95], k = 2.
+    Push 62, push 88: heap {62, 88}, bar = 62.
+    71 > 62: replace 62 -> {71, 88}, bar = 71.
+    95 > 71: replace 71 -> {88, 95}. Sorted loudest first: [95, 88].
+  4: |
+    ```
+    heap = empty min-heap
+    for r in readings:
+        if size(heap) < k: push r
+        elif r > heap.min: pop min, push r
+    return heap values sorted descending
+    ```
+tests:
+  visible:
+    - input: {readings: [62, 88, 71, 95, 88, 40], k: 3}
+      expected: [95, 88, 88]
+    - input: {readings: [50, 51], k: 2}
+      expected: [51, 50]
+    - input: {readings: [7], k: 1}
+      expected: [7]
+  hidden:
+    - input: {readings: [5, 5, 5, 5], k: 2}
+      expected: [5, 5]
+    - input: {readings: [1, 2, 3, 4, 5], k: 5}
+      expected: [5, 4, 3, 2, 1]
+    - input: {readings: [1, 2, 3, 4, 5], k: 1}
+      expected: [5]
+    - input: {readings: [0, 200, 0, 200], k: 3}
+      expected: [200, 200, 0]
+    - input: {readings: [9, 8, 7, 6], k: 2}
+      expected: [9, 8]
+    - input: {readings: [3, 1, 3, 1, 3], k: 4}
+      expected: [3, 3, 3, 1]
+    - input: {readings: [0], k: 1}
+      expected: [0]
+    - input: {readings: [10, 30, 20], k: 3}
+      expected: [30, 20, 10]

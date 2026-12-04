@@ -1,0 +1,161 @@
+slug: find-mode-in-binary-search-tree
+title: Find Mode in Binary Search Tree
+difficulty: easy
+source: classic
+leetcode: {number: 501, url: "https://leetcode.com/problems/find-mode-in-binary-search-tree/"}
+lists: []
+concepts: [trees]
+description: |
+  This BST may contain **duplicates**: left subtrees hold values `<=` the node
+  and right subtrees hold values `>=` the node. Return all **modes** (the
+  values that occur most often), in any order.
+
+  Bonus: use O(1) extra space besides the recursion and the output.
+examples:
+  - input: {root: [4, 2, 6, 2, 4]}
+    output: [2, 4]
+    explanation: "2 and 4 each appear twice."
+  - input: {root: [7]}
+    output: [7]
+constraints:
+  - "1 <= number of nodes <= 10^4"
+  - "-10^5 <= val <= 10^5"
+signature:
+  function: find_mode
+  params:
+    - {name: root, type: TreeNode}
+  returns: "list[int]"
+comparator: unordered
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def find_mode(self, root: Optional[TreeNode]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_mode(self, root: Optional[TreeNode]) -> List[int]:
+            modes, best = [], 0
+            prev, run = None, 0
+            stack, node = [], root
+            while stack or node:            # in-order: equal values come out next to each other
+                while node:
+                    stack.append(node)
+                    node = node.left
+                node = stack.pop()
+                run = run + 1 if node.val == prev else 1
+                prev = node.val
+                if run > best:
+                    best, modes = run, [node.val]
+                elif run == best:
+                    modes.append(node.val)
+                node = node.right
+            return modes
+brute_force:
+  python: |
+    class Solution:
+        def find_mode(self, root):
+            counts, stack = {}, [root]
+            while stack:
+                n = stack.pop()
+                if n:
+                    counts[n.val] = counts.get(n.val, 0) + 1
+                    stack += [n.left, n.right]
+            top = max(counts.values())
+            return [v for v, c in counts.items() if c == top]
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 500), "max": 10000}[size]
+      span = 3 if size == "small" else 50
+      return {"root": random_bst(rng, [rng.randint(-span, span) for _ in range(n)])}
+complexity: {time: "O(n)", space: "O(h) besides the output"}
+hints:
+  1: |
+    A hash map of counts works, but uses O(n) space. In what order would a BST
+    traversal give you the values, and where would equal values end up?
+  2: |
+    An **in-order traversal** produces values in sorted order, so equal values
+    are consecutive. Track the current run length; when it beats the best,
+    reset the mode list; when it ties, append.
+  3: |
+    [4, 2, 6, 2, 4]: in-order 2, 2, 4, 4, 6 → runs 2 (len 2), 4 (len 2), 6 (len 1)
+    → modes [2, 4].
+  4: |
+    ```
+    prev = None; run = best = 0; modes = []
+    for v in inorder(root):
+        run = run + 1 if v == prev else 1; prev = v
+        if run > best: best = run; modes = [v]
+        elif run == best: modes.append(v)
+    ```
+tests:
+  visible:
+    - input: {root: [4, 2, 6, 2, 4]}
+      expected: [4, 2]
+    - input: {root: [7]}
+      expected: [7]
+  hidden:
+    - input: {root: [1, null, 2]}
+      expected: [1, 2]
+    - input: {root: [1, null, 1]}
+      expected: [1]
+    - input: {root: [2, 2, 2]}
+      expected: [2]
+    - input: {root: [5, 3, 8, 3, 4, 8, 9]}
+      expected: [8, 3]
+    - input: {root: [0, -1, 1]}
+      expected: [0, 1, -1]
+    - input: {root: [6, 2, 8, 0, 4, 7, 9, null, null, 2, 6]}
+      expected: [6, 2]
+    - input: {root: [10, 10, 12, 9, null, 12, 12]}
+      expected: [12]
+    - input: {root: [-5, -5, -5, -5]}
+      expected: [-5]

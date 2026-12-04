@@ -1,0 +1,177 @@
+slug: pocket-calculator
+title: 'Refactor: Pocket Calculator'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-data-driven
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** applies `ops` (each `[operator, number]`) to a running value starting at `start`, left to
+    right. Operators are "+", "-", "*", "max", "min"; any other operator is skipped and counted.
+    It returns `[final_value, skipped_count]`.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    start: 2
+    ops:
+    - - +
+      - 3
+    - - '*'
+      - 4
+    - - min
+      - 10
+  output: &id002
+  - 10
+  - 0
+- input: &id003
+    start: 0
+    ops:
+    - - '?'
+      - 1
+    - - max
+      - 7
+    - - '-'
+      - 2
+  output: &id004
+  - 5
+  - 1
+constraints: []
+signature:
+  function: calc
+  params:
+  - name: start
+    type: int
+  - name: ops
+    type: list[list]
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def calc(self, start: int, ops: list) -> List[int]:
+            v = start
+            c = 0
+            for o in ops:
+                if o[0] == "+":
+                    v = v + o[1]
+                elif o[0] == "-":
+                    v = v - o[1]
+                elif o[0] == "*":
+                    v = v * o[1]
+                elif o[0] == "max":
+                    if o[1] > v:
+                        v = o[1]
+                elif o[0] == "min":
+                    if o[1] < v:
+                        v = o[1]
+                else:
+                    c = c + 1
+            return [v, c]
+reference_solution:
+  python: |
+    import operator
+
+    OPERATIONS = {"+": operator.add, "-": operator.sub, "*": operator.mul, "max": max, "min": min}
+
+
+    class Solution:
+        def calc(self, start: int, ops: list) -> List[int]:
+            value, skipped = start, 0
+            for symbol, number in ops:
+                apply = OPERATIONS.get(symbol)
+                if apply is None:
+                    skipped += 1
+                else:
+                    value = apply(value, number)
+            return [value, skipped]
+refactor_goals:
+- Replace the if/elif chain with a dispatch dictionary
+- Unpack each op into named parts
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Every branch is 'combine value and number somehow'. Could the 'somehow' be looked up?
+  2: A dict from operator symbol to a two-argument function. `max` and `min` already are such functions.
+  3: The `operator` module has add/sub/mul; `OPERATIONS.get(symbol)` returns None for unknown ones.
+  4: '`for symbol, number in ops:` then one lookup, one call, and a skip counter.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      start: 5
+      ops: []
+    expected:
+    - 5
+    - 0
+  - input:
+      start: 1
+      ops:
+      - - /
+        - 2
+      - - '%'
+        - 3
+    expected:
+    - 1
+    - 2
+  - input:
+      start: -3
+      ops:
+      - - '*'
+        - -2
+    expected:
+    - 6
+    - 0
+  - input:
+      start: 10
+      ops:
+      - - max
+        - 3
+    expected:
+    - 10
+    - 0
+  - input:
+      start: 10
+      ops:
+      - - min
+        - 3
+    expected:
+    - 3
+    - 0
+  - input:
+      start: 0
+      ops:
+      - - +
+        - 1
+      - - +
+        - 1
+      - - +
+        - 1
+    expected:
+    - 3
+    - 0
+  - input:
+      start: 7
+      ops:
+      - - '-'
+        - 10
+      - - max
+        - 0
+    expected:
+    - 0
+    - 0
+  - input:
+      start: 4
+      ops:
+      - - MAX
+        - 9
+      - - '*'
+        - 0
+    expected:
+    - 0
+    - 1

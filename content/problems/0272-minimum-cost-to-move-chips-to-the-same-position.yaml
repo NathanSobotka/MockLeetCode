@@ -1,0 +1,86 @@
+slug: minimum-cost-to-move-chips-to-the-same-position
+title: Minimum Cost to Move Chips to The Same Position
+difficulty: easy
+source: classic
+leetcode: {number: 1217, url: "https://leetcode.com/problems/minimum-cost-to-move-chips-to-the-same-position/"}
+lists: []
+concepts: [greedy, arrays]
+description: |
+  `position[i]` is where chip `i` sits on a number line. Moving a chip by 2
+  (left or right) is free; moving it by 1 costs 1. Return the minimum cost to
+  bring all chips to the same position.
+examples:
+  - input: {position: [2, 4, 5]}
+    output: 1
+    explanation: "Move 5 to 4 (cost 1) and 2 to 4 (free)."
+  - input: {position: [7]}
+    output: 0
+constraints:
+  - "1 <= len(position) <= 100"
+  - "1 <= position[i] <= 10^9"
+signature:
+  function: min_cost_to_move_chips
+  params:
+    - {name: position, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_cost_to_move_chips(self, position: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_cost_to_move_chips(self, position: List[int]) -> int:
+            odd = sum(p % 2 for p in position)
+            # free moves keep parity: gather each parity class for free, then move the smaller class by 1
+            return min(odd, len(position) - odd)
+brute_force:
+  python: |
+    class Solution:
+        def min_cost_to_move_chips(self, position):
+            # try every chip's position as the meeting point; a chip costs 1 iff parities differ
+            return min(sum((p - t) % 2 for p in position) for t in position)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 60), "max": 100}[size]
+      top = 10 if size == "small" else 10**9
+      return {"position": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Free moves change a position by 2. What property of a position never
+    changes under free moves?
+  2: |
+    Parity. All even chips can gather on one even spot for free, all odd chips
+    on an adjacent odd spot for free. Then move the smaller group by 1 each.
+  3: |
+    [2, 4, 5]: evens 2, odds 1 → cost min(2, 1) = 1.
+  4: |
+    ```
+    odd = count of odd positions
+    return min(odd, n - odd)
+    ```
+tests:
+  visible:
+    - input: {position: [2, 4, 5]}
+      expected: 1
+    - input: {position: [7]}
+      expected: 0
+  hidden:
+    - input: {position: [1, 2]}
+      expected: 1
+    - input: {position: [1, 3, 5]}
+      expected: 0
+    - input: {position: [4, 6, 5, 7, 9]}
+      expected: 2
+    - input: {position: [1000000000, 1]}
+      expected: 1
+    - input: {position: [6, 9, 12, 15, 18]}
+      expected: 2
+    - input: {position: [4, 4, 4, 4]}
+      expected: 0
+    - input: {position: [1, 2, 3, 4, 5, 6, 7, 8]}
+      expected: 4
+    - input: {position: [11, 20, 31, 46, 57, 60, 71]}
+      expected: 3

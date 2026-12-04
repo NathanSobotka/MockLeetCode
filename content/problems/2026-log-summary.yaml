@@ -1,0 +1,223 @@
+slug: log-summary
+title: 'Refactor: Log Summary'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-extract-function
+- refactor-pythonic
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** summarises log lines of the form "<timestamp> <LEVEL> <message>" (ISO timestamps, which
+    sort as text). Lines that don't have three parts or whose level isn't ERROR, WARN or INFO are
+    skipped. It returns `[errors, warnings, infos, first_error_time, last_error_time,
+    most_common_error_message]`, using "" when there are no errors; ties between messages go to
+    the alphabetically first.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    lines:
+    - 2024-01-01T10:00 ERROR disk full
+    - 2024-01-01T09:00 INFO boot
+    - 2024-01-01T11:00 ERROR disk full
+  output: &id002
+  - 2
+  - 0
+  - 1
+  - 2024-01-01T10:00
+  - 2024-01-01T11:00
+  - disk full
+- input: &id003
+    lines: []
+  output: &id004
+  - 0
+  - 0
+  - 0
+  - ''
+  - ''
+  - ''
+constraints: []
+signature:
+  function: summarize
+  params:
+  - name: lines
+    type: list[str]
+  returns: list
+starter_code:
+  python: |
+    class Solution:
+        def summarize(self, lines: List[str]) -> list:
+            e = 0
+            w = 0
+            i = 0
+            f = ""
+            l = ""
+            c = {}
+            for line in lines:
+                p = line.split(" ", 2)
+                if len(p) == 3:
+                    if p[1] == "ERROR":
+                        e = e + 1
+                        if f == "":
+                            f = p[0]
+                        else:
+                            if p[0] < f:
+                                f = p[0]
+                        if p[0] > l:
+                            l = p[0]
+                        if p[2] in c:
+                            c[p[2]] = c[p[2]] + 1
+                        else:
+                            c[p[2]] = 1
+                    elif p[1] == "WARN":
+                        w = w + 1
+                    elif p[1] == "INFO":
+                        i = i + 1
+            b = ""
+            bc = 0
+            for msg in c:
+                if c[msg] > bc or (c[msg] == bc and msg < b):
+                    b = msg
+                    bc = c[msg]
+            return [e, w, i, f, l, b]
+reference_solution:
+  python: |
+    from collections import Counter
+
+    LEVELS = ("ERROR", "WARN", "INFO")
+
+
+    def parse(line: str):
+        """[timestamp, level, message], or None for a line to skip."""
+        parts = line.split(" ", 2)
+        if len(parts) != 3 or parts[1] not in LEVELS:
+            return None
+        return parts
+
+
+    def most_common(counter: Counter) -> str:
+        return min(counter, key=lambda message: (-counter[message], message), default="")
+
+
+    class Solution:
+        def summarize(self, lines: List[str]) -> list:
+            entries = [entry for entry in map(parse, lines) if entry]
+            per_level = Counter(level for _time, level, _message in entries)
+            errors = [(time, message) for time, level, message in entries if level == "ERROR"]
+            times = [time for time, _message in errors]
+            messages = Counter(message for _time, message in errors)
+            return [per_level["ERROR"], per_level["WARN"], per_level["INFO"],
+                    min(times, default=""), max(times, default=""), most_common(messages)]
+refactor_goals:
+- Parse each line in one small function
+- Counter for the counting
+- min/max instead of tracking first/last by hand
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: 'Separate the two jobs: turning a line into (time, level, message), and summarising the parsed entries.'
+  2: A `parse(line)` helper returns the three parts or None; filter out the Nones once.
+  3: '`Counter` counts levels and messages; `min(times, default='''')` and `max(...)` give the first and last error.'
+  4: 'The tie rule ''most common, then alphabetical'' is `min(counter, key=lambda m: (-counter[m], m))`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      lines:
+      - bad line
+    expected:
+    - 0
+    - 0
+    - 0
+    - ''
+    - ''
+    - ''
+  - input:
+      lines:
+      - t1 DEBUG noisy
+      - t2 WARN low battery
+    expected:
+    - 0
+    - 1
+    - 0
+    - ''
+    - ''
+    - ''
+  - input:
+      lines:
+      - 2024-05-05 ERROR b
+      - 2024-05-04 ERROR a
+    expected:
+    - 2
+    - 0
+    - 0
+    - '2024-05-04'
+    - '2024-05-05'
+    - a
+  - input:
+      lines:
+      - x ERROR same
+      - y ERROR same
+      - z ERROR other
+      - w ERROR other
+    expected:
+    - 4
+    - 0
+    - 0
+    - w
+    - z
+    - other
+  - input:
+      lines:
+      - a INFO one
+      - b INFO two
+      - c WARN three
+    expected:
+    - 0
+    - 1
+    - 2
+    - ''
+    - ''
+    - ''
+  - input:
+      lines:
+      - 2023-12-31 ERROR multi word message here
+      - 2024-01-01 ERROR multi word message here
+    expected:
+    - 2
+    - 0
+    - 0
+    - '2023-12-31'
+    - '2024-01-01'
+    - multi word message here
+  - input:
+      lines:
+      - 2024 ERROR
+      - 2024  ERROR spaced
+      - 2024 error lower
+    expected:
+    - 0
+    - 0
+    - 0
+    - ''
+    - ''
+    - ''
+  - input:
+      lines:
+      - 9 ERROR z
+      - 1 ERROR y
+      - 5 WARN x
+      - 3 ERROR y
+    expected:
+    - 3
+    - 1
+    - 0
+    - '1'
+    - '9'
+    - y

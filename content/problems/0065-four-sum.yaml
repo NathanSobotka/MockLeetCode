@@ -1,0 +1,124 @@
+slug: four-sum
+title: 4Sum
+difficulty: medium
+source: classic
+leetcode: {number: 18, url: "https://leetcode.com/problems/4sum/"}
+lists: []
+concepts: [two-pointers, arrays]
+description: |
+  Find every **distinct group of four values** `[a, b, c, d]` taken from four
+  different positions of `nums` such that `a + b + c + d == target`.
+
+  Each group appears only once in the answer. Groups, and the values inside
+  them, may be in any order.
+examples:
+  - input: {nums: [2, -1, 0, 3, -2, 1], target: 2}
+    output: [[-2, 0, 1, 3], [-1, 0, 1, 2], [-2, -1, 2, 3]]
+  - input: {nums: [3, 3, 3, 3, 3], target: 12}
+    output: [[3, 3, 3, 3]]
+constraints:
+  - "1 <= len(nums) <= 200"
+  - "-10^9 <= nums[i], target <= 10^9"
+signature:
+  function: four_sum
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: target, type: int}
+  returns: "list[list[int]]"
+comparator: unordered_nested
+starter_code:
+  python: |
+    class Solution:
+        def four_sum(self, nums: List[int], target: int) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def four_sum(self, nums: List[int], target: int) -> List[List[int]]:
+            nums = sorted(nums)
+            n = len(nums)
+            out = []
+            for i in range(n - 3):
+                if i > 0 and nums[i] == nums[i - 1]:
+                    continue
+                for j in range(i + 1, n - 2):
+                    if j > i + 1 and nums[j] == nums[j - 1]:
+                        continue
+                    lo, hi = j + 1, n - 1
+                    while lo < hi:
+                        s = nums[i] + nums[j] + nums[lo] + nums[hi]
+                        if s < target:
+                            lo += 1
+                        elif s > target:
+                            hi -= 1
+                        else:
+                            out.append([nums[i], nums[j], nums[lo], nums[hi]])
+                            lo += 1
+                            while lo < hi and nums[lo] == nums[lo - 1]:
+                                lo += 1
+                            hi -= 1
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def four_sum(self, nums, target):
+            from itertools import combinations
+            found = {tuple(sorted(c)) for c in combinations(nums, 4) if sum(c) == target}
+            return [list(t) for t in found]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 40), "max": 200}[size]
+      span = {"small": 3, "large": 20, "max": 10**9}[size]
+      nums = [rng.randint(-span, span) for _ in range(n)]
+      if n >= 4 and rng.random() < 0.7:
+          target = sum(rng.sample(nums, 4))
+      else:
+          target = rng.randint(-4 * span, 4 * span)
+      target = max(-10**9, min(10**9, target))
+      return {"nums": nums, "target": target}
+time_limit_ms: 4000
+complexity: {time: "O(n³)", space: "O(1) besides sorting and the output"}
+hints:
+  1: |
+    You know how to find all triples with a given sum in O(n²). How does that
+    extend to four values?
+  2: |
+    **Sort**, then fix the first **two** values with nested loops, and find
+    the remaining pair with **two pointers**. Skip repeated values at every
+    level so no group is produced twice.
+  3: |
+    Sorted [-2, -1, 0, 1, 2, 3], target 2. i = −2, j = −1: need 5 → (2, 3).
+    i = −2, j = 0: need 4 → (1, 3). i = −1, j = 0: need 3 → (1, 2).
+    The skip rule for j is `j > i + 1 and nums[j] == nums[j−1]`: it skips only
+    repeats *after* the first choice for j.
+  4: |
+    ```
+    sort nums
+    for i: (skip repeats)
+        for j > i: (skip repeats)
+            lo, hi = j+1, n-1
+            two-pointer search for target - nums[i] - nums[j], skipping repeats
+    ```
+tests:
+  visible:
+    - input: {nums: [2, -1, 0, 3, -2, 1], target: 2}
+      expected: [[-1, 0, 1, 2], [-2, 0, 1, 3], [-2, -1, 2, 3]]
+    - input: {nums: [3, 3, 3, 3, 3], target: 12}
+      expected: [[3, 3, 3, 3]]
+  hidden:
+    - input: {nums: [1], target: 1}
+      expected: []
+    - input: {nums: [1, 2, 3], target: 6}
+      expected: []
+    - input: {nums: [0, 0, 0, 0], target: 0}
+      expected: [[0, 0, 0, 0]]
+    - input: {nums: [0, 0, 0, 0], target: 1}
+      expected: []
+    - input: {nums: [1000000000, 1000000000, 1000000000, 1000000000], target: 1000000000}
+      expected: []
+    - input: {nums: [-3, -1, 0, 2, 4, 5], target: 1}
+      expected: [[-3, -1, 0, 5]]
+    - input: {nums: [-2, -2, -1, -1, 1, 1, 2, 2], target: 0}
+      expected: [[-1, -1, 1, 1], [-2, -1, 1, 2], [-2, -2, 2, 2]]
+    - input: {nums: [5, 5, 5, 5, 6], target: 21}
+      expected: [[5, 5, 5, 6]]

@@ -1,0 +1,164 @@
+slug: evaluate-reverse-polish-notation
+title: Evaluate Reverse Polish Notation
+difficulty: medium
+source: classic
+leetcode: {number: 150, url: "https://leetcode.com/problems/evaluate-reverse-polish-notation/"}
+lists: [neetcode150]
+concepts: [stacks]
+description: |
+  In **Reverse Polish Notation** (postfix), each operator comes *after* its two
+  operands, so no brackets are ever needed. For example, `3 4 + 2 *` means
+  `(3 + 4) * 2`.
+
+  `tokens` is a valid RPN expression split into tokens: integers and the
+  operators `+`, `-`, `*`, `/`. Evaluate it and return the integer result.
+
+  Division between integers **truncates toward zero** (so `-7 / 2` is `-3`).
+  No division by zero occurs, and every intermediate value fits in a 32-bit
+  signed integer.
+examples:
+  - input: {tokens: ["3", "4", "+", "2", "*"]}
+    output: 14
+  - input: {tokens: ["9", "-4", "/", "1", "-"]}
+    output: -3
+    explanation: "9 / -4 truncates to -2, then -2 - 1 = -3."
+constraints:
+  - "1 <= len(tokens) <= 10^4"
+  - "each token is an operator or an integer in [-200, 200]"
+signature:
+  function: eval_rpn
+  params:
+    - {name: tokens, type: "list[str]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def eval_rpn(self, tokens: List[str]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def eval_rpn(self, tokens: List[str]) -> int:
+            stack = []
+            for tok in tokens:
+                if tok in ("+", "-", "*", "/"):
+                    b = stack.pop()  # the right operand is on top
+                    a = stack.pop()
+                    if tok == "+":
+                        stack.append(a + b)
+                    elif tok == "-":
+                        stack.append(a - b)
+                    elif tok == "*":
+                        stack.append(a * b)
+                    else:
+                        stack.append(int(a / b))  # truncate toward zero, unlike //
+                else:
+                    stack.append(int(tok))
+            return stack[0]
+brute_force:
+  python: |
+    class Solution:
+        def eval_rpn(self, tokens):
+            # repeatedly collapse the first "number number operator" triple
+            items = list(tokens)
+            ops = {"+", "-", "*", "/"}
+            while len(items) > 1:
+                for i in range(2, len(items)):
+                    if items[i] in ops and items[i - 1] not in ops and items[i - 2] not in ops:
+                        a, b = int(items[i - 2]), int(items[i - 1])
+                        op = items[i]
+                        if op == "+":
+                            v = a + b
+                        elif op == "-":
+                            v = a - b
+                        elif op == "*":
+                            v = a * b
+                        else:
+                            q = abs(a) // abs(b)
+                            v = q if (a >= 0) == (b >= 0) else -q
+                        items[i - 2:i + 1] = [str(v)]
+                        break
+            return int(items[0])
+generator: |
+  def generate(rng, size):
+      leaves = {"small": rng.randint(1, 4), "large": rng.randint(1, 200), "max": 5000}[size]
+      # build a random expression tree bottom-up, keeping values small and avoiding /0
+      def build(n):
+          if n == 1:
+              v = rng.randint(-200, 200)
+              return [str(v)], v
+          k = rng.randint(1, n - 1)
+          lt, lv = build(k)
+          rt, rv = build(n - k)
+          choices = ["+", "-"]
+          if abs(lv * rv) < 10**6:
+              choices.append("*")
+          if rv != 0:
+              choices.append("/")
+          op = rng.choice(choices)
+          if op == "+": v = lv + rv
+          elif op == "-": v = lv - rv
+          elif op == "*": v = lv * rv
+          else:
+              q = abs(lv) // abs(rv); v = q if (lv >= 0) == (rv >= 0) else -q
+          if abs(v) > 10**6:
+              op, v = "-", lv - rv
+              if abs(v) > 10**6:
+                  op, v = "+", lv + rv
+          return lt + rt + [op], v
+      import sys
+      sys.setrecursionlimit(20000)
+      if size == "max":
+          tokens, value = ["1"], 1
+          for _ in range(leaves - 1):  # a long left-deep chain: 1 1 + 1 + ...
+              tokens += ["1", "+"]
+          return {"tokens": tokens}
+      tokens, _ = build(leaves)
+      return {"tokens": tokens}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    When you reach an operator, which two values does it apply to? Where were
+    they most recently seen?
+  2: |
+    Use a **stack**. Push numbers; on an operator, pop two values, apply the
+    operator, and push the result. The first value popped is the **right**
+    operand, which matters for `-` and `/`.
+  3: |
+    ["9", "-4", "/", "1", "-"]: push 9, push −4. "/" pops −4 then 9 → 9 / −4 =
+    −2.25 → truncates to −2. Push 1. "−" pops 1 then −2 → −3.
+    In Python, `//` rounds *down* (−3), so use `int(a / b)` instead.
+  4: |
+    ```
+    stack = []
+    for tok in tokens:
+        if tok is an operator:
+            b = pop(); a = pop(); push(a op b)   # division truncates toward 0
+        else: push(int(tok))
+    return stack[0]
+    ```
+tests:
+  visible:
+    - input: {tokens: ["3", "4", "+", "2", "*"]}
+      expected: 14
+    - input: {tokens: ["9", "-4", "/", "1", "-"]}
+      expected: -3
+  hidden:
+    - input: {tokens: ["42"]}
+      expected: 42
+    - input: {tokens: ["-200"]}
+      expected: -200
+    - input: {tokens: ["7", "2", "/"]}
+      expected: 3
+    - input: {tokens: ["-7", "2", "/"]}
+      expected: -3
+    - input: {tokens: ["5", "8", "-"]}
+      expected: -3
+    - input: {tokens: ["2", "3", "4", "*", "+"]}
+      expected: 14
+    - input: {tokens: ["6", "2", "3", "+", "-", "11", "*"]}
+      expected: 11
+    - input: {tokens: ["1", "3", "/", "5", "+"]}
+      expected: 5
+    - input: {tokens: ["15", "7", "1", "1", "+", "-", "/", "3", "*"]}
+      expected: 9

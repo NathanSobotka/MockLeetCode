@@ -1,0 +1,100 @@
+slug: longest-unique-run
+title: 'Debug: Longest Unique Run'
+difficulty: hard
+mode: debug
+concepts:
+- debug-state
+- sliding-window
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `longest_unique` returns the length of the longest stretch of `s` in which no
+    character repeats.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    s: abcabcbb
+  output: 3
+- input: &id002
+    s: abba
+  output: 2
+constraints: []
+signature:
+  function: longest_unique
+  params:
+  - name: s
+    type: str
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_unique(self, s: str) -> int:
+            last = {}
+            left = best = 0
+            for right, ch in enumerate(s):
+                if ch in last:
+                    left = last[ch] + 1
+                last[ch] = right
+                best = max(best, right - left + 1)
+            return best
+reference_solution:
+  python: |
+    class Solution:
+        def longest_unique(self, s: str) -> int:
+            last = {}
+            left = best = 0
+            for right, ch in enumerate(s):
+                if ch in last:
+                    left = max(left, last[ch] + 1)
+                last[ch] = right
+                best = max(best, right - left + 1)
+            return best
+bug:
+  lines:
+  - 7
+  summary: '`left` can jump BACKWARDS to just after an old occurrence that is already outside the window (e.g. "abba"),
+    letting a repeat back in.'
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: Most strings pass. Try "abba" by hand.
+  2: At the final 'a' in "abba", where is `left` before and after the update?
+  3: 'Line 7: the window''s left edge must never move left.'
+  4: '`left = max(left, last[ch] + 1)`.'
+tests:
+  visible:
+  - input: *id001
+    expected: 3
+  - input: *id002
+    expected: 2
+  hidden:
+  - input:
+      s: ''
+    expected: 0
+  - input:
+      s: a
+    expected: 1
+  - input:
+      s: aaaa
+    expected: 1
+  - input:
+      s: pwwkew
+    expected: 3
+  - input:
+      s: tmmzuxt
+    expected: 5
+  - input:
+      s: abcdef
+    expected: 6
+  - input:
+      s: dvdf
+    expected: 3
+  - input:
+      s: abccbaxyz
+    expected: 6
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(1000, 5000), "max": 100000}[size]
+      return {"s": "".join(rng.choice("abcdefghij") for _ in range(n))}

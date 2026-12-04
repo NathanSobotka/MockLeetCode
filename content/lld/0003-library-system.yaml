@@ -1,0 +1,164 @@
+slug: library-system
+title: Community Library Lending
+difficulty: easy
+target_minutes: 40
+prompt: |
+  Design the lending system for a community library.
+
+  The library owns several physical copies of many titles. Members can search the catalog,
+  borrow available copies, return them, and place a hold on a title when every copy is out.
+  Loans have due dates; late returns create fines. Librarians add titles and copies and can
+  block a member who owes too much.
+
+  Focus on the domain classes and their behaviour. Start by asking clarifying questions.
+
+stages:
+  clarify:
+    goal: "Clarify loan limits, loan length, how holds are ordered, how fines work, and who can do what."
+    interviewer_focus:
+      - Does the student separate a title (the book) from a copy (the physical item)?
+      - Do they ask about borrowing limits per member and renewals?
+      - Do they ask how holds are queued and how long a held copy is kept?
+      - Do they clarify member vs librarian actions?
+  classes:
+    goal: "Identify the core classes and what each is responsible for."
+    interviewer_focus:
+      - Title (or Book), Copy, Member, Loan, Hold, Fine, Catalog/search
+      - Is Loan a first-class object rather than fields on Copy?
+      - Where does the fine calculation live?
+      - Librarian operations kept separate from member operations
+  relationships:
+    goal: "Show how borrowing, returning and holds flow through the classes."
+    interviewer_focus:
+      - borrow(member, copy) checks limits and blocks, creates a Loan, marks the copy unavailable
+      - return(copy) closes the loan, computes any fine, then serves the first waiting hold
+      - Title has many Copies; Member has many Loans and Holds
+      - Search by title, author or keyword through a Catalog
+  patterns:
+    goal: "Apply design principles where they make the rules easier to change."
+    interviewer_focus:
+      - Fine policy as a strategy (per day, capped, waived for children)
+      - Lending rules (limits, blocks) checked by a policy object, not scattered
+      - Notifications via observer or a notifier interface (email, SMS)
+      - Copy status as a small state machine (available, on loan, on hold shelf, lost)
+  new_requirement:
+    goal: "Extend the design to the new requirement cleanly."
+    interviewer_focus:
+      - Can e-books with simultaneous-use licences be added without breaking physical copies?
+      - Inter-branch transfers for holds
+      - Does the student reuse Loan and Hold rather than duplicating them?
+      - New edge cases from licences expiring
+
+rubric:
+  requirements:
+    strong: Separates titles from copies, asks about limits, renewals, hold order and fine rules, and records assumptions.
+    weak: Treats a book and its copies as one thing; ignores holds or fines.
+  class_design:
+    strong: Title, Copy, Member, Loan, Hold, Fine and Catalog with clear responsibilities; Loan holds the dates.
+    weak: Book class with borrower and due-date fields; logic spread across unrelated classes.
+  solid:
+    strong: Fine and lending rules are policies; notifications go through an interface; classes have single responsibilities.
+    weak: Fine rules hard-coded inside return(); notification code inside the domain classes.
+  extensibility:
+    strong: New item types, fine rules and notification channels can be added by new classes; the new requirement fits.
+    weak: Adding e-books or a new fine rule requires editing the core borrowing code.
+  edge_cases:
+    strong: Handles borrowing the last copy concurrently, holds when copies return, lost or damaged copies, blocked members, and renewals blocked by holds.
+    weak: Only borrow and return of an available book are considered.
+
+hints:
+  1: If the library has three copies of the same novel, what is one "thing" and what are three "things"?
+  2: Make the loan itself an object with its own dates and status; the copy just knows whether it is available.
+  3: "Title has many Copies. Member.borrow(copy): a LendingPolicy checks limits and blocks, then creates a Loan(copy, member, due_date) and marks the copy ON_LOAN. Returning closes the Loan, a FinePolicy computes any fine, and if the Title has holds the copy goes to ON_HOLD_SHELF for the first member in the queue."
+  4: |
+    borrow(member, copy):
+      policy.check(member)               # limit, block, outstanding fines
+      require copy.status == AVAILABLE (or held for this member)
+      loan = Loan(member, copy, today, today + loan_days); copy.status = ON_LOAN
+    return(copy):
+      loan = copy.active_loan; loan.close(today)
+      fine = fine_policy.compute(loan); if fine: member.fines.add(fine)
+      hold = copy.title.holds.pop_first()
+      if hold: copy.status = ON_HOLD_SHELF; notifier.notify(hold.member) else: copy.status = AVAILABLE
+
+new_requirement: |
+  The library now offers **e-books**. Each e-book title has a licence for a fixed number of
+  simultaneous loans, loans end automatically after 14 days, and some licences expire after
+  a number of total checkouts. Members can still place holds on e-books.
+  How does your design change?
+
+reference_design: |
+  **Core idea:** separate the catalog entry (Title) from lendable items, make Loan and Hold
+  first-class objects, and keep changeable rules in policies.
+
+  ```mermaid
+  classDiagram
+    class Title {
+      +isbn: str
+      +name: str
+      +authors: List~str~
+      +copies: List~LendableItem~
+      +holds: Queue~Hold~
+    }
+    class LendableItem {
+      <<abstract>>
+      +id: str
+      +is_available() bool
+    }
+    class PhysicalCopy {
+      +status: CopyStatus
+    }
+    class Member {
+      +id: str
+      +loans: List~Loan~
+      +fines: List~Fine~
+      +blocked: bool
+    }
+    class Loan {
+      +item: LendableItem
+      +member: Member
+      +borrowed_on: date
+      +due_on: date
+      +returned_on: date
+      +close(day)
+    }
+    class Hold {
+      +member: Member
+      +title: Title
+      +placed_at: datetime
+    }
+    class LendingPolicy {
+      <<interface>>
+      +check(member, item)
+    }
+    class FinePolicy {
+      <<interface>>
+      +compute(loan) Money
+    }
+    class Notifier {
+      <<interface>>
+      +notify(member, message)
+    }
+    Title "1" *-- "many" LendableItem
+    Title "1" o-- "many" Hold
+    LendableItem <|-- PhysicalCopy
+    LendableItem <|-- EBookLicence
+    Member "1" o-- "many" Loan
+    Loan --> LendableItem
+    Hold --> Member
+    LibraryService --> LendingPolicy
+    LibraryService --> FinePolicy
+    LibraryService --> Notifier
+  ```
+
+  **Key decisions**
+  - Title vs copy: holds are placed on a Title; loans are on a specific item.
+  - Loan stores dates, so history and fines don't need extra fields on the copy.
+  - Lending, fine and notification rules are interfaces (open/closed).
+
+  **New requirement:** `EBookLicence` is another `LendableItem` whose `is_available()` compares
+  active loans with the licence limit; an expiry job closes loans after 14 days; a licence that
+  reaches its checkout cap stops being lendable. Holds and loans are reused unchanged.
+
+  **Edge cases:** two members taking the last copy at once, hold pickup timeouts, lost/damaged
+  copies, renewals blocked when others are waiting, blocked members, fines capped at the item price.

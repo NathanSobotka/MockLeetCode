@@ -1,0 +1,309 @@
+slug: shipping-strategy
+title: 'Pattern: Checkout (Strategy)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-core
+- patterns-principles
+pattern: strategy
+description: |
+  Compute shipping with interchangeable algorithms, using the **Strategy** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Checkout()` | no method chosen yet |
+  | `set_method(name)` | True if `name` is known (and it becomes the method); False keeps the current one |
+  | `cost(weight)` | shipping cost with the current method, or -1 if none was chosen |
+  | `methods()` | the known method names, sorted |
+
+  Methods: `standard` = 5 + weight, `express` = 10 + 2 × weight, `pickup` = 0, `economy` = max(3, weight // 2).
+
+  **Design goal:** one strategy class per method, each with `cost(weight)`. `Checkout.cost` delegates to the
+  current strategy object and contains no if/elif on method names.
+examples:
+- input: &id001
+    operations:
+    - Checkout
+    - cost
+    - set_method
+    - cost
+    - set_method
+    - cost
+    arguments:
+    - []
+    - - 4
+    - - express
+    - - 4
+    - - drone
+    - - 4
+  output: &id002
+  - null
+  - -1
+  - true
+  - 18
+  - false
+  - 18
+constraints: []
+signature:
+  class_name: Checkout
+  returns: list
+starter_code:
+  python: |
+    class Checkout:
+        """Strategy: one class per shipping method with cost(weight); Checkout holds the current
+        strategy object and delegates to it."""
+
+        def set_method(self, name: str) -> bool:
+            raise NotImplementedError
+
+        def cost(self, weight: int) -> int:
+            raise NotImplementedError
+
+        def methods(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Standard:
+        def cost(self, weight):
+            return 5 + weight
+
+
+    class Express:
+        def cost(self, weight):
+            return 10 + 2 * weight
+
+
+    class Pickup:
+        def cost(self, weight):
+            return 0
+
+
+    class Economy:
+        MINIMUM = 3
+
+        def cost(self, weight):
+            return max(self.MINIMUM, weight // 2)
+
+
+    STRATEGIES = {"standard": Standard, "express": Express, "pickup": Pickup, "economy": Economy}
+
+
+    class Checkout:
+        def __init__(self):
+            self.strategy = None
+
+        def set_method(self, name: str) -> bool:
+            if name not in STRATEGIES:
+                return False
+            self.strategy = STRATEGIES[name]()
+            return True
+
+        def cost(self, weight: int) -> int:
+            return -1 if self.strategy is None else self.strategy.cost(weight)
+
+        def methods(self) -> list:
+            return sorted(STRATEGIES)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      strategies = implementers(tree, "cost", exclude=("Checkout",))
+      if len(strategies) < 4:
+          issues.append(f"Expected one strategy class per shipping method with cost(weight) (found {len(strategies)}, need 4).")
+      _, ms = entry(tree, "Checkout")
+      if "cost" in ms:
+          hits = string_compares(ms["cost"], {"standard", "express", "pickup", "economy"})
+          if hits:
+              issues.append(f"Checkout.cost compares method names ({', '.join(hits)}): delegate to the strategy object.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: What changes between shipping methods? Only the formula. Make each formula an object.
+  2: Four tiny classes, each with `cost(weight)`; a dict maps names to classes.
+  3: set_method looks the name up and stores an instance; cost() just calls `self.strategy.cost(weight)`.
+  4: Remember -1 before any method is chosen, and that an unknown name keeps the old strategy.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Checkout
+      - methods
+      - set_method
+      - cost
+      - cost
+      arguments:
+      - []
+      - []
+      - - economy
+      - - 3
+      - - 20
+    expected:
+    - null
+    - - economy
+      - express
+      - pickup
+      - standard
+    - true
+    - 3
+    - 10
+  hidden:
+  - input:
+      operations:
+      - Checkout
+      - set_method
+      - cost
+      arguments:
+      - []
+      - - standard
+      - - 0
+    expected:
+    - null
+    - true
+    - 5
+  - input:
+      operations:
+      - Checkout
+      - set_method
+      - cost
+      arguments:
+      - []
+      - - pickup
+      - - 100
+    expected:
+    - null
+    - true
+    - 0
+  - input:
+      operations:
+      - Checkout
+      - set_method
+      - cost
+      arguments:
+      - []
+      - - Express
+      - - 1
+    expected:
+    - null
+    - false
+    - -1
+  - input:
+      operations:
+      - Checkout
+      - set_method
+      - cost
+      - cost
+      - cost
+      arguments:
+      - []
+      - - economy
+      - - 6
+      - - 7
+      - - 8
+    expected:
+    - null
+    - true
+    - 3
+    - 3
+    - 4
+  - input:
+      operations:
+      - Checkout
+      - set_method
+      - set_method
+      - cost
+      arguments:
+      - []
+      - - express
+      - - standard
+      - - 10
+    expected:
+    - null
+    - true
+    - true
+    - 15
+  - input:
+      operations:
+      - Checkout
+      - set_method
+      - cost
+      arguments:
+      - []
+      - - ''
+      - - 5
+    expected:
+    - null
+    - false
+    - -1
+  - input:
+      operations:
+      - Checkout
+      - set_method
+      - set_method
+      - cost
+      arguments:
+      - []
+      - - standard
+      - - teleport
+      - - 2
+    expected:
+    - null
+    - true
+    - false
+    - 7
+  - input:
+      operations:
+      - Checkout
+      - methods
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - - economy
+      - express
+      - pickup
+      - standard

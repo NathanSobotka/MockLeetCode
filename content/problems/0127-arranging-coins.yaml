@@ -1,0 +1,101 @@
+slug: arranging-coins
+title: Arranging Coins
+difficulty: easy
+source: classic
+leetcode: {number: 441, url: "https://leetcode.com/problems/arranging-coins/"}
+lists: []
+concepts: [binary-search]
+description: |
+  You build a staircase from `n` coins: row 1 gets 1 coin, row 2 gets 2
+  coins, row `i` gets `i` coins. The last row may end up incomplete.
+
+  Return how many rows are **complete**.
+examples:
+  - input: {n: 8}
+    output: 3
+    explanation: "Rows of 1, 2 and 3 use 6 coins; the 4th row only gets 2 of its 4."
+  - input: {n: 10}
+    output: 4
+constraints:
+  - "1 <= n <= 2^31 - 1"
+signature:
+  function: arrange_coins
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def arrange_coins(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def arrange_coins(self, n: int) -> int:
+            lo, hi = 0, n
+            while lo < hi:
+                mid = (lo + hi + 1) // 2
+                if mid * (mid + 1) // 2 <= n:   # coins needed for `mid` full rows
+                    lo = mid
+                else:
+                    hi = mid - 1
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def arrange_coins(self, n):
+            rows = 0
+            while n >= rows + 1:
+                rows += 1
+                n -= rows
+            return rows
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          return {"n": rng.randint(1, 40)}
+      if size == "max":
+          return {"n": 2**31 - 1}
+      k = rng.randint(1, 65000)
+      return {"n": min(2**31 - 1, k * (k + 1) // 2 + rng.choice([-1, 0, 1, rng.randint(0, k)]))}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    How many coins do `k` complete rows need? Write it as a formula in k.
+  2: |
+    `k` rows need `k·(k+1)/2` coins, which grows with k. **Binary search** for
+    the largest k whose cost is ≤ n.
+  3: |
+    n = 8: k = 3 costs 6 ≤ 8, k = 4 costs 10 > 8, so 3.
+    (There's also a closed form with a square root, but binary search avoids
+    floating-point rounding issues.)
+  4: |
+    ```
+    lo, hi = 0, n
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if mid*(mid+1)//2 <= n: lo = mid else: hi = mid - 1
+    return lo
+    ```
+tests:
+  visible:
+    - input: {n: 8}
+      expected: 3
+    - input: {n: 10}
+      expected: 4
+  hidden:
+    - input: {n: 1}
+      expected: 1
+    - input: {n: 2}
+      expected: 1
+    - input: {n: 3}
+      expected: 2
+    - input: {n: 6}
+      expected: 3
+    - input: {n: 14}
+      expected: 4
+    - input: {n: 15}
+      expected: 5
+    - input: {n: 2147483647}
+      expected: 65535
+    - input: {n: 1000000}
+      expected: 1413

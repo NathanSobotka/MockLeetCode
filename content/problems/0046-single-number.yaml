@@ -1,0 +1,97 @@
+slug: single-number
+title: Single Number
+difficulty: easy
+source: classic
+leetcode: {number: 136, url: "https://leetcode.com/problems/single-number/"}
+lists: []
+concepts: [arrays, hash-maps]
+description: |
+  In the non-empty list `nums`, every value appears **exactly twice** except
+  for one value, which appears once. Return that value.
+
+  A hash set solves it easily; the challenge is O(n) time with **O(1)** extra
+  space.
+examples:
+  - input: {nums: [6, 3, 6]}
+    output: 3
+  - input: {nums: [-4, 9, 9, 1, 1]}
+    output: -4
+constraints:
+  - "1 <= len(nums) <= 30001 (always odd)"
+  - "-30000 <= nums[i] <= 30000"
+signature:
+  function: single_number
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def single_number(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def single_number(self, nums: List[int]) -> int:
+            result = 0
+            for x in nums:
+                result ^= x  # pairs cancel: a ^ a == 0
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def single_number(self, nums):
+            for x in nums:
+                if nums.count(x) == 1:
+                    return x
+generator: |
+  def generate(rng, size):
+      pairs = {"small": rng.randint(0, 4), "large": rng.randint(0, 1500), "max": 15000}[size]
+      span = 6 if size == "small" else 30000
+      pool = rng.sample(range(-span, span + 1), min(pairs + 1, 2 * span + 1))
+      single, doubled = pool[0], pool[1:pairs + 1]
+      nums = [single] + doubled + doubled
+      rng.shuffle(nums)
+      if size == "max":
+          nums.remove(single)
+          nums.append(single)  # single value last: slowest for naive scans
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Is there an operation that makes a pair of equal numbers disappear and
+    leaves any other number unchanged?
+  2: |
+    **XOR**: `a ^ a == 0`, `a ^ 0 == a`, and XOR is order-independent. XOR
+    everything together and the pairs cancel out.
+  3: |
+    [6, 3, 6]: 0 ^ 6 = 6, 6 ^ 3 = 5, 5 ^ 6 = 3. The answer is 3.
+  4: |
+    ```
+    result = 0
+    for x in nums: result ^= x
+    return result
+    ```
+tests:
+  visible:
+    - input: {nums: [6, 3, 6]}
+      expected: 3
+    - input: {nums: [-4, 9, 9, 1, 1]}
+      expected: -4
+  hidden:
+    - input: {nums: [7]}
+      expected: 7
+    - input: {nums: [0, 5, 5]}
+      expected: 0
+    - input: {nums: [-1, -1, -2]}
+      expected: -2
+    - input: {nums: [1, 2, 3, 2, 1]}
+      expected: 3
+    - input: {nums: [30000, -30000, 30000]}
+      expected: -30000
+    - input: {nums: [11, 3, 7, 3, 11]}
+      expected: 7
+    - input: {nums: [8, 8, 0]}
+      expected: 0
+    - input: {nums: [10, 20, 30, 40, 30, 20, 10]}
+      expected: 40

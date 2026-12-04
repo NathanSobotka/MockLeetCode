@@ -1,0 +1,117 @@
+slug: largest-divisible-subset
+title: Largest Divisible Subset
+difficulty: medium
+source: classic
+leetcode: {number: 368, url: "https://leetcode.com/problems/largest-divisible-subset/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  `nums` holds distinct positive integers. Return a largest subset in which,
+  for **every pair** `(a, b)`, one divides the other. If several subsets have
+  the largest size, return any of them, in any order.
+examples:
+  - input: {nums: [3, 6, 2, 12]}
+    output: [3, 6, 12]
+    explanation: "[2, 6, 12] is also correct."
+  - input: {nums: [5, 7]}
+    output: [5]
+constraints:
+  - "1 <= len(nums) <= 1000; 1 <= nums[i] <= 2 * 10^9; all values distinct"
+signature:
+  function: largest_divisible_subset
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        if not isinstance(actual, list) or len(actual) != len(expected):
+            return False
+        if len(set(actual)) != len(actual) or not set(actual) <= set(input["nums"]):
+            return False
+        vals = sorted(actual)
+        # in a sorted chain, checking neighbours is enough: divisibility is transitive
+        return all(b % a == 0 for a, b in zip(vals, vals[1:]))
+starter_code:
+  python: |
+    class Solution:
+        def largest_divisible_subset(self, nums: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def largest_divisible_subset(self, nums: List[int]) -> List[int]:
+            nums = sorted(nums)
+            n = len(nums)
+            size = [1] * n            # largest valid chain ending at nums[i]
+            prev = [-1] * n           # previous element of that chain
+            for i in range(n):
+                for j in range(i):
+                    # after sorting, a chain is valid iff each element divides the next
+                    if nums[i] % nums[j] == 0 and size[j] + 1 > size[i]:
+                        size[i], prev[i] = size[j] + 1, j
+            i = max(range(n), key=lambda k: size[k])
+            out = []
+            while i != -1:            # walk back along the chain
+                out.append(nums[i])
+                i = prev[i]
+            return out[::-1]
+brute_force:
+  python: |
+    class Solution:
+        def largest_divisible_subset(self, nums):
+            n, best = len(nums), []
+            for mask in range(1, 1 << n):
+                pick = sorted(nums[i] for i in range(n) if mask >> i & 1)
+                if len(pick) > len(best) and all(b % a == 0 for a, b in zip(pick, pick[1:])):
+                    best = pick
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 13), "max": 1000}[size]
+      if size == "max":
+          return {"nums": rng.sample(range(1, 2 * 10**9), n)}
+      pool = list(range(1, 65))
+      return {"nums": rng.sample(pool, n)}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Sort the numbers. In a valid subset listed in increasing order, how does each
+    element relate to the next one? Does that make the check simpler?
+  2: |
+    Each one divides the next, and that's enough (divisibility is transitive).
+    So it's a longest-chain DP like LIS: `size[i] = 1 + max size[j]` over
+    `j < i` with `nums[i] % nums[j] == 0`. Store the predecessor to rebuild it.
+  3: |
+    Sorted [2, 3, 6, 12]: sizes 1, 1, 2 (via 2 or 3), 3 (via 6). Walking back from
+    12 gives 12, 6, 2 (or 3).
+  4: |
+    ```
+    sort; size = [1]*n; prev = [-1]*n
+    for i: for j < i: if nums[i] % nums[j] == 0 and size[j] + 1 > size[i]: update
+    rebuild from the index with the biggest size
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 6, 2, 12]}
+      expected: [3, 6, 12]
+    - input: {nums: [5, 7]}
+      expected: [5]
+  hidden:
+    - input: {nums: [1]}
+      expected: [1]
+    - input: {nums: [2, 16, 4, 8]}
+      expected: [2, 4, 8, 16]
+    - input: {nums: [8, 4, 2, 1]}
+      expected: [1, 2, 4, 8]
+    - input: {nums: [2, 3, 5, 7]}
+      expected: [2]
+    - input: {nums: [4, 8, 10, 240]}
+      expected: [4, 8, 240]
+    - input: {nums: [1, 3, 9, 27, 2, 4]}
+      expected: [1, 3, 9, 27]
+    - input: {nums: [5, 9, 18, 54, 108, 540, 90, 180, 360, 720]}
+      expected: [9, 18, 90, 180, 360, 720]
+    - input: {nums: [6, 12, 24, 36, 72, 7, 14, 28]}
+      expected: [6, 12, 24, 72]

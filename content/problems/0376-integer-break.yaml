@@ -1,0 +1,97 @@
+slug: integer-break
+title: Integer Break
+difficulty: medium
+source: classic
+leetcode: {number: 343, url: "https://leetcode.com/problems/integer-break/"}
+lists: []
+concepts: [dynamic-programming, greedy]
+description: |
+  Split the integer `n` into a sum of **at least two** positive integers so
+  that their product is as large as possible. Return that product.
+examples:
+  - input: {n: 7}
+    output: 12
+    explanation: "7 = 3 + 4 → 12 (also 3 + 2 + 2)."
+  - input: {n: 4}
+    output: 4
+    explanation: "2 + 2."
+constraints:
+  - "2 <= n <= 58"
+signature:
+  function: integer_break
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def integer_break(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def integer_break(self, n: int) -> int:
+            # best[v]: largest product from v, where v may also stay whole (not split)
+            best = [0, 1] + [0] * (n - 1)
+            for v in range(2, n + 1):
+                for first in range(1, v):
+                    rest = v - first
+                    # split off `first`; the rest is either kept whole or split further
+                    best[v] = max(best[v], first * max(rest, best[rest]))
+            return best[n]
+brute_force:
+  python: |
+    class Solution:
+        def integer_break(self, n):
+            # well-known closed form: use as many 3s as possible, never leave a 1
+            if n <= 3:
+                return n - 1
+            q, r = divmod(n, 3)
+            if r == 0:
+                return 3 ** q
+            if r == 1:
+                return 3 ** (q - 1) * 4
+            return 3 ** q * 2
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(2, 10), "large": rng.randint(2, 40), "max": 58}[size]}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Pick the first part of the split. The rest can either stay whole or be
+    split again. How does that give a recurrence?
+  2: |
+    `best[v] = max over first of first · max(v − first, best[v − first])`. The
+    `max(rest, best[rest])` lets the remainder stay unsplit; the outer split
+    already guarantees at least two parts.
+  3: |
+    Pattern behind it: parts of size 3 are optimal (2 + 2 when a 4 is left).
+    7 = 3 + 4 → 3 · 4 = 12; 10 = 3 + 3 + 4 → 36.
+  4: |
+    ```
+    best[1] = 1
+    for v in 2..n: best[v] = max(f * max(v - f, best[v - f]) for f in 1..v-1)
+    ```
+tests:
+  visible:
+    - input: {n: 7}
+      expected: 12
+    - input: {n: 4}
+      expected: 4
+  hidden:
+    - input: {n: 3}
+      expected: 2
+    - input: {n: 5}
+      expected: 6
+    - input: {n: 6}
+      expected: 9
+    - input: {n: 8}
+      expected: 18
+    - input: {n: 11}
+      expected: 54
+    - input: {n: 25}
+      expected: 8748
+    - input: {n: 50}
+      expected: 86093442
+    - input: {n: 58}
+      expected: 1549681956

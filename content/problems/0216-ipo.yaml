@@ -1,0 +1,120 @@
+slug: ipo
+title: IPO
+difficulty: hard
+source: classic
+leetcode: {number: 502, url: "https://leetcode.com/problems/ipo/"}
+lists: []
+concepts: [heaps, greedy]
+description: |
+  You start with capital `w` and may complete **at most `k`** distinct
+  projects, one after another. Project `i` can be started only if your current
+  capital is at least `capital[i]`; finishing it adds `profits[i]` to your
+  capital (the required capital is not spent).
+
+  Return the largest capital you can end with.
+examples:
+  - input: {k: 2, w: 0, profits: [2, 5, 3], capital: [0, 2, 1]}
+    output: 7
+    explanation: "Do project 0 (capital 2), then project 1 (capital 7)."
+  - input: {k: 1, w: 0, profits: [9], capital: [1]}
+    output: 0
+    explanation: Nothing is affordable.
+constraints:
+  - "1 <= k <= 10^5, 0 <= w <= 10^9"
+  - "1 <= n <= 10^5, 0 <= profits[i] <= 10^4, 0 <= capital[i] <= 10^9"
+signature:
+  function: find_maximized_capital
+  params:
+    - {name: k, type: int}
+    - {name: w, type: int}
+    - {name: profits, type: "list[int]"}
+    - {name: capital, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_maximized_capital(self, k: int, w: int, profits: List[int], capital: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def find_maximized_capital(self, k: int, w: int, profits: List[int], capital: List[int]) -> int:
+            projects = sorted(zip(capital, profits))   # by required capital
+            available = []                              # max-heap of profits we can afford now
+            i = 0
+            for _ in range(k):
+                while i < len(projects) and projects[i][0] <= w:
+                    heapq.heappush(available, -projects[i][1])
+                    i += 1
+                if not available:
+                    break
+                w -= heapq.heappop(available)          # take the most profitable affordable project
+            return w
+brute_force:
+  python: |
+    class Solution:
+        def find_maximized_capital(self, k, w, profits, capital):
+            done = set()
+            for _ in range(k):
+                best = None
+                for i in range(len(profits)):
+                    if i not in done and capital[i] <= w and (best is None or profits[i] > profits[best]):
+                        best = i
+                if best is None:
+                    break
+                done.add(best)
+                w += profits[best]
+            return w
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 300), "max": 100000}[size]
+      profits = [rng.randint(0, 10 if size == "small" else 10**4) for _ in range(n)]
+      capital = [rng.randint(0, 15 if size == "small" else 10**5) for _ in range(n)]
+      k = rng.randint(1, n + 1) if size != "max" else 100000
+      return {"k": k, "w": rng.randint(0, 5 if size == "small" else 10**3), "profits": profits, "capital": capital}
+complexity: {time: "O(n log n + k log n)", space: "O(n)"}
+hints:
+  1: |
+    Doing a project never lowers your capital. So at each step, among the
+    projects you can afford, which one should you pick?
+  2: |
+    Greedily take the **most profitable affordable** project. As your capital
+    grows, more projects unlock: sort projects by required capital and move
+    them into a **max-heap of profits** once you can afford them.
+  3: |
+    profits [2, 5, 3], capital [0, 2, 1], w = 0: affordable {2} → take 2 → w = 2.
+    Now capital 1 and 2 unlock → heap {5, 3} → take 5 → w = 7.
+  4: |
+    ```
+    projects sorted by capital; heap = []
+    repeat k times:
+        push profits of projects with capital <= w
+        if heap empty: break
+        w += pop max profit
+    return w
+    ```
+tests:
+  visible:
+    - input: {k: 2, w: 0, profits: [2, 5, 3], capital: [0, 2, 1]}
+      expected: 7
+    - input: {k: 1, w: 0, profits: [9], capital: [1]}
+      expected: 0
+  hidden:
+    - input: {k: 1, w: 5, profits: [0], capital: [0]}
+      expected: 5
+    - input: {k: 3, w: 0, profits: [1, 2, 3], capital: [0, 1, 2]}
+      expected: 6
+    - input: {k: 5, w: 0, profits: [1, 2, 3], capital: [0, 1, 2]}
+      expected: 6
+    - input: {k: 2, w: 10, profits: [4, 6, 1], capital: [20, 10, 0]}
+      expected: 17
+    - input: {k: 2, w: 1, profits: [10, 1, 1], capital: [3, 1, 1]}
+      expected: 3
+    - input: {k: 3, w: 2, profits: [5, 1, 8, 2], capital: [7, 2, 9, 3]}
+      expected: 5
+    - input: {k: 100, w: 1000000000, profits: [10000, 10000], capital: [1000000000, 0]}
+      expected: 1000020000
+    - input: {k: 4, w: 0, profits: [0, 0, 5], capital: [0, 0, 0]}
+      expected: 5

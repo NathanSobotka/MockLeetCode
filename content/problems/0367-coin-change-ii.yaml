@@ -1,0 +1,110 @@
+slug: coin-change-ii
+title: Coin Change II
+difficulty: medium
+source: classic
+leetcode: {number: 518, url: "https://leetcode.com/problems/coin-change-ii/"}
+lists: [neetcode150]
+concepts: [dynamic-programming]
+description: |
+  `coins` are distinct coin values, each available in unlimited supply.
+  Return the number of different **combinations** of coins that add up to
+  `amount` (the order of coins doesn't matter). If no combination works,
+  return `0`.
+examples:
+  - input: {amount: 6, coins: [1, 2, 4]}
+    output: 6
+    explanation: "4+2, 4+1+1, 2+2+2, 2+2+1+1, 2+1+1+1+1, 1·6."
+  - input: {amount: 7, coins: [2, 4]}
+    output: 0
+constraints:
+  - "0 <= amount <= 5000; 1 <= len(coins) <= 300; 1 <= coins[i] <= 5000"
+  - "the answer fits in a signed 32-bit integer"
+signature:
+  function: change
+  params:
+    - {name: amount, type: int}
+    - {name: coins, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def change(self, amount: int, coins: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def change(self, amount: int, coins: List[int]) -> int:
+            ways = [1] + [0] * amount            # ways[v]: combinations making v from the coins so far
+            for coin in coins:                   # coins in the OUTER loop ⇒ each combination counted once
+                for v in range(coin, amount + 1):
+                    ways[v] += ways[v - coin]
+            return ways[amount]
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def change(self, amount, coins):
+            coins = tuple(coins)
+            @lru_cache(maxsize=None)
+            def count(i, left):                  # use coins[i:] only, in non-increasing index order
+                if left == 0:
+                    return 1
+                if i == len(coins):
+                    return 0
+                total, k = 0, 0
+                while k * coins[i] <= left:      # take k copies of coins[i], then move on
+                    total += count(i + 1, left - k * coins[i])
+                    k += 1
+                return total
+            return count(0, amount)
+generator: |
+  def generate(rng, size):
+      amount = {"small": rng.randint(0, 12), "large": rng.randint(0, 200), "max": 5000}[size]
+      k = {"small": rng.randint(1, 4), "large": rng.randint(1, 10), "max": 300}[size]
+      pool = range(1, {"small": 8, "large": 60, "max": 5000}[size] + 1)
+      coins = rng.sample(pool, min(k, len(pool)))
+      if size == "max":
+          coins = list(range(300, 5000, 16))[:300]          # big coins keep the count within 32 bits
+      return {"amount": amount, "coins": coins}
+complexity: {time: "O(amount · len(coins))", space: "O(amount)"}
+hints:
+  1: |
+    "Fewest coins" asked for a minimum; this asks for a count where
+    2 + 1 + 1 and 1 + 2 + 1 are the **same** combination. How do you avoid
+    counting both?
+  2: |
+    Process coins one at a time, **coin in the outer loop**: `ways[v] +=
+    ways[v − coin]` for v from coin to amount. That way every combination is
+    built in one fixed coin order, so it's counted once.
+  3: |
+    coins [1, 2, 4], amount 6: after coin 1, ways = all 1s. After coin 2: 1, 1, 2, 2,
+    3, 3, 4. After coin 4: ways[4] = 3 + 1 = 4, ways[5] = 3 + 1 = 4, ways[6] = 4 + 2 = 6.
+  4: |
+    ```
+    ways = [1] + [0] * amount
+    for coin in coins: for v in coin..amount: ways[v] += ways[v - coin]
+    ```
+tests:
+  visible:
+    - input: {amount: 6, coins: [1, 2, 4]}
+      expected: 6
+    - input: {amount: 7, coins: [2, 4]}
+      expected: 0
+  hidden:
+    - input: {amount: 0, coins: [3]}
+      expected: 1
+    - input: {amount: 9, coins: [3, 9]}
+      expected: 2
+    - input: {amount: 8, coins: [3]}
+      expected: 0
+    - input: {amount: 10, coins: [1]}
+      expected: 1
+    - input: {amount: 10, coins: [5, 2, 3]}
+      expected: 4
+    - input: {amount: 12, coins: [1, 5, 10]}
+      expected: 4
+    - input: {amount: 30, coins: [7, 3, 11, 2]}
+      expected: 25
+    - input: {amount: 100, coins: [1, 5, 10, 25, 50]}
+      expected: 292

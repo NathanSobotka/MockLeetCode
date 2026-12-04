@@ -1,0 +1,153 @@
+slug: merge-contacts
+title: 'Refactor: Merge Contacts'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-pythonic
+- refactor-guard-clauses
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** takes contacts as `[name, email]` pairs and returns the unique emails (case-insensitive,
+    compared and returned in lowercase, surrounding spaces removed), in order of first
+    appearance. Blank emails are skipped.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    contacts:
+    - - Ann
+      - ann@x.io
+    - - Bo
+      - BO@x.io
+    - - Ann B
+      - ' Ann@X.io '
+  output: &id002
+  - ann@x.io
+  - bo@x.io
+- input: &id003
+    contacts: []
+  output: &id004 []
+constraints: []
+signature:
+  function: unique_emails
+  params:
+  - name: contacts
+    type: list[list[str]]
+  returns: list[str]
+starter_code:
+  python: |
+    class Solution:
+        def unique_emails(self, contacts: List[List[str]]) -> List[str]:
+            r = []
+            for c in contacts:
+                e = c[1]
+                e = e.strip()
+                e = e.lower()
+                if e != "":
+                    f = False
+                    for q in r:
+                        if q == e:
+                            f = True
+                    if f == False:
+                        r.append(e)
+            return r
+reference_solution:
+  python: |
+    class Solution:
+        def unique_emails(self, contacts: List[List[str]]) -> List[str]:
+            seen = {}
+            for _name, email in contacts:
+                key = email.strip().lower()
+                if key:
+                    seen.setdefault(key, None)
+            return list(seen)
+refactor_goals:
+- Use a set or dict for 'have I seen this?' (O(1) instead of a scan)
+- No found-flag loop
+- Unpack each contact
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: The inner loop asks 'is e already in r?'. How expensive is that, and what answers it in O(1)?
+  2: Python dicts keep insertion order, so a dict (or a set plus a list) gives uniqueness AND order.
+  3: '`for _name, email in contacts:` and chain `email.strip().lower()`.'
+  4: Collect keys in a dict with `setdefault` (or `if key not in seen`), return `list(seen)`.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      contacts:
+      - - a
+        - ''
+    expected: []
+  - input:
+      contacts:
+      - - a
+        - '   '
+      - - b
+        - b@b
+    expected:
+    - b@b
+  - input:
+      contacts:
+      - - a
+        - A@A
+      - - b
+        - a@a
+    expected:
+    - a@a
+  - input:
+      contacts:
+      - - x
+        - 1@x
+      - - y
+        - 2@x
+      - - z
+        - 1@x
+      - - w
+        - 3@x
+    expected:
+    - 1@x
+    - 2@x
+    - 3@x
+  - input:
+      contacts:
+      - - solo
+        - solo@one
+    expected:
+    - solo@one
+  - input:
+      contacts:
+      - - p
+        - P@Q
+      - - q
+        - 'p@q '
+      - - r
+        - ' p@q'
+    expected:
+    - p@q
+  - input:
+      contacts:
+      - - m
+        - m@m
+      - - n
+        - n@n
+    expected:
+    - m@m
+    - n@n
+  - input:
+      contacts:
+      - - c
+        - C@c.COM
+      - - d
+        - ''
+      - - e
+        - c@C.com
+    expected:
+    - c@c.com

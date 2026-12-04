@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Submission result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F1E6CF;text-decoration:none}
+.gd,.gt,.gl,.gi{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border-radius:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 30px 70px rgba(0,0,0,0.45)}
+.gd{background:rgba(15,15,15,0.55);border:1px solid rgba(241,230,207,0.12)}
+.gt{background:rgba(109,0,26,0.5);border:1px solid rgba(200,120,78,0.28)}
+.gl{background:rgba(42,10,18,0.62);border:1px solid rgba(241,230,207,0.38);color:#F1E6CF}
+.gi{background:rgba(241,230,207,0.08);border:1px solid rgba(241,230,207,0.16)}
+.d{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;line-height:0.88}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.05em}
+.mu{color:rgba(241,230,207,0.7)}
+.lm{color:rgba(241,230,207,0.7)}
+</style>
+</helmet>
+<div style="position: relative; min-height: 960px; overflow: hidden; background: #0A0A0B; font-family: Inter, system-ui, sans-serif; color: #F1E6CF">
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(700px 560px at 22% 35%, rgba(109,0,26,1), transparent 70%), radial-gradient(560px 460px at 82% 50%, rgba(109,0,26,0.6), transparent 70%), radial-gradient(520px 320px at 70% 100%, rgba(241,230,207,0.12), transparent 70%)"></div>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(180px, auto); gap: 18px; padding: 24px">
+    <header class="gd" style="grid-column: 1 / -1; padding: 12px 14px 12px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 0">
+      <a href="AppWorkspace.dc.html" aria-label="Back to workspace" style="width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 18px">←</a>
+      <span class="m mu">0015</span>
+      <span class="d" style="font-size: 30px">NEXT TALLER BUILDING</span>
+      <span class="m mu" style="margin-left: auto">SUBMISSION #4 · 21:07</span>
+    </header>
+
+    <section class="gt" style="grid-column: span 2; grid-row: span 2; padding: 32px 34px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px">
+      <p class="m mu" style="margin: 0">VERDICT</p>
+      <div>
+        <h1 class="d" style="margin: 0 0 18px; font-size: 132px">WRONG<br>ANSWER.</h1>
+        <p class="mu" style="margin: 0; max-width: 420px; font-size: 15px; line-height: 1.6">12 of 14 tests passed. Both failures involve equal heights next to each other.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <a href="AppWorkspace.dc.html" style="height: 52px; padding: 0 28px; border-radius: 999px; background: #F1E6CF; color: #0A0A0B; font-weight: 700; font-size: 13px; letter-spacing: 0.1em; display: flex; align-items: center">FIX CODE</a>
+        <a href="AppWorkspace.dc.html" style="height: 52px; padding: 0 24px; border-radius: 999px; background: rgba(0,0,0,0.3); font-weight: 700; font-size: 13px; letter-spacing: 0.1em; display: flex; align-items: center">ASK CLAUDE WHY</a>
+      </div>
+    </section>
+
+    <section class="gl" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between">
+      <p class="m lm" style="margin: 0">TESTS PASSED</p>
+      <div class="d" style="font-size: 96px">12<span style="font-size: 40px; opacity: 0.6">/14</span></div>
+      <div style="display: flex; gap: 4px">
+        <sc-for list="{{dots}}" as="t" hint-placeholder-count="14"><span style="flex: 1; height: 8px; border-radius: 999px; background: {{t.c}}"></span></sc-for>
+      </div>
+    </section>
+
+    <section class="gi" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between">
+      <p class="m mu" style="margin: 0">RUNTIME</p>
+      <div class="d" style="font-size: 96px">41<span style="font-size: 40px; opacity: 0.7">MS</span></div>
+      <p class="m mu" style="margin: 0">O(N) · ONE PASS</p>
+    </section>
+
+    <section class="gd" style="grid-column: span 2; padding: 24px 26px; display: flex; flex-direction: column; gap: 12px">
+      <p class="m mu" style="margin: 0">FAILING CASE · HIDDEN TEST 9</p>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <div class="gi" style="padding: 16px; border-radius: 20px"><p class="m mu" style="margin: 0 0 8px">INPUT</p><div class="m" style="font-size: 16px">[4,4,7]</div></div>
+        <div class="gi" style="padding: 16px; border-radius: 20px"><p class="m mu" style="margin: 0 0 8px">EXPECTED</p><div class="m" style="font-size: 16px">[2,1,0]</div></div>
+        <div style="padding: 16px; border-radius: 20px; background: rgba(200,120,78,0.14); border: 1px solid rgba(200,120,78,0.4)"><p class="m" style="margin: 0 0 8px; color: #C8784E">YOUR OUTPUT</p><div class="m" style="font-size: 16px; color: #C8784E">[1,1,0]</div></div>
+      </div>
+    </section>
+
+    <section class="gl" style="grid-column: span 2; padding: 24px 26px; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="d" style="margin: 0; font-size: 36px">HINT</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.65">The first 4 is popped when the second 4 arrives, so it records a distance of 1. But a 4 isn't <b>strictly</b> taller than a 4. Look closely at the comparison in your while loop.</p>
+      <div class="m" style="align-self: flex-start; padding: 10px 16px; border-radius: 999px; background: rgba(200,120,78,0.15); color: #C8784E">line 7 · heights[stack[-1]] &lt;= h</div>
+    </section>
+
+    <section class="gd" style="grid-column: span 2; padding: 24px 26px; display: flex; flex-direction: column; gap: 8px">
+      <p class="m mu" style="margin: 0 0 4px">PAST SUBMISSIONS</p>
+      <sc-for list="{{history}}" as="h" hint-placeholder-count="4">
+        <div style="display: flex; gap: 14px; align-items: center; padding: 12px 18px; border-radius: 999px; background: rgba(255,255,255,0.06)">
+          <span class="m mu" style="width: 26px">#{{h.n}}</span>
+          <span style="flex: 1; font-size: 14px; font-weight: 600; color: {{h.c}}">{{h.v}}</span>
+          <span class="m mu">{{h.t}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fails = [8, 11];
+    return {
+      dots: Array.from({ length: 14 }, (_, i) => ({ c: fails.includes(i) ? '#C8784E' : 'rgba(241,230,207,0.75)' })),
+      history: [
+        { n: 4, v: 'Wrong answer · 12/14', t: 'NOW', c: '#C8784E' },
+        { n: 3, v: 'Wrong answer · 11/14', t: '14 MIN AGO', c: '#C8784E' },
+        { n: 2, v: 'Time limit exceeded', t: 'YESTERDAY', c: '#C8784E' },
+        { n: 1, v: 'Runtime error', t: 'YESTERDAY', c: '#C8784E' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

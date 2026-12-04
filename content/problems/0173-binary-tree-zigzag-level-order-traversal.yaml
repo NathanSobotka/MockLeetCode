@@ -1,0 +1,164 @@
+slug: binary-tree-zigzag-level-order-traversal
+title: Binary Tree Zigzag Level Order Traversal
+difficulty: medium
+source: classic
+leetcode: {number: 103, url: "https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/"}
+lists: []
+concepts: [trees, queues]
+description: |
+  Return the tree's values level by level, alternating direction: the first
+  level left to right, the second right to left, the third left to right, and
+  so on.
+examples:
+  - input: {root: [1, 2, 3, 4, 5, 6, 7]}
+    output: [[1], [3, 2], [4, 5, 6, 7]]
+  - input: {root: [8, null, 4, 2]}
+    output: [[8], [4], [2]]
+constraints:
+  - "0 <= number of nodes <= 2000"
+  - "-100 <= val <= 100"
+signature:
+  function: zigzag_level_order
+  params:
+    - {name: root, type: TreeNode}
+  returns: "list[list[int]]"
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def zigzag_level_order(self, root: Optional[TreeNode]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def zigzag_level_order(self, root: Optional[TreeNode]) -> List[List[int]]:
+            out = []
+            queue = deque([root] if root else [])
+            left_to_right = True
+            while queue:
+                level = deque()
+                for _ in range(len(queue)):
+                    node = queue.popleft()
+                    if left_to_right:
+                        level.append(node.val)
+                    else:
+                        level.appendleft(node.val)   # build the reversed order directly
+                    if node.left:
+                        queue.append(node.left)
+                    if node.right:
+                        queue.append(node.right)
+                out.append(list(level))
+                left_to_right = not left_to_right
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def zigzag_level_order(self, root):
+            levels = []
+            def dfs(node, d):
+                if not node:
+                    return
+                if d == len(levels):
+                    levels.append([])
+                levels[d].append(node.val)
+                dfs(node.left, d + 1)
+                dfs(node.right, d + 1)
+            dfs(root, 0)
+            return [lv if i % 2 == 0 else lv[::-1] for i, lv in enumerate(levels)]
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 9), "large": rng.randint(0, 300), "max": 2000}[size]
+      return {"root": random_tree(rng, n, -100, 100)}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Start from the plain level-order traversal. What changes on every other
+    level?
+  2: |
+    Do BFS level by level and flip a direction flag after each level. On
+    reversed levels either reverse the list or insert values at the front of
+    a deque.
+  3: |
+    [1, 2, 3, 4, 5, 6, 7]: levels [1], [2, 3], [4, 5, 6, 7] → reverse the
+    middle one → [3, 2].
+    Keep the queue itself in normal left-to-right order; only the output flips.
+  4: |
+    ```
+    queue = [root]; ltr = True
+    while queue:
+        level = deque()
+        for each node of this level: append or appendleft by ltr; push children
+        out.append(list(level)); ltr = not ltr
+    ```
+tests:
+  visible:
+    - input: {root: [1, 2, 3, 4, 5, 6, 7]}
+      expected: [[1], [3, 2], [4, 5, 6, 7]]
+    - input: {root: [8, null, 4, 2]}
+      expected: [[8], [4], [2]]
+  hidden:
+    - input: {root: []}
+      expected: []
+    - input: {root: [5]}
+      expected: [[5]]
+    - input: {root: [5, 6, 7]}
+      expected: [[5], [7, 6]]
+    - input: {root: [1, 2, 3, 4, null, null, 5]}
+      expected: [[1], [3, 2], [4, 5]]
+    - input: {root: [1, 2, null, 3, null, 4, null, 5]}
+      expected: [[1], [2], [3], [4], [5]]
+    - input: {root: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
+      expected: [[0], [2, 1], [3, 4, 5, 6], [10, 9, 8, 7]]
+    - input: {root: [-5, -4, -3, null, -2, -1]}
+      expected: [[-5], [-3, -4], [-2, -1]]
+    - input: {root: [9, 9, 9, 8, null, 7]}
+      expected: [[9], [9, 9], [8, 7]]

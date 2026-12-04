@@ -1,0 +1,291 @@
+slug: notifier-factory
+title: 'Pattern: Notifier (Factory Method)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-creational
+- patterns-principles
+pattern: factory-method
+description: |
+  Build a `Notifier` that sends messages through different channels, using the **Factory Method** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Notifier()` | |
+  | `send(channel, to, text)` | the delivered message as a string |
+
+  Channels:
+  - `"email"` → `"EMAIL to <to>: <text>"`
+  - `"sms"` → `"SMS to <to>: <first 20 characters of text>"`
+  - `"push"` → `"PUSH <to>: <TEXT IN UPPERCASE>"`
+  - anything else → `"unsupported channel"`
+
+  **Design goal:** one class per channel, each with `send(to, text)`, and ONE factory function (for example
+  `create_sender(channel)`) that decides which class to build. `Notifier.send` should not contain an
+  if/elif on the channel name, so adding a channel never touches it.
+examples:
+- input: &id001
+    operations:
+    - Notifier
+    - send
+    - send
+    arguments:
+    - []
+    - - email
+      - ann@x.io
+      - Hello
+    - - sms
+      - 555-0100
+      - This message is longer than twenty
+  output: &id002
+  - null
+  - 'EMAIL to ann@x.io: Hello'
+  - 'SMS to 555-0100: This message is long'
+constraints: []
+signature:
+  class_name: Notifier
+  returns: list
+starter_code:
+  python: |
+    class Notifier:
+        """Sends a message through a channel ("email", "sms", "push").
+
+        Factory Method: one sender class per channel (each with send(to, text)) and a single
+        create_sender(channel) that chooses the class.
+        """
+
+        def send(self, channel: str, to: str, text: str) -> str:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class EmailSender:
+        def send(self, to, text):
+            return f"EMAIL to {to}: {text}"
+
+
+    class SmsSender:
+        LIMIT = 20
+
+        def send(self, to, text):
+            return f"SMS to {to}: {text[:self.LIMIT]}"
+
+
+    class PushSender:
+        def send(self, to, text):
+            return f"PUSH {to}: {text.upper()}"
+
+
+    SENDERS = {"email": EmailSender, "sms": SmsSender, "push": PushSender}
+
+
+    def create_sender(channel):
+        """The factory: the only place that knows which class serves which channel."""
+        sender_class = SENDERS.get(channel)
+        return sender_class() if sender_class else None
+
+
+    class Notifier:
+        def send(self, channel: str, to: str, text: str) -> str:
+            sender = create_sender(channel)
+            if sender is None:
+                return "unsupported channel"
+            return sender.send(to, text)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      senders = implementers(tree, "send", exclude=("Notifier",))
+      if len(senders) < 3:
+          issues.append(f"Expected one class per channel with a send() method (found {len(senders)}, need 3).")
+      factories = [n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
+                   and n.name.startswith(("create", "make", "factory", "build", "sender_for", "get_sender"))]
+      if not factories:
+          issues.append("Expected a factory function or method (for example create_sender(channel)) that chooses the class.")
+      _, ms = entry(tree, "Notifier")
+      if "send" in ms:
+          hits = string_compares(ms["send"], {"email", "sms", "push"})
+          if hits:
+              issues.append(f"Notifier.send still compares channel names ({', '.join(hits)}): let the factory decide.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: 'Start with the three channel classes: each only needs a send(to, text) method.'
+  2: Where should the knowledge 'email means EmailSender' live? In exactly one place.
+  3: 'A dict from channel name to class makes the factory one line: `SENDERS.get(channel)`.'
+  4: create_sender(channel) returns an instance or None; Notifier.send asks the factory and delegates, returning
+    'unsupported channel' for None.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Notifier
+      - send
+      - send
+      arguments:
+      - []
+      - - push
+        - phone-7
+        - Build passed
+      - - fax
+        - '123'
+        - hi
+    expected:
+    - null
+    - 'PUSH phone-7: BUILD PASSED'
+    - unsupported channel
+  hidden:
+  - input:
+      operations:
+      - Notifier
+      - send
+      arguments:
+      - []
+      - - email
+        - ''
+        - ''
+    expected:
+    - null
+    - 'EMAIL to : '
+  - input:
+      operations:
+      - Notifier
+      - send
+      arguments:
+      - []
+      - - sms
+        - '1'
+        - short
+    expected:
+    - null
+    - 'SMS to 1: short'
+  - input:
+      operations:
+      - Notifier
+      - send
+      arguments:
+      - []
+      - - sms
+        - '1'
+        - exactly twenty chars
+    expected:
+    - null
+    - 'SMS to 1: exactly twenty chars'
+  - input:
+      operations:
+      - Notifier
+      - send
+      arguments:
+      - []
+      - - push
+        - p
+        - mixed Case 123
+    expected:
+    - null
+    - 'PUSH p: MIXED CASE 123'
+  - input:
+      operations:
+      - Notifier
+      - send
+      arguments:
+      - []
+      - - EMAIL
+        - a
+        - b
+    expected:
+    - null
+    - unsupported channel
+  - input:
+      operations:
+      - Notifier
+      - send
+      - send
+      - send
+      arguments:
+      - []
+      - - email
+        - x
+        - '1'
+      - - push
+        - y
+        - '2'
+      - - sms
+        - z
+        - '3'
+    expected:
+    - null
+    - 'EMAIL to x: 1'
+    - 'PUSH y: 2'
+    - 'SMS to z: 3'
+  - input:
+      operations:
+      - Notifier
+      - send
+      arguments:
+      - []
+      - - pigeon
+        - roof
+        - coo
+    expected:
+    - null
+    - unsupported channel
+  - input:
+      operations:
+      - Notifier
+      - send
+      - send
+      arguments:
+      - []
+      - - sms
+        - '9'
+        - abcdefghijklmnopqrstuvwxyz
+      - - email
+        - '9'
+        - abcdefghijklmnopqrstuvwxyz
+    expected:
+    - null
+    - 'SMS to 9: abcdefghijklmnopqrst'
+    - 'EMAIL to 9: abcdefghijklmnopqrstuvwxyz'

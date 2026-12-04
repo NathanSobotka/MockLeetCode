@@ -1,0 +1,139 @@
+slug: deepest-branch
+title: Deepest Branch
+difficulty: easy
+concepts: [trees]
+description: |
+  A garden planner models a plant as a binary tree: each node is a fork in the
+  stem. The planner needs to know how tall the plant is, measured as the
+  number of nodes on the longest path from the root down to any leaf.
+
+  Given the `root` of the tree, return that number. An empty tree has height
+  `0`.
+
+  Trees are shown in level order, with `null` for a missing child.
+examples:
+  - input: {root: [4, 2, 7, null, 3, null, null, 1]}
+    output: 4
+    explanation: "The longest path is 4 -> 2 -> 3 -> 1."
+  - input: {root: [9]}
+    output: 1
+  - input: {root: []}
+    output: 0
+constraints:
+  - "0 <= number of nodes <= 10000"
+  - "-1000 <= node value <= 1000"
+signature:
+  function: height
+  params:
+    - {name: root, type: TreeNode}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def height(self, root: Optional[TreeNode]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def height(self, root: Optional[TreeNode]) -> int:
+            if root is None:
+                return 0
+            return 1 + max(self.height(root.left), self.height(root.right))
+brute_force:
+  python: |
+    from collections import deque
+    class Solution:
+        def height(self, root):
+            if root is None:
+                return 0
+            levels = 0
+            queue = deque([root])
+            while queue:
+                levels += 1
+                for _ in range(len(queue)):
+                    node = queue.popleft()
+                    if node.left:
+                        queue.append(node.left)
+                    if node.right:
+                        queue.append(node.right)
+            return levels
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(0, 2000), "max": 10000}[size]
+      if n == 0:
+          return {"root": []}
+      # Random tree: attach each new node to a random free child slot.
+      children = {0: [None, None]}
+      free = [(0, 0), (0, 1)]
+      for v in range(1, n):
+          if size == "max" and rng.random() < 0.5:
+              idx = len(free) - 1  # bias toward deep chains
+          else:
+              idx = rng.randrange(len(free))
+          parent, side = free.pop(idx)
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      vals = {v: rng.randint(-1000, 1000) for v in children}
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return {"root": out}
+complexity: {time: "O(n)", space: "O(h) for the recursion, where h is the height"}
+hints:
+  1: |
+    If you already knew the height of the left subtree and of the right
+    subtree, how would you get the height of the whole tree?
+  2: |
+    This is a natural **recursive** tree problem: solve it for each child,
+    then combine. (A level-by-level BFS that counts levels also works.)
+  3: |
+    Tree 4 -> (2 -> right 3 -> left 1), (7).
+    height(1) = 1. height(3) = 1 + max(height(1)=1, 0) = 2.
+    height(2) = 1 + max(0, 2) = 3. height(7) = 1.
+    height(4) = 1 + max(3, 1) = 4.
+  4: |
+    ```
+    function height(node):
+        if node is null: return 0
+        return 1 + max(height(node.left), height(node.right))
+    ```
+tests:
+  visible:
+    - input: {root: [4, 2, 7, null, 3, null, null, 1]}
+      expected: 4
+    - input: {root: [9]}
+      expected: 1
+    - input: {root: []}
+      expected: 0
+  hidden:
+    - input: {root: [1, 2]}
+      expected: 2
+    - input: {root: [1, null, 2]}
+      expected: 2
+    - input: {root: [1, 2, 3, 4, 5, 6, 7]}
+      expected: 3
+    - input: {root: [1, 2, null, 3, null, 4, null, 5]}
+      expected: 5
+    - input: {root: [1, null, 2, null, 3, null, 4]}
+      expected: 4
+    - input: {root: [0, -1, 1]}
+      expected: 2
+    - input: {root: [5, 3, 8, 1, 4, null, 9, null, 2]}
+      expected: 4
+    - input: {root: [1, 2, 3, null, null, 4, null, null, 5]}
+      expected: 4

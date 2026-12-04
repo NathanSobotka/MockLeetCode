@@ -1,0 +1,106 @@
+slug: delete-and-earn
+title: Delete and Earn
+difficulty: medium
+source: classic
+leetcode: {number: 740, url: "https://leetcode.com/problems/delete-and-earn/"}
+lists: []
+concepts: [dynamic-programming, hash-maps]
+description: |
+  In one move you pick a number `x` from `nums`, earn `x` points and delete
+  it, and you must also delete **every** copy of `x − 1` and `x + 1` (earning
+  nothing for those). Repeat as long as you like. Return the most points you
+  can earn.
+examples:
+  - input: {nums: [3, 4, 2, 4, 5]}
+    output: 10
+    explanation: "Take both 4s (8) and the 2 (2); this wipes out 3 and 5."
+  - input: {nums: [1, 1, 1, 2, 6]}
+    output: 9
+constraints:
+  - "1 <= len(nums) <= 2 * 10^4; 1 <= nums[i] <= 10^4"
+signature:
+  function: delete_and_earn
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def delete_and_earn(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def delete_and_earn(self, nums: List[int]) -> int:
+            top = max(nums)
+            points = [0] * (top + 1)          # points[v]: total earned by taking every copy of v
+            for x in nums:
+                points[x] += x
+            # now it's House Robber over the values: neighbours v and v + 1 conflict
+            skip, take = 0, 0
+            for v in range(top + 1):
+                skip, take = max(skip, take), skip + points[v]
+            return max(skip, take)
+brute_force:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def delete_and_earn(self, nums):
+            gain = Counter()
+            for x in nums:
+                gain[x] += x
+            values = sorted(gain)
+            best = 0
+            for mask in range(1 << len(values)):      # any set of values with no two consecutive
+                chosen = [values[i] for i in range(len(values)) if mask >> i & 1]
+                if all(b - a != 1 for a, b in zip(chosen, chosen[1:])):
+                    best = max(best, sum(gain[v] for v in chosen))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 40), "max": 20000}[size]
+      top = {"small": 8, "large": 14, "max": 10000}[size]
+      return {"nums": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n + max(nums))", space: "O(max(nums))"}
+hints:
+  1: |
+    If you take one copy of x, should you take all copies of x? And which
+    values does that rule out?
+  2: |
+    Yes: after the first, the others cost nothing extra. So turn the input into
+    `points[v] = v · count(v)`. Taking value v forbids v − 1 and v + 1:
+    that's **House Robber** over the values 0 … max.
+  3: |
+    [3, 4, 2, 4, 5]: points[2] = 2, points[3] = 3, points[4] = 8, points[5] = 5. Best
+    non-adjacent choice: 2 + 8 = 10.
+  4: |
+    ```
+    points[v] += v for each x
+    skip = take = 0
+    for v in 0..max: skip, take = max(skip, take), skip + points[v]
+    return max(skip, take)
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 4, 2, 4, 5]}
+      expected: 10
+    - input: {nums: [1, 1, 1, 2, 6]}
+      expected: 9
+  hidden:
+    - input: {nums: [9]}
+      expected: 9
+    - input: {nums: [1, 2]}
+      expected: 2
+    - input: {nums: [5, 5, 5]}
+      expected: 15
+    - input: {nums: [1, 3, 5, 7]}
+      expected: 16
+    - input: {nums: [2, 3, 3, 3, 4]}
+      expected: 9
+    - input: {nums: [1, 2, 3, 4, 5, 6]}
+      expected: 12
+    - input: {nums: [10, 11, 11, 12, 12, 12]}
+      expected: 46
+    - input: {nums: [8, 3, 4, 7, 2, 9, 4, 3, 8, 1]}
+      expected: 26

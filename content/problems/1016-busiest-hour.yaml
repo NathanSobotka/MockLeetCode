@@ -1,0 +1,145 @@
+slug: busiest-hour
+title: 'Debug: Busiest Window'
+difficulty: medium
+mode: debug
+concepts:
+- debug-recursion
+- sliding-window
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `busiest` returns the largest sum of any `k` consecutive hourly visitor counts
+    (1 <= k <= len(counts)). It must run in O(n).
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    counts:
+    - 1
+    - 4
+    - 2
+    - 9
+    - 1
+    k: 2
+  output: 11
+- input: &id002
+    counts:
+    - 5
+    - 5
+    k: 2
+  output: 10
+constraints: []
+signature:
+  function: busiest
+  params:
+  - name: counts
+    type: list[int]
+  - name: k
+    type: int
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def busiest(self, counts: List[int], k: int) -> int:
+            window = sum(counts[:k])
+            best = window
+            for i in range(k, len(counts)):
+                window += counts[i]
+                best = max(best, window)
+            return best
+reference_solution:
+  python: |
+    class Solution:
+        def busiest(self, counts: List[int], k: int) -> int:
+            window = sum(counts[:k])
+            best = window
+            for i in range(k, len(counts)):
+                window += counts[i] - counts[i - k]
+                best = max(best, window)
+            return best
+bug:
+  lines:
+  - 6
+  summary: The window adds each new hour but never subtracts the hour that falls out, so it grows into a running
+    total.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: The answer is often the sum of the whole list. What is `window` after the loop?
+  2: A sliding window must stay k long. What should happen to the oldest hour each step?
+  3: Line 6 only adds `counts[i]`.
+  4: 'Subtract the hour leaving the window: `window += counts[i] - counts[i - k]`.'
+tests:
+  visible:
+  - input: *id001
+    expected: 11
+  - input: *id002
+    expected: 10
+  hidden:
+  - input:
+      counts:
+      - 7
+      k: 1
+    expected: 7
+  - input:
+      counts:
+      - 3
+      - 1
+      - 2
+      k: 1
+    expected: 3
+  - input:
+      counts:
+      - 1
+      - 2
+      - 3
+      k: 3
+    expected: 6
+  - input:
+      counts:
+      - 9
+      - 0
+      - 0
+      - 0
+      - 1
+      k: 2
+    expected: 9
+  - input:
+      counts:
+      - 0
+      - 0
+      - 0
+      k: 2
+    expected: 0
+  - input:
+      counts:
+      - 2
+      - 8
+      - 1
+      - 1
+      - 9
+      k: 3
+    expected: 11
+  - input:
+      counts:
+      - 4
+      - 4
+      - 4
+      - 4
+      k: 2
+    expected: 8
+  - input:
+      counts:
+      - 10
+      - 1
+      - 1
+      - 1
+      - 1
+      - 1
+      k: 2
+    expected: 11
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1000, 5000), "max": 100000}[size]
+      return {"counts": [rng.randint(0, 1000) for _ in range(n)], "k": rng.randint(1, n)}

@@ -1,0 +1,197 @@
+slug: invoice-engine
+title: 'Refactor: Invoice Engine'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-data-driven
+- refactor-duplication
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** takes `items` as `[kind, price, qty]` with kind "food", "book" or "gadget" (other kinds
+    are ignored). Tax per line is food 0%, book 5%, gadget 20%, rounded down per line. Each unit
+    weighs food 2, book 1, gadget 3, and shipping costs 3 per unit of weight. It returns
+    `[net, tax, shipping]`.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    items:
+    - - book
+      - 1000
+      - 2
+    - - food
+      - 300
+      - 5
+    - - gadget
+      - 5000
+      - 1
+  output: &id002
+  - 8500
+  - 1100
+  - 45
+- input: &id003
+    items: []
+  output: &id004
+  - 0
+  - 0
+  - 0
+constraints: []
+signature:
+  function: invoice
+  params:
+  - name: items
+    type: list[list]
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def invoice(self, items: list) -> List[int]:
+            n = 0
+            for it in items:
+                if it[0] == "food" or it[0] == "book" or it[0] == "gadget":
+                    n = n + it[1] * it[2]
+            t = 0
+            for it in items:
+                if it[0] == "food":
+                    t = t + 0
+                elif it[0] == "book":
+                    t = t + it[1] * it[2] * 5 // 100
+                elif it[0] == "gadget":
+                    t = t + it[1] * it[2] * 20 // 100
+            w = 0
+            for it in items:
+                if it[0] == "food":
+                    w = w + 2 * it[2]
+                elif it[0] == "book":
+                    w = w + 1 * it[2]
+                elif it[0] == "gadget":
+                    w = w + 3 * it[2]
+            return [n, t, w * 3]
+reference_solution:
+  python: |
+    # kind -> (tax percent, weight per unit)
+    RULES = {"food": (0, 2), "book": (5, 1), "gadget": (20, 3)}
+    SHIPPING_PER_WEIGHT = 3
+
+
+    class Solution:
+        def invoice(self, items: list) -> List[int]:
+            net = tax = weight = 0
+            for kind, price, qty in items:
+                if kind not in RULES:
+                    continue
+                tax_percent, unit_weight = RULES[kind]
+                line_total = price * qty
+                net += line_total
+                tax += line_total * tax_percent // 100
+                weight += unit_weight * qty
+            return [net, tax, weight * SHIPPING_PER_WEIGHT]
+refactor_goals:
+- Each kind's rules defined in ONE place
+- One pass over the items
+- Adding a new kind touches one line
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: The same `if kind == ...` switch appears three times. What is each switch really looking up?
+  2: 'Each switch looks up a number per kind (tax percent, unit weight). Put them in one table: kind -> (percent,
+    weight).'
+  3: With the table, one loop can compute net, tax and weight together; unknown kinds are skipped with `continue`.
+  4: A RULES dict, `for kind, price, qty in items:`, a guard for unknown kinds, three running totals. (A small class
+    per kind is the polymorphic alternative.)
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      items:
+      - - toy
+        - 100
+        - 1
+    expected:
+    - 0
+    - 0
+    - 0
+  - input:
+      items:
+      - - food
+        - 1
+        - 1
+    expected:
+    - 1
+    - 0
+    - 6
+  - input:
+      items:
+      - - book
+        - 19
+        - 1
+    expected:
+    - 19
+    - 0
+    - 3
+  - input:
+      items:
+      - - gadget
+        - 4
+        - 1
+    expected:
+    - 4
+    - 0
+    - 9
+  - input:
+      items:
+      - - book
+        - 21
+        - 3
+      - - book
+        - 21
+        - 3
+    expected:
+    - 126
+    - 6
+    - 18
+  - input:
+      items:
+      - - gadget
+        - 999
+        - 0
+    expected:
+    - 0
+    - 0
+    - 0
+  - input:
+      items:
+      - - Food
+        - 100
+        - 1
+      - - food
+        - 100
+        - 1
+    expected:
+    - 100
+    - 0
+    - 6
+  - input:
+      items:
+      - - gadget
+        - 1234
+        - 7
+      - - food
+        - 50
+        - 20
+      - - book
+        - 899
+        - 4
+      - - pet
+        - 10
+        - 10
+    expected:
+    - 13234
+    - 1906
+    - 195

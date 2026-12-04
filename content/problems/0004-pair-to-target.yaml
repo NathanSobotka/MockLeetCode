@@ -1,0 +1,143 @@
+slug: pair-to-target
+title: Pair to Target in a Sorted Ledger
+difficulty: easy
+source: original
+concepts: [two-pointers, arrays]
+description: |
+  A shop keeps a ledger of payment amounts, already sorted from smallest to
+  largest. The accountant wants to know whether two **different** entries add
+  up exactly to a target amount.
+
+  Return the 0-based positions `[i, j]` of any two entries with `i < j` whose
+  amounts sum to `target`. If no such pair exists, return `[-1, -1]`.
+
+  Any valid pair is accepted.
+examples:
+  - input: {amounts: [1, 3, 4, 6, 9], target: 10}
+    output: [0, 4]
+    explanation: 1 + 9 = 10 at positions [0, 4]. 4 + 6 = 10 at [2, 3] is also correct; either answer is accepted.
+  - input: {amounts: [2, 2, 5], target: 4}
+    output: [0, 1]
+    explanation: The two entries of 2 are different entries, so they may be paired.
+  - input: {amounts: [1, 2, 3], target: 100}
+    output: [-1, -1]
+    explanation: No two entries reach 100.
+constraints:
+  - "0 <= len(amounts) <= 100000"
+  - "-1000000000 <= amounts[i] <= 1000000000"
+  - "amounts is sorted in non-decreasing order"
+  - "-2000000000 <= target <= 2000000000"
+signature:
+  function: find_pair
+  params:
+    - {name: amounts, type: "list[int]"}
+    - {name: target, type: int}
+  returns: "list[int]"
+comparator:
+  type: checker
+  code: |
+    def check(inp, expected, actual):
+        a, t = inp["amounts"], inp["target"]
+        if not (isinstance(actual, list) and len(actual) == 2):
+            return False
+        if expected == [-1, -1]:
+            return actual == [-1, -1]
+        i, j = actual
+        if not (isinstance(i, int) and isinstance(j, int)):
+            return False
+        return 0 <= i < j < len(a) and a[i] + a[j] == t
+starter_code:
+  python: |
+    class Solution:
+        def find_pair(self, amounts: List[int], target: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_pair(self, amounts: List[int], target: int) -> List[int]:
+            left, right = 0, len(amounts) - 1
+            while left < right:
+                total = amounts[left] + amounts[right]
+                if total == target:
+                    return [left, right]
+                if total < target:
+                    left += 1
+                else:
+                    right -= 1
+            return [-1, -1]
+brute_force:
+  python: |
+    class Solution:
+        def find_pair(self, amounts, target):
+            n = len(amounts)
+            for i in range(n):
+                for j in range(i + 1, n):
+                    if amounts[i] + amounts[j] == target:
+                        return [i, j]
+            return [-1, -1]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(2, 2000), "max": 100000}[size]
+      span = 20 if size == "small" else 10**9
+      amounts = sorted(rng.randint(-span, span) for _ in range(n))
+      if n >= 2 and rng.random() < 0.7:
+          i, j = sorted(rng.sample(range(n), 2))
+          target = amounts[i] + amounts[j]
+      else:
+          target = rng.randint(-2 * span, 2 * span)
+      if size == "max":
+          target = 2 * span + 1  # no pair: forces a full scan
+      return {"amounts": amounts, "target": target}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    The ledger is sorted. What does sorting tell you about the smallest and the
+    largest amounts? If you add the smallest and the largest and the total is
+    too small, can the smallest entry ever be part of an answer?
+  2: |
+    This is a **two pointers** problem: one pointer at the start and one at the
+    end, moving toward each other.
+  3: |
+    Take amounts = [1, 3, 4, 6, 9], target = 10.
+    1. left=0 (1), right=4 (9): 1 + 9 = 10, found [0, 4].
+    With target = 7 instead: 1 + 9 = 10 is too big, so move right to 3 (6).
+    1 + 6 = 7, found [0, 3]. If the sum is too small, move left up; if too
+    big, move right down; stop when they meet.
+  4: |
+    ```
+    left = 0, right = n - 1
+    while left < right:
+        s = amounts[left] + amounts[right]
+        if s == target: return [left, right]
+        if s < target: left += 1
+        else: right -= 1
+    return [-1, -1]
+    ```
+tests:
+  visible:
+    - input: {amounts: [1, 3, 4, 6, 9], target: 10}
+      expected: [0, 4]
+    - input: {amounts: [2, 2, 5], target: 4}
+      expected: [0, 1]
+    - input: {amounts: [1, 2, 3], target: 100}
+      expected: [-1, -1]
+  hidden:
+    - input: {amounts: [], target: 0}
+      expected: [-1, -1]
+    - input: {amounts: [5], target: 10}
+      expected: [-1, -1]
+    - input: {amounts: [-5, -3, 0, 2, 8], target: -8}
+      expected: [0, 1]
+    - input: {amounts: [-4, -1, 1, 4], target: 0}
+      expected: [0, 3]
+    - input: {amounts: [3, 3], target: 6}
+      expected: [0, 1]
+    - input: {amounts: [1, 1, 1, 1], target: 3}
+      expected: [-1, -1]
+    - input: {amounts: [-1000000000, 1000000000], target: 0}
+      expected: [0, 1]
+    - input: {amounts: [1000000000, 1000000000], target: 2000000000}
+      expected: [0, 1]
+    - input: {amounts: [1, 2, 4, 8, 16, 32], target: 48}
+      expected: [4, 5]
+time_limit_ms: 2000

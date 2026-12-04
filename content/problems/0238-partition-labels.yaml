@@ -1,0 +1,102 @@
+slug: partition-labels
+title: Partition Labels
+difficulty: medium
+source: classic
+leetcode: {number: 763, url: "https://leetcode.com/problems/partition-labels/"}
+lists: [neetcode150]
+concepts: [intervals, greedy, strings]
+description: |
+  Cut `s` into as many pieces as possible so that every letter appears in
+  **at most one** piece. Return the lengths of the pieces, in order.
+examples:
+  - input: {s: "abacdcd"}
+    output: [3, 4]
+    explanation: "\"aba\" and \"cdcd\": a and b stay in the first piece, c and d in the second."
+  - input: {s: "xyz"}
+    output: [1, 1, 1]
+constraints:
+  - "1 <= len(s) <= 500, lowercase letters"
+signature:
+  function: partition_labels
+  params:
+    - {name: s, type: str}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def partition_labels(self, s: str) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def partition_labels(self, s: str) -> List[int]:
+            last = {ch: i for i, ch in enumerate(s)}     # each letter's interval ends at its last index
+            out, start, end = [], 0, 0
+            for i, ch in enumerate(s):
+                end = max(end, last[ch])                 # the piece must reach this letter's last copy
+                if i == end:                             # nothing in the piece appears later
+                    out.append(end - start + 1)
+                    start = i + 1
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def partition_labels(self, s):
+            out, start = [], 0
+            for i in range(1, len(s) + 1):
+                if not set(s[start:i]) & set(s[i:]):     # earliest valid cut
+                    out.append(i - start)
+                    start = i
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 500}[size]
+      k = rng.randint(1, 4 if size == "small" else 26)
+      letters = "abcdefghijklmnopqrstuvwxyz"[:k]
+      if rng.random() < 0.5:   # blocky strings give more pieces
+          s = "".join(rng.choice(letters[max(0, i * k // n - 1): i * k // n + 2] or letters) for i in range(n))
+      else:
+          s = "".join(rng.choice(letters) for _ in range(n))
+      return {"s": s}
+complexity: {time: "O(n)", space: "O(26)"}
+hints:
+  1: |
+    Each letter occupies an interval from its first to its last occurrence.
+    A piece can't cut through any letter's interval.
+  2: |
+    Record the **last index** of every letter. Scan left to right, extending the
+    current piece's end to the last index of each letter you see. When the
+    scan reaches that end, close the piece.
+  3: |
+    "abacdcd": last a=2, b=1, c=5, d=6. i0 a → end 2. i1 b → end 2. i2 = end → piece
+    of 3. i3 c → end 5. i4 d → end 6 … i6 = end → piece of 4.
+  4: |
+    ```
+    last = {ch: i}; start = end = 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])
+        if i == end: out.append(end - start + 1); start = i + 1
+    ```
+tests:
+  visible:
+    - input: {s: "abacdcd"}
+      expected: [3, 4]
+    - input: {s: "xyz"}
+      expected: [1, 1, 1]
+  hidden:
+    - input: {s: "q"}
+      expected: [1]
+    - input: {s: "qq"}
+      expected: [2]
+    - input: {s: "abcba"}
+      expected: [5]
+    - input: {s: "aabbcc"}
+      expected: [2, 2, 2]
+    - input: {s: "abcabc"}
+      expected: [6]
+    - input: {s: "mnmopqpr"}
+      expected: [3, 1, 3, 1]
+    - input: {s: "zyxwzvuu"}
+      expected: [5, 1, 2]
+    - input: {s: "aaxbbxccdd"}
+      expected: [2, 4, 2, 2]

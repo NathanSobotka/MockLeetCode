@@ -1,0 +1,99 @@
+slug: remove-covered-intervals
+title: Remove Covered Intervals
+difficulty: medium
+source: classic
+leetcode: {number: 1288, url: "https://leetcode.com/problems/remove-covered-intervals/"}
+lists: []
+concepts: [intervals, greedy]
+description: |
+  Interval `[a, b]` is **covered** by `[c, d]` if `c <= a` and `b <= d`.
+  Remove every interval covered by another interval in the list and return
+  how many remain. All intervals are distinct.
+examples:
+  - input: {intervals: [[2, 5], [3, 4], [4, 8]]}
+    output: 2
+    explanation: "[3, 4] lies inside [2, 5]."
+  - input: {intervals: [[1, 2], [1, 5]]}
+    output: 1
+constraints:
+  - "1 <= len(intervals) <= 1000"
+  - "0 <= start < end <= 10^5; all intervals distinct"
+signature:
+  function: remove_covered_intervals
+  params:
+    - {name: intervals, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def remove_covered_intervals(self, intervals: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_covered_intervals(self, intervals: List[List[int]]) -> int:
+            # start ascending; for equal starts, the longer one first so it covers the rest
+            remaining, max_end = 0, -1
+            for start, end in sorted(intervals, key=lambda iv: (iv[0], -iv[1])):
+                if end > max_end:          # not inside anything seen before
+                    remaining += 1
+                    max_end = end
+            return remaining
+brute_force:
+  python: |
+    class Solution:
+        def remove_covered_intervals(self, intervals):
+            return sum(1 for i, (a, b) in enumerate(intervals)
+                       if not any(j != i and c <= a and b <= d for j, (c, d) in enumerate(intervals)))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 300), "max": 1000}[size]
+      top = 12 if size == "small" else 10**5
+      seen = set()
+      while len(seen) < n:
+          s = rng.randint(0, top - 1)
+          seen.add((s, rng.randint(s + 1, top)))
+      out = [list(iv) for iv in seen]
+      rng.shuffle(out)
+      return {"intervals": out}
+complexity: {time: "O(n log n)", space: "O(n) for sorting"}
+hints:
+  1: |
+    If the intervals are sorted by start, an interval can only be covered by
+    one that came **before** it (or has the same start). What do you need to
+    remember about the earlier ones?
+  2: |
+    Sort by start ascending and, for ties, end **descending**. Then interval i
+    is covered exactly when its end ≤ the largest end seen so far.
+  3: |
+    [[2,5],[3,4],[4,8]]: [2,5] → max end 5, count 1. [3,4]: 4 ≤ 5 → covered.
+    [4,8]: 8 > 5 → count 2. Without the tie rule, [1,2] then [1,5] would both
+    be counted.
+  4: |
+    ```
+    for s, e in sorted(intervals, key=(start, -end)):
+        if e > max_end: count += 1; max_end = e
+    ```
+tests:
+  visible:
+    - input: {intervals: [[2, 5], [3, 4], [4, 8]]}
+      expected: 2
+    - input: {intervals: [[1, 2], [1, 5]]}
+      expected: 1
+  hidden:
+    - input: {intervals: [[0, 1]]}
+      expected: 1
+    - input: {intervals: [[1, 5], [1, 2]]}
+      expected: 1
+    - input: {intervals: [[1, 2], [2, 3], [3, 4]]}
+      expected: 3
+    - input: {intervals: [[0, 10], [1, 9], [2, 8], [3, 7]]}
+      expected: 1
+    - input: {intervals: [[3, 7], [2, 8], [1, 9], [0, 10]]}
+      expected: 1
+    - input: {intervals: [[1, 4], [4, 8], [3, 8]]}
+      expected: 2
+    - input: {intervals: [[5, 6], [0, 100000], [2, 3]]}
+      expected: 1
+    - input: {intervals: [[2, 6], [1, 3], [4, 6], [3, 5], [1, 2]]}
+      expected: 2

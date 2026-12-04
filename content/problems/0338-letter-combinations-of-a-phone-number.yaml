@@ -1,0 +1,104 @@
+slug: letter-combinations-of-a-phone-number
+title: Letter Combinations of a Phone Number
+difficulty: medium
+source: classic
+leetcode: {number: 17, url: "https://leetcode.com/problems/letter-combinations-of-a-phone-number/"}
+lists: [neetcode150]
+concepts: [backtracking, strings]
+description: |
+  On a phone keypad, digits map to letters: 2 → abc, 3 → def, 4 → ghi,
+  5 → jkl, 6 → mno, 7 → pqrs, 8 → tuv, 9 → wxyz. Given a string `digits` of
+  `2`–`9`, return every string you could spell by choosing one letter per
+  digit, in any order. Return `[]` if `digits` is empty.
+examples:
+  - input: {digits: "47"}
+    output: [gp, gq, gr, gs, hp, hq, hr, hs, ip, iq, ir, is]
+  - input: {digits: ""}
+    output: []
+constraints:
+  - "0 <= len(digits) <= 4"
+signature:
+  function: letter_combinations
+  params:
+    - {name: digits, type: str}
+  returns: "list[str]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def letter_combinations(self, digits: str) -> List[str]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def letter_combinations(self, digits: str) -> List[str]:
+            if not digits:
+                return []
+            keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+                    "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+            result, current = [], []
+
+            def build(i):
+                if i == len(digits):
+                    result.append("".join(current))
+                    return
+                for ch in keys[digits[i]]:          # one branch per letter on this key
+                    current.append(ch)
+                    build(i + 1)
+                    current.pop()
+
+            build(0)
+            return result
+brute_force:
+  python: |
+    from itertools import product
+
+    class Solution:
+        def letter_combinations(self, digits):
+            keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+                    "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+            return ["".join(p) for p in product(*(keys[d] for d in digits))] if digits else []
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 2), "large": rng.randint(1, 3), "max": 4}[size]
+      return {"digits": "".join(rng.choice("23456789") for _ in range(n))}
+complexity: {time: "O(4^n · n)", space: "O(n) besides the output"}
+hints:
+  1: |
+    Each digit offers 3 or 4 choices, made one after another. What shape does
+    that search have?
+  2: |
+    A tree with one level per digit. **Backtrack**: at digit i, try each of its
+    letters, recurse to i + 1, undo. At depth n, record the string. Handle the
+    empty input separately (answer `[]`, not `[""]`).
+  3: |
+    "47": g → p, q, r, s; h → p, q, r, s; i → p, q, r, s. 3 · 4 = 12 strings.
+  4: |
+    ```
+    if not digits: return []
+    def build(i): if i == n: save; return
+        for ch in keys[digits[i]]: push ch; build(i + 1); pop
+    ```
+tests:
+  visible:
+    - input: {digits: "47"}
+      expected: ["gp", "gq", "gr", "gs", "hp", "hq", "hr", "hs", "ip", "iq", "ir", "is"]
+    - input: {digits: ""}
+      expected: []
+  hidden:
+    - input: {digits: "7"}
+      expected: ["p", "q", "r", "s"]
+    - input: {digits: "9"}
+      expected: ["w", "x", "y", "z"]
+    - input: {digits: "22"}
+      expected: ["aa", "ab", "ac", "ba", "bb", "bc", "ca", "cb", "cc"]
+    - input: {digits: "68"}
+      expected: ["mt", "mu", "mv", "nt", "nu", "nv", "ot", "ou", "ov"]
+    - input: {digits: "345"}
+      expected: ["dgj", "dgk", "dgl", "dhj", "dhk", "dhl", "dij", "dik", "dil", "egj", "egk", "egl", "ehj", "ehk", "ehl", "eij", "eik", "eil", "fgj", "fgk", "fgl", "fhj", "fhk", "fhl", "fij", "fik", "fil"]
+    - input: {digits: "777"}
+      expected: ["ppp", "ppq", "ppr", "pps", "pqp", "pqq", "pqr", "pqs", "prp", "prq", "prr", "prs", "psp", "psq", "psr", "pss", "qpp", "qpq", "qpr", "qps", "qqp", "qqq", "qqr", "qqs", "qrp", "qrq", "qrr", "qrs", "qsp", "qsq", "qsr", "qss", "rpp", "rpq", "rpr", "rps", "rqp", "rqq", "rqr", "rqs", "rrp", "rrq", "rrr", "rrs", "rsp", "rsq", "rsr", "rss", "spp", "spq", "spr", "sps", "sqp", "sqq", "sqr", "sqs", "srp", "srq", "srr", "srs", "ssp", "ssq", "ssr", "sss"]
+    - input: {digits: "2579"}
+      expected: ["ajpw", "ajpx", "ajpy", "ajpz", "ajqw", "ajqx", "ajqy", "ajqz", "ajrw", "ajrx", "ajry", "ajrz", "ajsw", "ajsx", "ajsy", "ajsz", "akpw", "akpx", "akpy", "akpz", "akqw", "akqx", "akqy", "akqz", "akrw", "akrx", "akry", "akrz", "aksw", "aksx", "aksy", "aksz", "alpw", "alpx", "alpy", "alpz", "alqw", "alqx", "alqy", "alqz", "alrw", "alrx", "alry", "alrz", "alsw", "alsx", "alsy", "alsz", "bjpw", "bjpx", "bjpy", "bjpz", "bjqw", "bjqx", "bjqy", "bjqz", "bjrw", "bjrx", "bjry", "bjrz", "bjsw", "bjsx", "bjsy", "bjsz", "bkpw", "bkpx", "bkpy", "bkpz", "bkqw", "bkqx", "bkqy", "bkqz", "bkrw", "bkrx", "bkry", "bkrz", "bksw", "bksx", "bksy", "bksz", "blpw", "blpx", "blpy", "blpz", "blqw", "blqx", "blqy", "blqz", "blrw", "blrx", "blry", "blrz", "blsw", "blsx", "blsy", "blsz", "cjpw", "cjpx", "cjpy", "cjpz", "cjqw", "cjqx", "cjqy", "cjqz", "cjrw", "cjrx", "cjry", "cjrz", "cjsw", "cjsx", "cjsy", "cjsz", "ckpw", "ckpx", "ckpy", "ckpz", "ckqw", "ckqx", "ckqy", "ckqz", "ckrw", "ckrx", "ckry", "ckrz", "cksw", "cksx", "cksy", "cksz", "clpw", "clpx", "clpy", "clpz", "clqw", "clqx", "clqy", "clqz", "clrw", "clrx", "clry", "clrz", "clsw", "clsx", "clsy", "clsz"]
+    - input: {digits: "9999"}
+      expected: ["wwww", "wwwx", "wwwy", "wwwz", "wwxw", "wwxx", "wwxy", "wwxz", "wwyw", "wwyx", "wwyy", "wwyz", "wwzw", "wwzx", "wwzy", "wwzz", "wxww", "wxwx", "wxwy", "wxwz", "wxxw", "wxxx", "wxxy", "wxxz", "wxyw", "wxyx", "wxyy", "wxyz", "wxzw", "wxzx", "wxzy", "wxzz", "wyww", "wywx", "wywy", "wywz", "wyxw", "wyxx", "wyxy", "wyxz", "wyyw", "wyyx", "wyyy", "wyyz", "wyzw", "wyzx", "wyzy", "wyzz", "wzww", "wzwx", "wzwy", "wzwz", "wzxw", "wzxx", "wzxy", "wzxz", "wzyw", "wzyx", "wzyy", "wzyz", "wzzw", "wzzx", "wzzy", "wzzz", "xwww", "xwwx", "xwwy", "xwwz", "xwxw", "xwxx", "xwxy", "xwxz", "xwyw", "xwyx", "xwyy", "xwyz", "xwzw", "xwzx", "xwzy", "xwzz", "xxww", "xxwx", "xxwy", "xxwz", "xxxw", "xxxx", "xxxy", "xxxz", "xxyw", "xxyx", "xxyy", "xxyz", "xxzw", "xxzx", "xxzy", "xxzz", "xyww", "xywx", "xywy", "xywz", "xyxw", "xyxx", "xyxy", "xyxz", "xyyw", "xyyx", "xyyy", "xyyz", "xyzw", "xyzx", "xyzy", "xyzz", "xzww", "xzwx", "xzwy", "xzwz", "xzxw", "xzxx", "xzxy", "xzxz", "xzyw", "xzyx", "xzyy", "xzyz", "xzzw", "xzzx", "xzzy", "xzzz", "ywww", "ywwx", "ywwy", "ywwz", "ywxw", "ywxx", "ywxy", "ywxz", "ywyw", "ywyx", "ywyy", "ywyz", "ywzw", "ywzx", "ywzy", "ywzz", "yxww", "yxwx", "yxwy", "yxwz", "yxxw", "yxxx", "yxxy", "yxxz", "yxyw", "yxyx", "yxyy", "yxyz", "yxzw", "yxzx", "yxzy", "yxzz", "yyww", "yywx", "yywy", "yywz", "yyxw", "yyxx", "yyxy", "yyxz", "yyyw", "yyyx", "yyyy", "yyyz", "yyzw", "yyzx", "yyzy", "yyzz", "yzww", "yzwx", "yzwy", "yzwz", "yzxw", "yzxx", "yzxy", "yzxz", "yzyw", "yzyx", "yzyy", "yzyz", "yzzw", "yzzx", "yzzy", "yzzz", "zwww", "zwwx", "zwwy", "zwwz", "zwxw", "zwxx", "zwxy", "zwxz", "zwyw", "zwyx", "zwyy", "zwyz", "zwzw", "zwzx", "zwzy", "zwzz", "zxww", "zxwx", "zxwy", "zxwz", "zxxw", "zxxx", "zxxy", "zxxz", "zxyw", "zxyx", "zxyy", "zxyz", "zxzw", "zxzx", "zxzy", "zxzz", "zyww", "zywx", "zywy", "zywz", "zyxw", "zyxx", "zyxy", "zyxz", "zyyw", "zyyx", "zyyy", "zyyz", "zyzw", "zyzx", "zyzy", "zyzz", "zzww", "zzwx", "zzwy", "zzwz", "zzxw", "zzxx", "zzxy", "zzxz", "zzyw", "zzyx", "zzyy", "zzyz", "zzzw", "zzzx", "zzzy", "zzzz"]

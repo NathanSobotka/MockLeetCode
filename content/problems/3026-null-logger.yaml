@@ -1,0 +1,309 @@
+slug: null-logger
+title: 'Pattern: Processor (Null Object)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-modern
+pattern: null-object
+description: |
+  A processor can log what it does, but logging is optional. Use the **Null Object** pattern instead of
+  checking `if logger is not None` everywhere.
+
+  | Call | Returns |
+  |---|---|
+  | `Processor(verbose)` | logs only if `verbose` is True |
+  | `process(items)` | the sum of the positive items |
+  | `log_lines()` | every logged line so far (always `[]` when not verbose) |
+
+  While processing, it logs `"skip <x>"` for each item that is 0 or negative, and `"total <sum>"` at the end.
+
+  **Design goal:** a real logger and a null logger with the same methods; the null one does nothing.
+  The processor picks one in `__init__`, and `process` just calls `log(...)` without any checks.
+examples:
+- input: &id001
+    operations:
+    - Processor
+    - process
+    - log_lines
+    arguments:
+    - - true
+    - - - 3
+        - -1
+        - 4
+        - 0
+    - []
+  output: &id002
+  - null
+  - 7
+  - - skip -1
+    - skip 0
+    - total 7
+constraints: []
+signature:
+  class_name: Processor
+  returns: list
+starter_code:
+  python: |
+    class Processor:
+        """Null Object: a real logger and a do-nothing logger with the same interface; choose one
+        in __init__ so process() never checks whether logging is on."""
+
+        def __init__(self, verbose: bool):
+            self.verbose = verbose
+
+        def process(self, items: list) -> int:
+            raise NotImplementedError
+
+        def log_lines(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class ListLogger:
+        def __init__(self):
+            self._lines = []
+
+        def log(self, message):
+            self._lines.append(message)
+
+        def lines(self):
+            return list(self._lines)
+
+
+    class NullLogger:
+        """Same interface as ListLogger, does nothing."""
+
+        def log(self, message):
+            pass
+
+        def lines(self):
+            return []
+
+
+    class Processor:
+        def __init__(self, verbose: bool):
+            self.logger = ListLogger() if verbose else NullLogger()
+
+        def process(self, items: list) -> int:
+            total = 0
+            for item in items:
+                if item > 0:
+                    total += item
+                else:
+                    self.logger.log(f"skip {item}")
+            self.logger.log(f"total {total}")
+            return total
+
+        def log_lines(self) -> list:
+            return self.logger.lines()
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def does_nothing(fn):
+      body = [s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
+      return all(isinstance(s, ast.Pass) or (isinstance(s, ast.Return) and (s.value is None or isinstance(s.value, ast.Constant)))
+                 for s in body)
+
+
+  def check(tree, source):
+      issues = []
+      nulls = [c for c in implementers(tree, "log") if does_nothing(methods(c)["log"])]
+      if not nulls:
+          issues.append("Expected a null logger class whose log() does nothing.")
+      _, ms = entry(tree, "Processor")
+      process = ms.get("process")
+      if process:
+          checks_none = any(isinstance(n, ast.Compare) and any(isinstance(c, ast.Constant) and c.value is None for c in n.comparators)
+                            for n in ast.walk(process))
+          checks_flag = any(isinstance(n, ast.Attribute) and n.attr == "verbose" for n in ast.walk(process))
+          if checks_none or checks_flag:
+              issues.append("Processor.process still checks whether logging is on: always call the logger instead.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Where would `if self.verbose:` appear without the pattern? Count the places.
+  2: 'Make two logger classes with the same methods: one records lines, one ignores them.'
+  3: Choose the logger once in __init__ based on `verbose`.
+  4: process() and log_lines() then just call the logger, with no ifs about logging.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Processor
+      - process
+      - log_lines
+      arguments:
+      - - false
+      - - - 3
+          - -1
+          - 4
+          - 0
+      - []
+    expected:
+    - null
+    - 7
+    - []
+  hidden:
+  - input:
+      operations:
+      - Processor
+      - process
+      - log_lines
+      arguments:
+      - - true
+      - - []
+      - []
+    expected:
+    - null
+    - 0
+    - - total 0
+  - input:
+      operations:
+      - Processor
+      - process
+      - log_lines
+      arguments:
+      - - false
+      - - []
+      - []
+    expected:
+    - null
+    - 0
+    - []
+  - input:
+      operations:
+      - Processor
+      - process
+      - process
+      - log_lines
+      arguments:
+      - - true
+      - - - 5
+      - - - -5
+      - []
+    expected:
+    - null
+    - 5
+    - 0
+    - - total 5
+      - skip -5
+      - total 0
+  - input:
+      operations:
+      - Processor
+      - process
+      - log_lines
+      arguments:
+      - - true
+      - - - 0
+          - 0
+      - []
+    expected:
+    - null
+    - 0
+    - - skip 0
+      - skip 0
+      - total 0
+  - input:
+      operations:
+      - Processor
+      - process
+      - log_lines
+      arguments:
+      - - false
+      - - - -1
+          - -2
+          - 10
+      - []
+    expected:
+    - null
+    - 10
+    - []
+  - input:
+      operations:
+      - Processor
+      - process
+      - log_lines
+      arguments:
+      - - true
+      - - - 1
+          - 2
+          - 3
+      - []
+    expected:
+    - null
+    - 6
+    - - total 6
+  - input:
+      operations:
+      - Processor
+      - process
+      - log_lines
+      arguments:
+      - - true
+      - - - -7
+          - 7
+      - []
+    expected:
+    - null
+    - 7
+    - - skip -7
+      - total 7
+  - input:
+      operations:
+      - Processor
+      - process
+      - process
+      - log_lines
+      arguments:
+      - - false
+      - - - 100
+      - - - 1
+      - []
+    expected:
+    - null
+    - 100
+    - 1
+    - []

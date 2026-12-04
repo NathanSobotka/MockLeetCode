@@ -1,0 +1,126 @@
+slug: top-k-frequent-elements
+title: Top K Frequent Elements
+difficulty: medium
+source: classic
+leetcode: {number: 347, url: "https://leetcode.com/problems/top-k-frequent-elements/"}
+lists: [blind75, neetcode150]
+concepts: [hash-maps, heaps, arrays]
+description: |
+  Given a list of integers `nums` and an integer `k`, return the `k` values
+  that occur **most often**. The input guarantees the answer is unique: there
+  is never a tie at the boundary between the k-th and (k+1)-th most frequent
+  values.
+
+  The values may be returned in any order.
+
+  Aim for better than sorting all of the values by frequency (O(n log n)).
+examples:
+  - input: {nums: [4, 4, 4, 6, 6, 9], k: 2}
+    output: [4, 6]
+    explanation: 4 appears 3 times, 6 twice, 9 once.
+  - input: {nums: [-2], k: 1}
+    output: [-2]
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "-10^4 <= nums[i] <= 10^4"
+  - "1 <= k <= number of distinct values"
+  - "The answer is unique."
+signature:
+  function: top_k_frequent
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: "list[int]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def top_k_frequent(self, nums: List[int], k: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def top_k_frequent(self, nums: List[int], k: int) -> List[int]:
+            counts = {}
+            for x in nums:
+                counts[x] = counts.get(x, 0) + 1
+            # bucket sort: buckets[f] holds values seen exactly f times
+            buckets = [[] for _ in range(len(nums) + 1)]
+            for value, f in counts.items():
+                buckets[f].append(value)
+            out = []
+            for f in range(len(buckets) - 1, 0, -1):
+                for value in buckets[f]:
+                    out.append(value)
+                    if len(out) == k:
+                        return out
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def top_k_frequent(self, nums, k):
+            values = list(set(nums))
+            values.sort(key=lambda v: -nums.count(v))
+            return values[:k]
+generator: |
+  def generate(rng, size):
+      distinct = {"small": rng.randint(1, 5), "large": rng.randint(1, 300), "max": 2000}[size]
+      values = rng.sample(range(-10**4, 10**4 + 1), distinct)
+      total = {"small": 10, "large": 3000, "max": 100000}[size]
+      while True:
+          weights = [rng.randint(1, 50) for _ in values]
+          scale = total / sum(weights)
+          counts = [max(1, int(w * scale)) for w in weights]
+          k = rng.randint(1, distinct)
+          ordered = sorted(counts, reverse=True)
+          if k == distinct or ordered[k - 1] != ordered[k]:  # no tie at the boundary
+              break
+      nums = [v for v, c in zip(values, counts) for _ in range(c)]
+      rng.shuffle(nums)
+      return {"nums": nums, "k": k}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    First, how often does each value occur? Then: given those counts, how do
+    you pick out the k biggest without fully sorting?
+  2: |
+    Count with a **hash map**. Then either keep a **min-heap of size k**
+    (O(n log k)), or bucket the values by their count (a count is at most n),
+    which gives O(n).
+  3: |
+    nums = [4,4,4,6,6,9], k = 2 → counts {4:3, 6:2, 9:1}.
+    Buckets by frequency: 3 → [4], 2 → [6], 1 → [9].
+    Walk from the highest frequency down: take 4, then 6, and stop at k = 2.
+  4: |
+    ```
+    counts = frequency map of nums
+    buckets = list of n+1 empty lists
+    for value, f in counts: buckets[f].append(value)
+    out = []
+    for f from n down to 1:
+        for value in buckets[f]:
+            out.append(value); if len(out) == k: return out
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 4, 4, 6, 6, 9], k: 2}
+      expected: [4, 6]
+    - input: {nums: [-2], k: 1}
+      expected: [-2]
+  hidden:
+    - input: {nums: [1, 2, 3], k: 3}
+      expected: [1, 2, 3]
+    - input: {nums: [5, 5, 5, 5], k: 1}
+      expected: [5]
+    - input: {nums: [3, 1, 3, 2, 3, 1], k: 1}
+      expected: [3]
+    - input: {nums: [3, 1, 3, 2, 3, 1], k: 2}
+      expected: [3, 1]
+    - input: {nums: [-10000, 10000, 10000], k: 1}
+      expected: [10000]
+    - input: {nums: [7, 8, 8, 9, 9, 9, 10, 10, 10, 10], k: 3}
+      expected: [10, 9, 8]
+    - input: {nums: [0, 0, -1, -1, -1, 2], k: 2}
+      expected: [-1, 0]
+    - input: {nums: [1, 1, 2, 2, 2, 3, 3, 3, 3, 4], k: 3}
+      expected: [3, 2, 1]

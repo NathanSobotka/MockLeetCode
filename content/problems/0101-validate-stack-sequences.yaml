@@ -1,0 +1,122 @@
+slug: validate-stack-sequences
+title: Validate Stack Sequences
+difficulty: medium
+source: classic
+leetcode: {number: 946, url: "https://leetcode.com/problems/validate-stack-sequences/"}
+lists: []
+concepts: [stacks, arrays]
+description: |
+  `pushed` lists distinct values in the order they are pushed onto an
+  initially empty stack. `popped` is a rearrangement of the same values.
+
+  Return `true` if some interleaving of those pushes with pop operations
+  could make the values come off the stack in exactly the order of `popped`.
+examples:
+  - input: {pushed: [1, 2, 3], popped: [2, 3, 1]}
+    output: true
+    explanation: "push 1, push 2, pop 2, push 3, pop 3, pop 1."
+  - input: {pushed: [1, 2, 3], popped: [3, 1, 2]}
+    output: false
+    explanation: After 3 is popped, 2 sits on top of 1, so 1 can't come next.
+constraints:
+  - "1 <= len(pushed) == len(popped) <= 1000"
+  - "values are distinct, in [0, 1000], and popped is a permutation of pushed"
+signature:
+  function: validate_stack_sequences
+  params:
+    - {name: pushed, type: "list[int]"}
+    - {name: popped, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def validate_stack_sequences(self, pushed: List[int], popped: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def validate_stack_sequences(self, pushed: List[int], popped: List[int]) -> bool:
+            stack = []
+            j = 0  # next value that must be popped
+            for x in pushed:
+                stack.append(x)
+                while stack and stack[-1] == popped[j]:
+                    stack.pop()  # popping as soon as possible is always safe
+                    j += 1
+            return j == len(popped)
+brute_force:
+  python: |
+    class Solution:
+        def validate_stack_sequences(self, pushed, popped):
+            # search over every interleaving of pushes and pops (memoized on progress)
+            from functools import lru_cache
+            n = len(pushed)
+
+            @lru_cache(maxsize=None)
+            def ok(i, j, stack):
+                if j == n:
+                    return True
+                if stack and stack[-1] == popped[j] and ok(i, j + 1, stack[:-1]):
+                    return True
+                return i < n and ok(i + 1, j, stack + (pushed[i],))
+
+            return ok(0, 0, ())
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 300), "max": 1000}[size]
+      pushed = rng.sample(range(1001), n)
+      if rng.random() < 0.5:
+          # simulate a random valid interleaving
+          stack, popped, i = [], [], 0
+          while len(popped) < n:
+              if i < n and (not stack or rng.random() < 0.5):
+                  stack.append(pushed[i]); i += 1
+              else:
+                  popped.append(stack.pop())
+      else:
+          popped = pushed[:]
+          rng.shuffle(popped)
+      return {"pushed": pushed, "popped": popped}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Simply simulate it. When should you pop?
+  2: |
+    Push the values in order onto a real **stack**. After each push, pop for
+    as long as the top equals the next value in `popped`. Popping early never
+    hurts: once the right value is on top, waiting only buries it.
+  3: |
+    pushed [1,2,3], popped [3,1,2]: push 1, push 2, push 3 → top 3 matches →
+    pop. Next wanted is 1, but the top is 2 → stuck. Everything has been
+    pushed, so the answer is false.
+  4: |
+    ```
+    stack = []; j = 0
+    for x in pushed:
+        push x
+        while stack and stack.top == popped[j]: pop; j++
+    return j == n
+    ```
+tests:
+  visible:
+    - input: {pushed: [1, 2, 3], popped: [2, 3, 1]}
+      expected: true
+    - input: {pushed: [1, 2, 3], popped: [3, 1, 2]}
+      expected: false
+  hidden:
+    - input: {pushed: [7], popped: [7]}
+      expected: true
+    - input: {pushed: [1, 2], popped: [1, 2]}
+      expected: true
+    - input: {pushed: [1, 2], popped: [2, 1]}
+      expected: true
+    - input: {pushed: [4, 5, 6, 7], popped: [7, 6, 5, 4]}
+      expected: true
+    - input: {pushed: [4, 5, 6, 7], popped: [4, 5, 6, 7]}
+      expected: true
+    - input: {pushed: [4, 5, 6, 7], popped: [6, 7, 4, 5]}
+      expected: false
+    - input: {pushed: [0, 9, 8, 1000], popped: [9, 1000, 8, 0]}
+      expected: true
+    - input: {pushed: [3, 1, 4, 2], popped: [1, 4, 3, 2]}
+      expected: true

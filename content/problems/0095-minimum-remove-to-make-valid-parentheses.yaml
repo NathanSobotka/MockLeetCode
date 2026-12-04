@@ -1,0 +1,155 @@
+slug: minimum-remove-to-make-valid-parentheses
+title: Minimum Remove to Make Valid Parentheses
+difficulty: medium
+source: classic
+leetcode: {number: 1249, url: "https://leetcode.com/problems/minimum-remove-to-make-valid-parentheses/"}
+lists: []
+concepts: [stacks, strings]
+description: |
+  `s` contains lowercase letters and round brackets `(` and `)`. Delete the
+  **fewest** brackets needed to make the brackets balanced: every `(` is
+  closed by a later `)`, and every `)` closes an earlier `(`. Letters are
+  never deleted.
+
+  Return the resulting string. If several answers delete the same smallest
+  number of brackets, **any** of them is accepted.
+examples:
+  - input: {s: "a)b(c)d"}
+    output: "ab(c)d"
+  - input: {s: "))(("}
+    output: ""
+  - input: {s: "x(y(z)"}
+    output: "xy(z)"
+    explanation: '"x(yz)" is just as good: both delete one bracket.'
+constraints:
+  - "1 <= len(s) <= 100000"
+  - "s contains lowercase letters, '(' and ')'"
+signature:
+  function: min_remove_to_make_valid
+  params:
+    - {name: s, type: str}
+  returns: str
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        s = input["s"]
+        if not isinstance(actual, str) or len(actual) != len(expected):
+            return False  # must delete exactly the minimum number of brackets
+        # actual must be balanced ...
+        depth = 0
+        for ch in actual:
+            depth += (ch == "(") - (ch == ")")
+            if depth < 0:
+                return False
+        if depth != 0:
+            return False
+        # ... and obtainable from s by deleting only brackets
+        i = 0
+        for ch in s:
+            if i < len(actual) and actual[i] == ch:
+                i += 1
+            elif ch not in "()":
+                return False  # a letter was dropped or reordered
+        return i == len(actual)
+starter_code:
+  python: |
+    class Solution:
+        def min_remove_to_make_valid(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_remove_to_make_valid(self, s: str) -> str:
+            chars = list(s)
+            open_idx = []  # positions of '(' not yet matched
+            for i, ch in enumerate(chars):
+                if ch == "(":
+                    open_idx.append(i)
+                elif ch == ")":
+                    if open_idx:
+                        open_idx.pop()
+                    else:
+                        chars[i] = ""  # a ')' with nothing to close
+            for i in open_idx:
+                chars[i] = ""  # '(' that never got closed
+            return "".join(chars)
+brute_force:
+  python: |
+    class Solution:
+        def min_remove_to_make_valid(self, s):
+            # breadth-first: try deleting 0, 1, 2, ... brackets until a balanced string appears
+            def balanced(t):
+                d = 0
+                for ch in t:
+                    d += (ch == "(") - (ch == ")")
+                    if d < 0:
+                        return False
+                return d == 0
+            level = {s}
+            while level:
+                for t in sorted(level):
+                    if balanced(t):
+                        return t
+                nxt = set()
+                for t in level:
+                    for i, ch in enumerate(t):
+                        if ch in "()":
+                            nxt.add(t[:i] + t[i + 1:])
+                level = nxt
+            return ""
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      if size == "small":
+          return {"s": "".join(rng.choice("((()))ab") for _ in range(n))}
+      return {"s": "".join(rng.choice("()()abc") for _ in range(n))}
+cross_check_trials: 300
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Scanning left to right, when do you know for certain that a `)` has to go?
+    And which `(` are left over at the end?
+  2: |
+    Keep a **stack of the positions** of unmatched `(`. A `)` pops a match if
+    there is one, and otherwise must be deleted. Any `(` still on the stack at
+    the end must be deleted as well.
+  3: |
+    "a)b(c)d": ")" at 1 has no match → delete. "(" at 3 → push. ")" at 5 pops it.
+    Nothing is left over → "ab(c)d".
+    "x(y(z)": push 1, push 3, ")" pops 3. Position 1 is left over → delete →
+    "xy(z)".
+  4: |
+    ```
+    chars = list(s); opens = []
+    for i, ch in chars:
+        "(" → push i
+        ")" → if opens: pop  else: chars[i] = ""
+    for i in opens: chars[i] = ""
+    return join(chars)
+    ```
+tests:
+  visible:
+    - input: {s: "a)b(c)d"}
+      expected: "ab(c)d"
+    - input: {s: "))(("}
+      expected: ""
+    - input: {s: "x(y(z)"}
+      expected: "x(yz)"
+  hidden:
+    - input: {s: "a"}
+      expected: "a"
+    - input: {s: "("}
+      expected: ""
+    - input: {s: ")"}
+      expected: ""
+    - input: {s: "()"}
+      expected: "()"
+    - input: {s: "(a(b)c)"}
+      expected: "(a(b)c)"
+    - input: {s: "((a)"}
+      expected: "(a)"
+    - input: {s: "a)))b((("}
+      expected: "ab"
+    - input: {s: ")(x)(y))("}
+      expected: "(x(y))"

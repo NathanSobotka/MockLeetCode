@@ -1,0 +1,97 @@
+slug: multiply-strings
+title: Multiply Strings
+difficulty: medium
+source: classic
+leetcode: {number: 43, url: "https://leetcode.com/problems/multiply-strings/"}
+lists: [neetcode150]
+concepts: [strings, arrays]
+description: |
+  `num1` and `num2` are non-negative integers written as decimal strings.
+  Return their product as a string, **without** converting the whole inputs
+  to integers (no `int(num1)`); work digit by digit.
+examples:
+  - input: {num1: "123", num2: "45"}
+    output: "5535"
+  - input: {num1: "0", num2: "999"}
+    output: "0"
+constraints:
+  - "1 <= len(num1), len(num2) <= 200; digits only; no leading zeros except the number 0 itself"
+signature:
+  function: multiply
+  params:
+    - {name: num1, type: str}
+    - {name: num2, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def multiply(self, num1: str, num2: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def multiply(self, num1: str, num2: str) -> str:
+            n, m = len(num1), len(num2)
+            digits = [0] * (n + m)           # the product has at most n + m digits
+            for i in range(n - 1, -1, -1):
+                for j in range(m - 1, -1, -1):
+                    # digits i and j contribute to positions i + j (carry) and i + j + 1
+                    total = (ord(num1[i]) - 48) * (ord(num2[j]) - 48) + digits[i + j + 1]
+                    digits[i + j + 1] = total % 10
+                    digits[i + j] += total // 10
+            out = "".join(map(str, digits)).lstrip("0")
+            return out or "0"
+brute_force:
+  python: |
+    class Solution:
+        def multiply(self, num1, num2):
+            return str(int(num1) * int(num2))
+generator: |
+  def generate(rng, size):
+      def num(L):
+          if rng.random() < 0.1:
+              return "0"
+          return str(rng.randint(1, 9)) + "".join(rng.choice("0123456789") for _ in range(L - 1))
+      top = {"small": 4, "large": 40, "max": 200}[size]
+      return {"num1": num(rng.randint(1, top)), "num2": num(rng.randint(1, top))}
+complexity: {time: "O(n · m)", space: "O(n + m)"}
+hints:
+  1: |
+    Think of long multiplication on paper. Where does the product of digit i of
+    num1 and digit j of num2 end up in the answer?
+  2: |
+    At position i + j + 1 (counting from the left in an array of n + m digits),
+    with its carry going to i + j. Accumulate all products there, then strip
+    leading zeros.
+  3: |
+    "123" × "45": 3 × 5 = 15 lands at the last position (5, carry 1), and so on.
+    The array ends up [0, 5, 5, 3, 5] → "5535".
+  4: |
+    ```
+    digits = [0] * (n + m)
+    for i, j from the right: t = d1 * d2 + digits[i+j+1]; digits[i+j+1] = t % 10; digits[i+j] += t // 10
+    return digits joined without leading zeros (or "0")
+    ```
+tests:
+  visible:
+    - input: {num1: "123", num2: "45"}
+      expected: "5535"
+    - input: {num1: "0", num2: "999"}
+      expected: "0"
+  hidden:
+    - input: {num1: "1", num2: "1"}
+      expected: "1"
+    - input: {num1: "9", num2: "9"}
+      expected: "81"
+    - input: {num1: "10", num2: "10"}
+      expected: "100"
+    - input: {num1: "999", num2: "999"}
+      expected: "998001"
+    - input: {num1: "12345", num2: "0"}
+      expected: "0"
+    - input: {num1: "100000", num2: "7"}
+      expected: "700000"
+    - input: {num1: "98765432109876543210", num2: "12345678901234567890"}
+      expected: "1219326311370217952237463801111263526900"
+    - input: {num1: "500", num2: "200"}
+      expected: "100000"

@@ -1,0 +1,113 @@
+slug: minimum-number-of-vertices-to-reach-all-nodes
+title: Minimum Number of Vertices to Reach All Nodes
+difficulty: medium
+source: classic
+leetcode: {number: 1557, url: "https://leetcode.com/problems/minimum-number-of-vertices-to-reach-all-nodes/"}
+lists: []
+concepts: [graphs]
+description: |
+  A directed **acyclic** graph has nodes `0 … n−1` and the edges `[from, to]`
+  in `edges`. Return the smallest set of nodes from which every node is
+  reachable. (That set is unique.) Return it in any order.
+examples:
+  - input: {n: 5, edges: [[0, 2], [3, 2], [2, 4], [4, 1]]}
+    output: [0, 3]
+    explanation: "No edge leads into 0 or 3, so they must be chosen; together they reach everything."
+  - input: {n: 3, edges: [[2, 1], [1, 0]]}
+    output: [2]
+constraints:
+  - "2 <= n <= 10^5; 1 <= len(edges) <= min(10^5, n(n−1)/2)"
+signature:
+  function: find_smallest_set_of_vertices
+  params:
+    - {name: n, type: int}
+    - {name: edges, type: "list[list[int]]"}
+  returns: "list[int]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def find_smallest_set_of_vertices(self, n: int, edges: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_smallest_set_of_vertices(self, n: int, edges: List[List[int]]) -> List[int]:
+            has_incoming = [False] * n
+            for _, to in edges:
+                has_incoming[to] = True
+            # nothing can reach a node without incoming edges, so it must be chosen;
+            # in a DAG every other node is reachable from one of these
+            return [v for v in range(n) if not has_incoming[v]]
+brute_force:
+  python: |
+    from itertools import combinations
+
+    class Solution:
+        def find_smallest_set_of_vertices(self, n, edges):
+            adj = [[] for _ in range(n)]
+            for a, b in edges:
+                adj[a].append(b)
+            def reach(starts):
+                seen, st = set(starts), list(starts)
+                while st:
+                    v = st.pop()
+                    for w in adj[v]:
+                        if w not in seen:
+                            seen.add(w); st.append(w)
+                return len(seen) == n
+            for k in range(1, n + 1):          # smallest k first
+                for combo in combinations(range(n), k):
+                    if reach(combo):
+                        return list(combo)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 7), "large": rng.randint(2, 200), "max": 100000}[size]
+      m = {"small": rng.randint(1, 8), "large": rng.randint(1, 400), "max": 100000}[size]
+      m = min(m, n * (n - 1) // 2)
+      perm = list(range(n)); rng.shuffle(perm)   # hidden topological order
+      es = set()
+      while len(es) < m:
+          a, b = rng.randrange(n), rng.randrange(n)
+          if a < b:
+              es.add((perm[a], perm[b]))
+      return {"n": n, "edges": [list(e) for e in es]}
+complexity: {time: "O(n + m)", space: "O(n)"}
+hints:
+  1: |
+    Some nodes can't be reached from anywhere else. Which ones, and must they
+    be in the answer?
+  2: |
+    Nodes with **in-degree 0** must be chosen. In a DAG, walking edges
+    backwards from any node always ends at an in-degree-0 node, so those nodes
+    already reach everything. The answer is exactly the nodes with no incoming
+    edge.
+  3: |
+    Incoming edges hit 2, 4 and 1. Nodes 0 and 3 have none → [0, 3].
+  4: |
+    ```
+    mark every edge's target; return the unmarked nodes
+    ```
+tests:
+  visible:
+    - input: {n: 5, edges: [[0, 2], [3, 2], [2, 4], [4, 1]]}
+      expected: [0, 3]
+    - input: {n: 3, edges: [[2, 1], [1, 0]]}
+      expected: [2]
+  hidden:
+    - input: {n: 2, edges: [[0, 1]]}
+      expected: [0]
+    - input: {n: 2, edges: [[1, 0]]}
+      expected: [1]
+    - input: {n: 4, edges: [[0, 1]]}
+      expected: [0, 2, 3]
+    - input: {n: 4, edges: [[0, 1], [0, 2], [0, 3]]}
+      expected: [0]
+    - input: {n: 4, edges: [[1, 0], [2, 0], [3, 0]]}
+      expected: [1, 2, 3]
+    - input: {n: 6, edges: [[5, 4], [4, 3], [3, 2], [2, 1], [1, 0]]}
+      expected: [5]
+    - input: {n: 6, edges: [[0, 3], [1, 3], [2, 4], [3, 5], [4, 5]]}
+      expected: [0, 1, 2]
+    - input: {n: 7, edges: [[6, 0], [6, 1], [2, 1], [3, 4], [4, 5]]}
+      expected: [2, 3, 6]

@@ -1,0 +1,126 @@
+slug: minimum-height-trees
+title: Minimum Height Trees
+difficulty: medium
+source: classic
+leetcode: {number: 310, url: "https://leetcode.com/problems/minimum-height-trees/"}
+lists: []
+concepts: [graphs, trees]
+description: |
+  `edges` describes an undirected tree with `n` nodes `0 … n−1`. Choosing a
+  root turns it into a rooted tree with some height (the number of edges on
+  the longest root-to-leaf path). Return every node that gives the **minimum**
+  height, in any order.
+examples:
+  - input: {n: 6, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5]]}
+    output: [2]
+    explanation: "Rooted at 2 the height is 2; every other root gives more."
+  - input: {n: 4, edges: [[0, 1], [1, 2], [2, 3]]}
+    output: [1, 2]
+constraints:
+  - "1 <= n <= 2 * 10^4; edges form a tree"
+signature:
+  function: find_min_height_trees
+  params:
+    - {name: n, type: int}
+    - {name: edges, type: "list[list[int]]"}
+  returns: "list[int]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def find_min_height_trees(self, n: int, edges: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_min_height_trees(self, n: int, edges: List[List[int]]) -> List[int]:
+            if n <= 2:
+                return list(range(n))
+            adj = [set() for _ in range(n)]
+            for a, b in edges:
+                adj[a].add(b)
+                adj[b].add(a)
+            leaves = [v for v in range(n) if len(adj[v]) == 1]
+            remaining = n
+            while remaining > 2:              # peel leaves layer by layer toward the centre
+                remaining -= len(leaves)
+                nxt = []
+                for leaf in leaves:
+                    parent = adj[leaf].pop()
+                    adj[parent].discard(leaf)
+                    if len(adj[parent]) == 1:
+                        nxt.append(parent)
+                leaves = nxt
+            return leaves                     # the 1 or 2 centres of the tree
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def find_min_height_trees(self, n, edges):
+            adj = [[] for _ in range(n)]
+            for a, b in edges:
+                adj[a].append(b); adj[b].append(a)
+            def height(root):
+                depth = {root: 0}; q = deque([root])
+                while q:
+                    v = q.popleft()
+                    for w in adj[v]:
+                        if w not in depth:
+                            depth[w] = depth[v] + 1; q.append(w)
+                return max(depth.values())
+            hs = [height(v) for v in range(n)]
+            return [v for v in range(n) if hs[v] == min(hs)]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 20000}[size]
+      edges = []
+      for v in range(1, n):
+          u = rng.randrange(max(0, v - 3), v) if rng.random() < 0.7 else rng.randrange(v)   # long-ish paths
+          edges.append([u, v] if rng.random() < 0.5 else [v, u])
+      rng.shuffle(edges)
+      perm = list(range(n)); rng.shuffle(perm)            # relabel so centres aren't predictable
+      return {"n": n, "edges": [[perm[a], perm[b]] for a, b in edges]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Rooting at an endpoint of a long path is bad. Where on the **longest path**
+    in the tree would you put the root?
+  2: |
+    The best roots are the **centre(s)** of the tree: the middle one or two
+    nodes of its longest path. Find them by repeatedly removing all current
+    leaves (like topological sort from the outside in) until at most two nodes
+    are left.
+  3: |
+    Leaves 0, 4, 5 → remove them. Now 1 and 3 are leaves → remove. Only 2
+    remains → answer [2].
+  4: |
+    ```
+    if n <= 2: return all nodes
+    leaves = degree-1 nodes; remaining = n
+    while remaining > 2: remaining -= len(leaves); strip leaves; new leaves = nodes now at degree 1
+    return leaves
+    ```
+tests:
+  visible:
+    - input: {n: 6, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5]]}
+      expected: [2]
+    - input: {n: 4, edges: [[0, 1], [1, 2], [2, 3]]}
+      expected: [1, 2]
+  hidden:
+    - input: {n: 1, edges: []}
+      expected: [0]
+    - input: {n: 2, edges: [[1, 0]]}
+      expected: [0, 1]
+    - input: {n: 3, edges: [[2, 0], [0, 1]]}
+      expected: [0]
+    - input: {n: 5, edges: [[0, 4], [1, 4], [2, 4], [3, 4]]}
+      expected: [4]
+    - input: {n: 7, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]}
+      expected: [3]
+    - input: {n: 7, edges: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]]}
+      expected: [0]
+    - input: {n: 8, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [1, 5], [5, 6], [6, 7]]}
+      expected: [1]
+    - input: {n: 6, edges: [[5, 3], [3, 1], [1, 0], [0, 2], [2, 4]]}
+      expected: [0, 1]

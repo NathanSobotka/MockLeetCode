@@ -1,0 +1,109 @@
+slug: ones-and-zeroes
+title: Ones and Zeroes
+difficulty: medium
+source: classic
+leetcode: {number: 474, url: "https://leetcode.com/problems/ones-and-zeroes/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  `strs` holds binary strings. Choose as many of them as possible so that,
+  all together, the chosen strings contain at most `m` zeros and at most `n`
+  ones. Return the size of the largest such selection.
+examples:
+  - input: {strs: ["01", "110", "0", "1", "00"], m: 3, n: 2}
+    output: 3
+    explanation: "\"01\", \"0\", \"1\" use 2 zeros and 2 ones (or \"0\", \"1\", \"00\")."
+  - input: {strs: ["1", "0"], m: 0, n: 1}
+    output: 1
+constraints:
+  - "1 <= len(strs) <= 600; 1 <= len(strs[i]) <= 100; 1 <= m, n <= 100 (m or n may be 0 in tests)"
+signature:
+  function: find_max_form
+  params:
+    - {name: strs, type: "list[str]"}
+    - {name: m, type: int}
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_max_form(self, strs: List[str], m: int, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_max_form(self, strs: List[str], m: int, n: int) -> int:
+            # best[z][o]: most strings chosen using at most z zeros and o ones
+            best = [[0] * (n + 1) for _ in range(m + 1)]
+            for s in strs:
+                zeros = s.count("0")
+                ones = len(s) - zeros
+                # go downwards so each string is used at most once (0/1 knapsack)
+                for z in range(m, zeros - 1, -1):
+                    row, src = best[z], best[z - zeros]
+                    for o in range(n, ones - 1, -1):
+                        if src[o - ones] + 1 > row[o]:
+                            row[o] = src[o - ones] + 1
+            return best[m][n]
+brute_force:
+  python: |
+    class Solution:
+        def find_max_form(self, strs, m, n):
+            counts = [(s.count("0"), s.count("1")) for s in strs]
+            best = 0
+            for mask in range(1 << len(strs)):      # every selection
+                z = o = k = 0
+                for i, (a, b) in enumerate(counts):
+                    if mask >> i & 1:
+                        z += a; o += b; k += 1
+                if z <= m and o <= n:
+                    best = max(best, k)
+            return best
+generator: |
+  def generate(rng, size):
+      cnt = {"small": rng.randint(1, 8), "large": rng.randint(1, 12), "max": 600}[size]
+      ln = {"small": 4, "large": 6, "max": 100}[size]
+      strs = ["".join(rng.choice("01") for _ in range(rng.randint(1, ln))) for _ in range(cnt)]
+      top = {"small": 6, "large": 15, "max": 100}[size]
+      return {"strs": strs, "m": rng.randint(0, top), "n": rng.randint(0, top)}
+complexity: {time: "O(len(strs) · m · n)", space: "O(m · n)"}
+hints:
+  1: |
+    Each string is an item you take or leave, and it "weighs" a number of zeros
+    and a number of ones. Which classic problem is this?
+  2: |
+    A 0/1 knapsack with two capacities. `best[z][o]` = most strings within those
+    budgets; for each string, update the table from high budgets to low so it
+    is used once: `best[z][o] = max(best[z][o], best[z−zeros][o−ones] + 1)`.
+  3: |
+    In example 1, "110" needs two ones, which would use the whole one-budget on a
+    single string; three cheaper strings fit instead.
+  4: |
+    ```
+    best = (m+1) x (n+1) zeros
+    for s: z0, o1 = counts; for z from m down to z0: for o from n down to o1:
+        best[z][o] = max(best[z][o], best[z-z0][o-o1] + 1)
+    ```
+tests:
+  visible:
+    - input: {strs: ["01", "110", "0", "1", "00"], m: 3, n: 2}
+      expected: 3
+    - input: {strs: ["1", "0"], m: 0, n: 1}
+      expected: 1
+  hidden:
+    - input: {strs: ["0"], m: 0, n: 0}
+      expected: 0
+    - input: {strs: ["0"], m: 1, n: 0}
+      expected: 1
+    - input: {strs: ["111", "000"], m: 2, n: 2}
+      expected: 0
+    - input: {strs: ["1", "1", "1", "1"], m: 5, n: 3}
+      expected: 3
+    - input: {strs: ["10", "10", "10"], m: 3, n: 3}
+      expected: 3
+    - input: {strs: ["0011", "01", "1", "0", "11100"], m: 2, n: 3}
+      expected: 3
+    - input: {strs: ["000", "111", "01", "10", "0", "1"], m: 4, n: 4}
+      expected: 4
+    - input: {strs: ["1010", "0", "0", "0", "1", "11", "001"], m: 4, n: 3}
+      expected: 5

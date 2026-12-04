@@ -1,0 +1,305 @@
+slug: coffee-decorator
+title: 'Pattern: Coffee Shop (Decorator)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-structural
+pattern: decorator
+description: |
+  Price drinks with add-ons using the **Decorator** pattern: each add-on wraps a drink and adds to its
+  cost and description.
+
+  | Call | Returns |
+  |---|---|
+  | `CoffeeShop()` | |
+  | `order(base, addons)` | `[description, cost_in_cents]` |
+  | `total_sales()` | the sum of all order costs so far |
+
+  Bases: espresso 200, latte 300, tea 150 (an unknown base gives `["unknown", 0]`).
+  Add-ons, applied in the given order: milk +50, syrup +75, shot +100, whip +60 (unknown add-ons are ignored).
+  The description is the base followed by `" + <addon>"` for each applied add-on, e.g. `"latte + milk + syrup"`.
+
+  **Design goal:** an add-on object wraps another drink, has the same `cost()` and `description()`
+  methods, and calls the wrapped drink's methods.
+examples:
+- input: &id001
+    operations:
+    - CoffeeShop
+    - order
+    - order
+    - total_sales
+    arguments:
+    - []
+    - - latte
+      - - milk
+        - syrup
+    - - tea
+      - []
+    - []
+  output: &id002
+  - null
+  - - latte + milk + syrup
+    - 425
+  - - tea
+    - 150
+  - 575
+constraints: []
+signature:
+  class_name: CoffeeShop
+  returns: list
+starter_code:
+  python: |
+    class CoffeeShop:
+        """Decorator: drinks have cost() and description(); an add-on wraps a drink and
+        extends both by calling the wrapped drink."""
+
+        def order(self, base: str, addons: list) -> list:
+            raise NotImplementedError
+
+        def total_sales(self) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    BASES = {"espresso": 200, "latte": 300, "tea": 150}
+    ADDONS = {"milk": 50, "syrup": 75, "shot": 100, "whip": 60}
+
+
+    class Drink:
+        def __init__(self, name, price):
+            self.name, self.price = name, price
+
+        def cost(self):
+            return self.price
+
+        def description(self):
+            return self.name
+
+
+    class AddOn:
+        """Wraps any drink (including another add-on) and adds to it."""
+
+        def __init__(self, inner, name, price):
+            self.inner, self.name, self.price = inner, name, price
+
+        def cost(self):
+            return self.inner.cost() + self.price
+
+        def description(self):
+            return f"{self.inner.description()} + {self.name}"
+
+
+    class CoffeeShop:
+        def __init__(self):
+            self.sales = 0
+
+        def order(self, base: str, addons: list) -> list:
+            if base not in BASES:
+                return ["unknown", 0]
+            drink = Drink(base, BASES[base])
+            for addon in addons:
+                if addon in ADDONS:
+                    drink = AddOn(drink, addon, ADDONS[addon])
+            self.sales += drink.cost()
+            return [drink.description(), drink.cost()]
+
+        def total_sales(self) -> int:
+            return self.sales
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      wrappers = [c for c in implementers(tree, "cost", "description")
+                  if calls_attr(methods(c)["cost"], "cost") and calls_attr(methods(c)["description"], "description")]
+      if not wrappers:
+          return ["Expected an add-on class whose cost() and description() call the wrapped drink's cost() and description()."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: What do a plain latte and a 'latte with milk' have in common? Both can tell you a cost and a description.
+  2: An add-on holds the drink it wraps; its cost() is the inner drink's cost() plus its own price.
+  3: 'Because an add-on IS a drink (same methods), add-ons can wrap add-ons: `AddOn(AddOn(latte, ''milk'', 50),
+    ''syrup'', 75)`.'
+  4: 'order(): build the base drink, wrap it once per known add-on in a loop, then read cost() and description().'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      arguments:
+      - []
+      - - mocha
+        - - milk
+    expected:
+    - null
+    - - unknown
+      - 0
+  hidden:
+  - input:
+      operations:
+      - CoffeeShop
+      - total_sales
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - 0
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      arguments:
+      - []
+      - - espresso
+        - - shot
+          - shot
+          - shot
+    expected:
+    - null
+    - - espresso + shot + shot + shot
+      - 500
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      arguments:
+      - []
+      - - tea
+        - - honey
+          - milk
+    expected:
+    - null
+    - - tea + milk
+      - 200
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      - order
+      - total_sales
+      arguments:
+      - []
+      - - latte
+        - - whip
+      - - latte
+        - - whip
+      - []
+    expected:
+    - null
+    - - latte + whip
+      - 360
+    - - latte + whip
+      - 360
+    - 720
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      - total_sales
+      arguments:
+      - []
+      - - Latte
+        - []
+      - []
+    expected:
+    - null
+    - - unknown
+      - 0
+    - 0
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      arguments:
+      - []
+      - - espresso
+        - - syrup
+          - milk
+          - whip
+          - shot
+    expected:
+    - null
+    - - espresso + syrup + milk + whip + shot
+      - 485
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      arguments:
+      - []
+      - - tea
+        - - ''
+          - milk
+    expected:
+    - null
+    - - tea + milk
+      - 200
+  - input:
+      operations:
+      - CoffeeShop
+      - order
+      - order
+      - order
+      - total_sales
+      arguments:
+      - []
+      - - espresso
+        - []
+      - - unknown
+        - []
+      - - tea
+        - - milk
+      - []
+    expected:
+    - null
+    - - espresso
+      - 200
+    - - unknown
+      - 0
+    - - tea + milk
+      - 200
+    - 400

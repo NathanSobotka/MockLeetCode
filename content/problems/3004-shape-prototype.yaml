@@ -1,0 +1,395 @@
+slug: shape-prototype
+title: 'Pattern: Shape Copies (Prototype)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-creational
+pattern: prototype
+description: |
+  A drawing keeps shapes and can duplicate them, using the **Prototype** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Drawing()` | |
+  | `add(kind, x, y)` | the new shape's index |
+  | `duplicate(index, dx, dy)` | the copy's index: same kind and tags, moved by (dx, dy) |
+  | `tag(index, label)` | adds a tag to that shape |
+  | `describe()` | one string per shape: `"<kind>@<x>,<y>"` plus `"[<tags joined by ','>]"` if it has tags |
+
+  A copy must be fully independent: tagging the copy never tags the original, and vice versa.
+
+  **Design goal:** shapes know how to copy themselves with a `clone()` method, and `duplicate` uses it.
+examples:
+- input: &id001
+    operations:
+    - Drawing
+    - add
+    - tag
+    - duplicate
+    - tag
+    - describe
+    arguments:
+    - []
+    - - circle
+      - 1
+      - 2
+    - - 0
+      - red
+    - - 0
+      - 10
+      - 0
+    - - 1
+      - big
+    - []
+  output: &id002
+  - null
+  - 0
+  - null
+  - 1
+  - null
+  - - circle@1,2[red]
+    - circle@11,2[red,big]
+constraints: []
+signature:
+  class_name: Drawing
+  returns: list
+starter_code:
+  python: |
+    class Drawing:
+        """Prototype: give the shape class a clone() method that returns an independent copy
+        (watch out for the tags list), and use it in duplicate()."""
+
+        def add(self, kind: str, x: int, y: int) -> int:
+            raise NotImplementedError
+
+        def duplicate(self, index: int, dx: int, dy: int) -> int:
+            raise NotImplementedError
+
+        def tag(self, index: int, label: str) -> None:
+            raise NotImplementedError
+
+        def describe(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    import copy
+
+
+    class Shape:
+        def __init__(self, kind, x, y):
+            self.kind, self.x, self.y = kind, x, y
+            self.tags = []
+
+        def clone(self):
+            return copy.deepcopy(self)   # deep: the copy gets its own tags list
+
+        def move(self, dx, dy):
+            self.x += dx
+            self.y += dy
+
+        def describe(self):
+            tags = f"[{','.join(self.tags)}]" if self.tags else ""
+            return f"{self.kind}@{self.x},{self.y}{tags}"
+
+
+    class Drawing:
+        def __init__(self):
+            self.shapes = []
+
+        def add(self, kind: str, x: int, y: int) -> int:
+            self.shapes.append(Shape(kind, x, y))
+            return len(self.shapes) - 1
+
+        def duplicate(self, index: int, dx: int, dy: int) -> int:
+            copy_ = self.shapes[index].clone()
+            copy_.move(dx, dy)
+            self.shapes.append(copy_)
+            return len(self.shapes) - 1
+
+        def tag(self, index: int, label: str) -> None:
+            self.shapes[index].tags.append(label)
+
+        def describe(self) -> list:
+            return [shape.describe() for shape in self.shapes]
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      cloners = implementers(tree, "clone")
+      if not cloners:
+          issues.append("Expected a shape class with a clone() method that returns an independent copy.")
+      _, ms = entry(tree, "Drawing")
+      if "duplicate" in ms and not calls_attr(ms["duplicate"], "clone"):
+          issues.append("Drawing.duplicate should copy the shape by calling its clone() method.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: What has to be copied when a shape is duplicated? Which part of it is mutable?
+  2: A shallow copy shares the tags list. `copy.deepcopy(self)` copies it too.
+  3: Give the shape class `clone()` and `move(dx, dy)`; duplicate() clones, moves and appends the copy.
+  4: 'Test it mentally: duplicate shape 0, tag the copy, then describe(). The original must not show the new tag.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Drawing
+      - add
+      - describe
+      arguments:
+      - []
+      - - square
+        - 0
+        - 0
+      - []
+    expected:
+    - null
+    - 0
+    - - square@0,0
+  hidden:
+  - input:
+      operations:
+      - Drawing
+      - describe
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - []
+  - input:
+      operations:
+      - Drawing
+      - add
+      - duplicate
+      - describe
+      arguments:
+      - []
+      - - dot
+        - 5
+        - 5
+      - - 0
+        - 0
+        - 0
+      - []
+    expected:
+    - null
+    - 0
+    - 1
+    - - dot@5,5
+      - dot@5,5
+  - input:
+      operations:
+      - Drawing
+      - add
+      - duplicate
+      - duplicate
+      - describe
+      arguments:
+      - []
+      - - a
+        - 0
+        - 0
+      - - 0
+        - 1
+        - 1
+      - - 1
+        - 1
+        - 1
+      - []
+    expected:
+    - null
+    - 0
+    - 1
+    - 2
+    - - a@0,0
+      - a@1,1
+      - a@2,2
+  - input:
+      operations:
+      - Drawing
+      - add
+      - tag
+      - duplicate
+      - tag
+      - describe
+      arguments:
+      - []
+      - - a
+        - 0
+        - 0
+      - - 0
+        - x
+      - - 0
+        - -3
+        - 4
+      - - 0
+        - y
+      - []
+    expected:
+    - null
+    - 0
+    - null
+    - 1
+    - null
+    - - a@0,0[x,y]
+      - a@-3,4[x]
+  - input:
+      operations:
+      - Drawing
+      - add
+      - add
+      - duplicate
+      - tag
+      - describe
+      arguments:
+      - []
+      - - line
+        - 2
+        - 3
+      - - box
+        - 7
+        - 7
+      - - 1
+        - 1
+        - 0
+      - - 2
+        - copy
+      - []
+    expected:
+    - null
+    - 0
+    - 1
+    - 2
+    - null
+    - - line@2,3
+      - box@7,7
+      - box@8,7[copy]
+  - input:
+      operations:
+      - Drawing
+      - add
+      - tag
+      - tag
+      - duplicate
+      - describe
+      arguments:
+      - []
+      - - s
+        - 0
+        - 0
+      - - 0
+        - a
+      - - 0
+        - b
+      - - 0
+        - 2
+        - 2
+      - []
+    expected:
+    - null
+    - 0
+    - null
+    - null
+    - 1
+    - - s@0,0[a,b]
+      - s@2,2[a,b]
+  - input:
+      operations:
+      - Drawing
+      - add
+      - duplicate
+      - tag
+      - duplicate
+      - tag
+      - describe
+      arguments:
+      - []
+      - - s
+        - 0
+        - 0
+      - - 0
+        - 1
+        - 0
+      - - 1
+        - t1
+      - - 1
+        - 1
+        - 0
+      - - 2
+        - t2
+      - []
+    expected:
+    - null
+    - 0
+    - 1
+    - null
+    - 2
+    - null
+    - - s@0,0
+      - s@1,0[t1]
+      - s@2,0[t1,t2]
+  - input:
+      operations:
+      - Drawing
+      - add
+      - duplicate
+      - describe
+      arguments:
+      - []
+      - - k
+        - -1
+        - -1
+      - - 0
+        - 1
+        - 1
+      - []
+    expected:
+    - null
+    - 0
+    - 1
+    - - k@-1,-1
+      - k@0,0

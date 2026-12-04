@@ -1,0 +1,124 @@
+slug: count-sub-islands
+title: Count Sub Islands
+difficulty: medium
+source: classic
+leetcode: {number: 1905, url: "https://leetcode.com/problems/count-sub-islands/"}
+lists: []
+concepts: [graphs, arrays]
+description: |
+  `grid1` and `grid2` have the same size; `1` is land and `0` is water, and
+  islands are connected up, down, left, right. An island in `grid2` is a
+  **sub-island** if every one of its cells is also land in `grid1`. Return
+  the number of sub-islands in `grid2`.
+examples:
+  - input: {grid1: [[1, 1, 0], [0, 1, 1], [1, 0, 1]], grid2: [[1, 1, 0], [0, 0, 1], [1, 0, 1]]}
+    output: 3
+    explanation: "All three islands of grid2 lie on land in grid1."
+  - input: {grid1: [[0, 1]], grid2: [[1, 1]]}
+    output: 0
+constraints:
+  - "1 <= rows, cols <= 500"
+signature:
+  function: count_sub_islands
+  params:
+    - {name: grid1, type: "list[list[int]]"}
+    - {name: grid2, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_sub_islands(self, grid1: List[List[int]], grid2: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_sub_islands(self, grid1: List[List[int]], grid2: List[List[int]]) -> int:
+            rows, cols = len(grid2), len(grid2[0])
+            seen = [[False] * cols for _ in range(rows)]
+            count = 0
+            for r in range(rows):
+                for c in range(cols):
+                    if not grid2[r][c] or seen[r][c]:
+                        continue
+                    seen[r][c] = True
+                    stack, inside = [(r, c)], True
+                    while stack:                      # walk the whole island
+                        y, x = stack.pop()
+                        if not grid1[y][x]:
+                            inside = False            # keep going so the island is fully marked
+                        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                            if 0 <= ny < rows and 0 <= nx < cols and grid2[ny][nx] and not seen[ny][nx]:
+                                seen[ny][nx] = True
+                                stack.append((ny, nx))
+                    count += inside
+            return count
+brute_force:
+  python: |
+    class Solution:
+        def count_sub_islands(self, grid1, grid2):
+            rows, cols = len(grid2), len(grid2[0])
+            parent = {}
+            def find(a):
+                while parent[a] != a:
+                    a = parent[a]
+                return a
+            for r in range(rows):
+                for c in range(cols):
+                    if grid2[r][c]:
+                        parent[(r, c)] = (r, c)
+            for (r, c) in list(parent):
+                for nb in ((r + 1, c), (r, c + 1)):
+                    if nb in parent:
+                        parent[find(nb)] = find((r, c))
+            islands = {}
+            for cell in parent:
+                islands.setdefault(find(cell), []).append(cell)
+            return sum(all(grid1[r][c] for r, c in cells) for cells in islands.values())
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 4), "large": rng.randint(1, 15), "max": 500}[size]
+      cols = {"small": rng.randint(1, 4), "large": rng.randint(1, 15), "max": 500}[size]
+      g1 = [[1 if rng.random() < 0.7 else 0 for _ in range(cols)] for _ in range(rows)]
+      g2 = [[1 if rng.random() < 0.45 else 0 for _ in range(cols)] for _ in range(rows)]
+      return {"grid1": g1, "grid2": g2}
+complexity: {time: "O(rows · cols)", space: "O(rows · cols)"}
+hints:
+  1: |
+    Explore each island of `grid2` as usual. What extra check does each cell
+    need?
+  2: |
+    During the flood fill of a `grid2` island, check whether each cell is land
+    in `grid1`. If any isn't, the island doesn't count, but **finish** the
+    flood fill anyway so its cells aren't treated as a new island later.
+  3: |
+    grid2's islands: {(0,0), (0,1)}, {(1,2), (2,2)}, {(2,0)}. grid1 has land on all
+    of those cells → 3.
+  4: |
+    ```
+    for each unvisited land cell in grid2:
+        flood fill; ok = all cells are land in grid1
+        count += ok
+    ```
+tests:
+  visible:
+    - input: {grid1: [[1, 1, 0], [0, 1, 1], [1, 0, 1]], grid2: [[1, 1, 0], [0, 0, 1], [1, 0, 1]]}
+      expected: 3
+    - input: {grid1: [[0, 1]], grid2: [[1, 1]]}
+      expected: 0
+  hidden:
+    - input: {grid1: [[1]], grid2: [[1]]}
+      expected: 1
+    - input: {grid1: [[0]], grid2: [[1]]}
+      expected: 0
+    - input: {grid1: [[1]], grid2: [[0]]}
+      expected: 0
+    - input: {grid1: [[1, 1, 1]], grid2: [[1, 0, 1]]}
+      expected: 2
+    - input: {grid1: [[1, 0, 1]], grid2: [[1, 1, 1]]}
+      expected: 0
+    - input: {grid1: [[1, 1], [1, 1]], grid2: [[1, 0], [0, 1]]}
+      expected: 2
+    - input: {grid1: [[1, 1, 1, 0], [0, 1, 1, 1], [1, 1, 0, 1]], grid2: [[1, 1, 0, 0], [0, 0, 1, 1], [1, 1, 1, 1]]}
+      expected: 1
+    - input: {grid1: [[1, 0, 1, 1], [1, 1, 1, 0], [0, 0, 1, 1]], grid2: [[1, 0, 1, 1], [1, 0, 0, 0], [0, 0, 1, 1]]}
+      expected: 3

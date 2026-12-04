@@ -1,0 +1,116 @@
+slug: car-pooling
+title: Car Pooling
+difficulty: medium
+source: classic
+leetcode: {number: 1094, url: "https://leetcode.com/problems/car-pooling/"}
+lists: []
+concepts: [heaps, intervals, arrays]
+description: |
+  A van with `capacity` empty seats drives east only. `trips[i] =
+  [passengers, start, end]`: a group of `passengers` boards at mile `start`
+  and leaves at mile `end` (they are off the van at `end`, so others can
+  board there).
+
+  Return `true` if every trip can be served without ever exceeding the capacity.
+examples:
+  - input: {trips: [[3, 1, 6], [2, 4, 8]], capacity: 4}
+    output: false
+    explanation: "Between miles 4 and 6, five people are aboard."
+  - input: {trips: [[3, 1, 4], [2, 4, 8]], capacity: 3}
+    output: true
+    explanation: "The first group leaves at mile 4 just as the second boards."
+constraints:
+  - "1 <= len(trips) <= 1000"
+  - "1 <= passengers <= 100; 0 <= start < end <= 1000"
+  - "1 <= capacity <= 10^5"
+signature:
+  function: car_pooling
+  params:
+    - {name: trips, type: "list[list[int]]"}
+    - {name: capacity, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def car_pooling(self, trips: List[List[int]], capacity: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def car_pooling(self, trips: List[List[int]], capacity: int) -> bool:
+            aboard = []          # min-heap of (drop-off mile, passengers) for groups in the van
+            load = 0
+            for people, start, end in sorted(trips, key=lambda t: t[1]):
+                while aboard and aboard[0][0] <= start:   # drop everyone who left by now
+                    load -= heapq.heappop(aboard)[1]
+                load += people
+                if load > capacity:
+                    return False
+                heapq.heappush(aboard, (end, people))
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def car_pooling(self, trips, capacity):
+            for mile in range(1001):
+                if sum(p for p, s, e in trips if s <= mile < e) > capacity:
+                    return False
+            return True
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 200), "max": 1000}[size]
+      top = 12 if size == "small" else 1000
+      trips = []
+      for _ in range(n):
+          s = rng.randint(0, top - 1)
+          trips.append([rng.randint(1, 6 if size == "small" else 100), s, rng.randint(s + 1, top)])
+      total = sum(t[0] for t in trips)
+      return {"trips": trips, "capacity": rng.randint(1, max(1, total))}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    Process trips in order of where they start. When a new group boards, who
+    has already left?
+  2: |
+    Sort by start. Keep the groups currently aboard in a **min-heap by drop-off
+    mile**; before boarding a group at mile `s`, pop everyone whose drop-off is
+    ≤ `s`. Check the load after each boarding.
+    (Alternative: a difference array over miles 0..1000, adding at start and
+    subtracting at end.)
+  3: |
+    [[3,1,6],[2,4,8]], capacity 4: board 3 at mile 1 (load 3). At mile 4 nobody has
+    left (drop-off 6) → load 5 > 4 → false.
+  4: |
+    ```
+    for people, start, end in sorted by start:
+        while heap and heap[0].end <= start: load -= pop().people
+        load += people
+        if load > capacity: return false
+        push((end, people))
+    return true
+    ```
+tests:
+  visible:
+    - input: {trips: [[3, 1, 6], [2, 4, 8]], capacity: 4}
+      expected: false
+    - input: {trips: [[3, 1, 4], [2, 4, 8]], capacity: 3}
+      expected: true
+  hidden:
+    - input: {trips: [[1, 0, 1]], capacity: 1}
+      expected: true
+    - input: {trips: [[2, 0, 1]], capacity: 1}
+      expected: false
+    - input: {trips: [[2, 2, 6], [4, 5, 9]], capacity: 6}
+      expected: true
+    - input: {trips: [[2, 2, 6], [4, 5, 9]], capacity: 5}
+      expected: false
+    - input: {trips: [[4, 5, 9], [1, 0, 2], [3, 2, 5]], capacity: 4}
+      expected: true
+    - input: {trips: [[1, 0, 1000], [1, 0, 1000], [1, 500, 600]], capacity: 2}
+      expected: false
+    - input: {trips: [[7, 3, 6], [2, 6, 9], [5, 0, 3], [3, 5, 8]], capacity: 10}
+      expected: true
+    - input: {trips: [[100, 0, 1], [100, 1, 2], [100, 2, 3]], capacity: 100}
+      expected: true

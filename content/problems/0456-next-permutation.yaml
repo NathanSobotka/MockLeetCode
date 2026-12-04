@@ -1,0 +1,105 @@
+slug: next-permutation
+title: Next Permutation
+difficulty: medium
+source: classic
+leetcode: {number: 31, url: "https://leetcode.com/problems/next-permutation/"}
+lists: []
+concepts: [arrays, two-pointers]
+description: |
+  Rearrange `nums` **in place** into the next arrangement in lexicographic
+  (dictionary) order. If it is already the largest arrangement, rearrange it
+  into the smallest one (sorted ascending). Use only O(1) extra memory.
+examples:
+  - input: {nums: [2, 4, 3, 1]}
+    output: [3, 1, 2, 4]
+  - input: {nums: [5, 4, 2]}
+    output: [2, 4, 5]
+    explanation: "The largest arrangement wraps around to the smallest."
+constraints:
+  - "1 <= len(nums) <= 100; 0 <= nums[i] <= 100"
+signature:
+  function: next_permutation
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+  mutates: nums
+starter_code:
+  python: |
+    class Solution:
+        def next_permutation(self, nums: List[int]) -> None:
+            """Modify nums in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def next_permutation(self, nums: List[int]) -> None:
+            n = len(nums)
+            i = n - 2
+            while i >= 0 and nums[i] >= nums[i + 1]:   # find the rightmost ascent
+                i -= 1
+            if i >= 0:
+                j = n - 1
+                while nums[j] <= nums[i]:              # smallest value to its right that is bigger
+                    j -= 1
+                nums[i], nums[j] = nums[j], nums[i]
+            # the suffix after i is in descending order; reversing makes it the smallest
+            lo, hi = i + 1, n - 1
+            while lo < hi:
+                nums[lo], nums[hi] = nums[hi], nums[lo]
+                lo += 1
+                hi -= 1
+brute_force:
+  python: |
+    from itertools import permutations
+
+    class Solution:
+        def next_permutation(self, nums):
+            cur = tuple(nums)
+            bigger = [p for p in set(permutations(nums)) if p > cur]
+            nums[:] = list(min(bigger)) if bigger else sorted(nums)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 7), "max": 100}[size]
+      top = {"small": 3, "large": 9, "max": 100}[size]
+      return {"nums": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    To get the very next arrangement, change as far to the **right** as
+    possible. Which suffix can't be made any bigger on its own?
+  2: |
+    A suffix in descending order is already its largest. Find the rightmost i
+    with `nums[i] < nums[i+1]`; swap `nums[i]` with the smallest bigger value to
+    its right, then reverse the suffix after i so it becomes ascending.
+  3: |
+    [2, 4, 3, 1]: the suffix 4, 3, 1 is descending, so i = 0 (value 2). The smallest
+    bigger value on the right is 3 → [3, 4, 2, 1]; reverse the suffix → [3, 1, 2, 4].
+  4: |
+    ```
+    i = rightmost index with nums[i] < nums[i+1]
+    if i exists: j = rightmost index with nums[j] > nums[i]; swap
+    reverse nums[i+1:]
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 4, 3, 1]}
+      expected: [3, 1, 2, 4]
+    - input: {nums: [5, 4, 2]}
+      expected: [2, 4, 5]
+  hidden:
+    - input: {nums: [7]}
+      expected: [7]
+    - input: {nums: [1, 2]}
+      expected: [2, 1]
+    - input: {nums: [2, 1]}
+      expected: [1, 2]
+    - input: {nums: [2, 2, 7]}
+      expected: [2, 7, 2]
+    - input: {nums: [1, 5, 1]}
+      expected: [5, 1, 1]
+    - input: {nums: [4, 2, 2, 1]}
+      expected: [1, 2, 2, 4]
+    - input: {nums: [1, 3, 5, 4, 2]}
+      expected: [1, 4, 2, 3, 5]
+    - input: {nums: [6, 2, 8, 7, 5, 3]}
+      expected: [6, 3, 2, 5, 7, 8]

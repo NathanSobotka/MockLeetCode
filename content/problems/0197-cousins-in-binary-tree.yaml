@@ -1,0 +1,152 @@
+slug: cousins-in-binary-tree
+title: Cousins in Binary Tree
+difficulty: easy
+source: classic
+leetcode: {number: 993, url: "https://leetcode.com/problems/cousins-in-binary-tree/"}
+lists: []
+concepts: [trees, queues]
+description: |
+  The tree has distinct values, and `x` and `y` are two different values in
+  it. They are **cousins** if their nodes are at the same depth but have
+  **different parents**. Return `true` if `x` and `y` are cousins.
+examples:
+  - input: {root: [1, 2, 3, null, 4, null, 5], x: 4, y: 5}
+    output: true
+  - input: {root: [1, 2, 3, 4, 5], x: 4, y: 5}
+    output: false
+    explanation: "Same depth, but they're siblings (both children of 2)."
+constraints:
+  - "2 <= number of nodes <= 100"
+  - "1 <= val <= 100, distinct; x != y, both present"
+signature:
+  function: is_cousins
+  params:
+    - {name: root, type: TreeNode}
+    - {name: x, type: int}
+    - {name: y, type: int}
+  returns: bool
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def is_cousins(self, root: Optional[TreeNode], x: int, y: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_cousins(self, root: Optional[TreeNode], x: int, y: int) -> bool:
+            info = {}                       # value -> (depth, parent value)
+            stack = [(root, 0, None)]
+            while stack:
+                node, depth, parent = stack.pop()
+                info[node.val] = (depth, parent)
+                for child in (node.left, node.right):
+                    if child:
+                        stack.append((child, depth + 1, node.val))
+            (dx, px), (dy, py) = info[x], info[y]
+            return dx == dy and px != py
+brute_force:
+  python: |
+    class Solution:
+        def is_cousins(self, root, x, y):
+            level = [(root, None)]
+            while level:
+                found = {n.val: p for n, p in level if n.val in (x, y)}
+                if len(found) == 2:
+                    return found[x] != found[y]
+                if found:
+                    return False
+                level = [(c, n.val) for n, _ in level for c in (n.left, n.right) if c]
+            return False
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 9), "large": rng.randint(2, 60), "max": 100}[size]
+      children = random_shape(rng, n)
+      values = rng.sample(range(1, 101), n)
+      x, y = rng.sample(values, 2)
+      return {"root": level_order(children, dict(zip(children, values))), "x": x, "y": y}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    For each of x and y you need two facts. Which two?
+  2: |
+    Its **depth** and its **parent**. One traversal can record both for every
+    node; then check equal depths and different parents.
+  3: |
+    [1, 2, 3, null, 4, null, 5]: 4 has depth 2 and parent 2; 5 has depth 2 and
+    parent 3 → cousins.
+  4: |
+    ```
+    traverse with (node, depth, parent): record for x and y
+    return depth_x == depth_y and parent_x != parent_y
+    ```
+tests:
+  visible:
+    - input: {root: [1, 2, 3, null, 4, null, 5], x: 4, y: 5}
+      expected: true
+    - input: {root: [1, 2, 3, 4, 5], x: 4, y: 5}
+      expected: false
+  hidden:
+    - input: {root: [1, 2], x: 1, y: 2}
+      expected: false
+    - input: {root: [1, 2, 3], x: 2, y: 3}
+      expected: false
+    - input: {root: [1, 2, 3, 4], x: 4, y: 3}
+      expected: false
+    - input: {root: [1, 2, 3, 4, null, null, 5], x: 4, y: 5}
+      expected: true
+    - input: {root: [1, 2, 3, 4, 5, 6, 7], x: 5, y: 6}
+      expected: true
+    - input: {root: [10, 20, 30, null, 40, 50, null, 60, null, null, 70], x: 60, y: 70}
+      expected: true
+    - input: {root: [10, 20, 30, null, 40, 50], x: 40, y: 30}
+      expected: false
+    - input: {root: [8, 7, 6, 5, 4, 3, 2], x: 5, y: 4}
+      expected: false

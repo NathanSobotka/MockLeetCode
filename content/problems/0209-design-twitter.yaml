@@ -1,0 +1,163 @@
+slug: design-twitter
+title: Design Twitter
+difficulty: medium
+source: classic
+leetcode: {number: 355, url: "https://leetcode.com/problems/design-twitter/"}
+lists: [neetcode150]
+concepts: [heaps, hash-maps, linked-lists]
+kind: class
+description: |
+  Build a tiny social feed. Implement `Twitter`:
+  - `Twitter()` starts empty.
+  - `post_tweet(user_id, tweet_id)` records a new post (ids are unique;
+    every call is later in time than the one before).
+  - `get_news_feed(user_id)` returns up to **10** post ids, newest first, from
+    the user and the people the user follows.
+  - `follow(follower_id, followee_id)` / `unfollow(follower_id, followee_id)`.
+    Following yourself, or unfollowing someone you don't follow, changes nothing.
+examples:
+  - input:
+      operations: [Twitter, post_tweet, post_tweet, get_news_feed, follow, get_news_feed, unfollow, get_news_feed]
+      arguments: [[], [1, 50], [2, 60], [1], [1, 2], [1], [1, 2], [1]]
+    output: [null, null, null, [50], null, [60, 50], null, [50]]
+constraints:
+  - "1 <= user ids <= 500, 0 <= tweet ids <= 10^4"
+  - "at most 3 * 10^4 calls"
+signature:
+  class_name: Twitter
+  returns: "list"
+starter_code:
+  python: |
+    class Twitter:
+        def __init__(self):
+            pass
+
+        def post_tweet(self, user_id: int, tweet_id: int) -> None:
+            pass
+
+        def get_news_feed(self, user_id: int) -> List[int]:
+            pass
+
+        def follow(self, follower_id: int, followee_id: int) -> None:
+            pass
+
+        def unfollow(self, follower_id: int, followee_id: int) -> None:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Twitter:
+        def __init__(self):
+            self.time = 0
+            self.posts = {}       # user -> list of (time, tweet_id), oldest first
+            self.following = {}   # user -> set of followees
+
+        def post_tweet(self, user_id: int, tweet_id: int) -> None:
+            self.time += 1
+            self.posts.setdefault(user_id, []).append((self.time, tweet_id))
+
+        def get_news_feed(self, user_id: int) -> List[int]:
+            # k-way merge of each author's newest posts using a max-heap on time
+            authors = self.following.get(user_id, set()) | {user_id}
+            heap = []
+            for a in authors:
+                posts = self.posts.get(a)
+                if posts:
+                    t, tid = posts[-1]
+                    heap.append((-t, tid, a, len(posts) - 1))
+            heapq.heapify(heap)
+            feed = []
+            while heap and len(feed) < 10:
+                _, tid, a, i = heapq.heappop(heap)
+                feed.append(tid)
+                if i > 0:
+                    t, older = self.posts[a][i - 1]
+                    heapq.heappush(heap, (-t, older, a, i - 1))
+            return feed
+
+        def follow(self, follower_id: int, followee_id: int) -> None:
+            if follower_id != followee_id:
+                self.following.setdefault(follower_id, set()).add(followee_id)
+
+        def unfollow(self, follower_id: int, followee_id: int) -> None:
+            self.following.get(follower_id, set()).discard(followee_id)
+brute_force:
+  python: |
+    class Twitter:
+        def __init__(self):
+            self.log = []
+            self.edges = set()
+
+        def post_tweet(self, user_id, tweet_id):
+            self.log.append((user_id, tweet_id))
+
+        def get_news_feed(self, user_id):
+            out = [t for u, t in reversed(self.log) if u == user_id or (user_id, u) in self.edges]
+            return out[:10]
+
+        def follow(self, a, b):
+            if a != b:
+                self.edges.add((a, b))
+
+        def unfollow(self, a, b):
+            self.edges.discard((a, b))
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 14), "large": rng.randint(1, 800), "max": 30000}[size]
+      users = {"small": 3, "large": 10, "max": 500}[size]
+      ops, args, tid = ["Twitter"], [[]], 0
+      for _ in range(calls):
+          r = rng.random()
+          u, v = rng.randint(1, users), rng.randint(1, users)
+          if r < 0.4:
+              tid += 1
+              ops.append("post_tweet"); args.append([u, tid])
+          elif r < 0.65:
+              ops.append("get_news_feed"); args.append([u])
+          elif r < 0.85:
+              ops.append("follow"); args.append([u, v])
+          else:
+              ops.append("unfollow"); args.append([u, v])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(1) post/follow; O(F + 10 log F) feed for F followees", space: "O(posts + follows)"}
+hints:
+  1: |
+    Each user's own posts are already in time order. The feed needs the 10
+    newest posts across several of these sorted lists. Have you merged sorted
+    lists before?
+  2: |
+    Store per-user post lists with a global timestamp and a set of followees.
+    For the feed, put the newest post of each relevant author into a
+    **max-heap** by time; pop 10 times, each time pushing that author's next
+    older post.
+  3: |
+    Remember the user sees their own posts too, and following yourself must
+    not cause duplicates (a set with the user added once handles it).
+  4: |
+    ```
+    feed(u): authors = following[u] ∪ {u}
+             heap = [(-time, id, author, index)] for each author's last post
+             pop up to 10; after each pop push that author's previous post
+    ```
+tests:
+  visible:
+    - input: {operations: [Twitter, post_tweet, post_tweet, get_news_feed, follow, get_news_feed, unfollow, get_news_feed], arguments: [[], [1, 50], [2, 60], [1], [1, 2], [1], [1, 2], [1]]}
+      expected: [null, null, null, [50], null, [60, 50], null, [50]]
+  hidden:
+    - input: {operations: [Twitter, get_news_feed], arguments: [[], [3]]}
+      expected: [null, []]
+    - input: {operations: [Twitter, follow, post_tweet, get_news_feed, get_news_feed], arguments: [[], [1, 1], [1, 7], [1], [2]]}
+      expected: [null, null, null, [7], []]
+    - input: {operations: [Twitter, unfollow, post_tweet, get_news_feed], arguments: [[], [1, 2], [2, 3], [1]]}
+      expected: [null, null, null, []]
+    - input: {operations: [Twitter, post_tweet, post_tweet, post_tweet, post_tweet, post_tweet, post_tweet, post_tweet, post_tweet, post_tweet, post_tweet, post_tweet, get_news_feed], arguments: [[], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7], [1, 8], [1, 9], [1, 10], [1, 11], [1]]}
+      expected: [null, null, null, null, null, null, null, null, null, null, null, null, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]]
+    - input: {operations: [Twitter, post_tweet, follow, post_tweet, post_tweet, get_news_feed], arguments: [[], [2, 5], [1, 2], [1, 6], [2, 7], [1]]}
+      expected: [null, null, null, null, null, [7, 6, 5]]
+    - input: {operations: [Twitter, follow, follow, post_tweet, post_tweet, post_tweet, get_news_feed, get_news_feed], arguments: [[], [1, 2], [1, 3], [3, 11], [2, 12], [4, 13], [1], [2]]}
+      expected: [null, null, null, null, null, null, [12, 11], [12]]
+    - input: {operations: [Twitter, post_tweet, follow, follow, get_news_feed], arguments: [[], [5, 99], [1, 5], [1, 5], [1]]}
+      expected: [null, null, null, null, [99]]
+    - input: {operations: [Twitter, follow, post_tweet, unfollow, get_news_feed, follow, get_news_feed], arguments: [[], [4, 9], [9, 1], [4, 9], [4], [4, 9], [4]]}
+      expected: [null, null, null, null, [], null, [1]]

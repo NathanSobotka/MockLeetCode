@@ -1,0 +1,109 @@
+slug: longest-increasing-path-in-a-matrix
+title: Longest Increasing Path in a Matrix
+difficulty: hard
+source: classic
+leetcode: {number: 329, url: "https://leetcode.com/problems/longest-increasing-path-in-a-matrix/"}
+lists: [neetcode150]
+concepts: [dynamic-programming, graphs]
+description: |
+  From any cell of `matrix` you may step up, down, left or right to a cell
+  with a **strictly larger** value. Return the number of cells on the longest
+  such path.
+examples:
+  - input: {matrix: [[7, 8, 9], [6, 1, 2], [5, 4, 3]]}
+    output: 9
+    explanation: "Spiral inwards-out: 1 → 2 → 3 → … → 9."
+  - input: {matrix: [[2, 2]]}
+    output: 1
+constraints:
+  - "1 <= rows, cols <= 200; 0 <= matrix[r][c] <= 2^31 - 1"
+signature:
+  function: longest_increasing_path
+  params:
+    - {name: matrix, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_increasing_path(self, matrix: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_increasing_path(self, matrix: List[List[int]]) -> int:
+            R, C = len(matrix), len(matrix[0])
+            # process cells from the largest value down: every larger neighbour is already final
+            cells = sorted(((matrix[r][c], r, c) for r in range(R) for c in range(C)), reverse=True)
+            longest = [[1] * C for _ in range(R)]       # longest path starting at each cell
+            best = 1
+            for v, r, c in cells:
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < R and 0 <= nc < C and matrix[nr][nc] > v:
+                        if longest[nr][nc] + 1 > longest[r][c]:
+                            longest[r][c] = longest[nr][nc] + 1
+                if longest[r][c] > best:
+                    best = longest[r][c]
+            return best
+brute_force:
+  python: |
+    from functools import lru_cache
+    import sys
+
+    class Solution:
+        def longest_increasing_path(self, matrix):
+            sys.setrecursionlimit(100000)
+            R, C = len(matrix), len(matrix[0])
+            @lru_cache(maxsize=None)
+            def go(r, c):                   # memoised DFS: the "strictly larger" rule rules out cycles
+                return 1 + max([go(nr, nc) for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))
+                                if 0 <= nr < R and 0 <= nc < C and matrix[nr][nc] > matrix[r][c]], default=0)
+            return max(go(r, c) for r in range(R) for c in range(C))
+generator: |
+  def generate(rng, size):
+      R = {"small": rng.randint(1, 4), "large": rng.randint(1, 20), "max": 200}[size]
+      C = {"small": rng.randint(1, 4), "large": rng.randint(1, 20), "max": 200}[size]
+      top = rng.choice([3, 20, 2**31 - 1])
+      if size == "max":                     # a snake of increasing values: one very long path
+          return {"matrix": [[r * C + (c if r % 2 == 0 else C - 1 - c) for c in range(C)] for r in range(R)]}
+      return {"matrix": [[rng.randint(0, top) for _ in range(C)] for _ in range(R)]}
+complexity: {time: "O(rows · cols · log(rows · cols))", space: "O(rows · cols)"}
+hints:
+  1: |
+    Paths only go to strictly larger values, so they can never loop back. What
+    does that let you do with the answer for each cell?
+  2: |
+    Memoise `longest(r, c)` = 1 + the best `longest` among larger neighbours.
+    Each cell is solved once. (To avoid deep recursion, process cells from the
+    largest value down so neighbours are always ready.)
+  3: |
+    In the spiral example the cell holding 9 has length 1, 8 has 2, …, and the 1
+    in the centre has 9.
+  4: |
+    ```
+    for cells in decreasing value order:
+        longest[cell] = 1 + max(longest[nb] for larger neighbours nb, default 0)
+    return max(longest)
+    ```
+tests:
+  visible:
+    - input: {matrix: [[7, 8, 9], [6, 1, 2], [5, 4, 3]]}
+      expected: 9
+    - input: {matrix: [[2, 2]]}
+      expected: 1
+  hidden:
+    - input: {matrix: [[0]]}
+      expected: 1
+    - input: {matrix: [[1, 2, 3, 4]]}
+      expected: 4
+    - input: {matrix: [[4], [3], [2], [1]]}
+      expected: 4
+    - input: {matrix: [[5, 5], [5, 5]]}
+      expected: 1
+    - input: {matrix: [[1, 2], [4, 3]]}
+      expected: 4
+    - input: {matrix: [[3, 1, 6], [2, 9, 4], [8, 5, 7]]}
+      expected: 2
+    - input: {matrix: [[1, 10, 1], [10, 1, 10], [1, 10, 1]]}
+      expected: 2
+    - input: {matrix: [[0, 1, 2, 3], [7, 6, 5, 4], [8, 9, 10, 11]]}
+      expected: 12

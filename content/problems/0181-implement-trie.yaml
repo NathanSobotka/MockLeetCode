@@ -1,0 +1,136 @@
+slug: implement-trie
+title: Implement Trie (Prefix Tree)
+difficulty: medium
+source: classic
+leetcode: {number: 208, url: "https://leetcode.com/problems/implement-trie-prefix-tree/"}
+lists: [blind75, neetcode150]
+concepts: [trees, strings]
+kind: class
+description: |
+  A **trie** (prefix tree) stores words letter by letter so that words sharing
+  a beginning share a path. Implement `Trie`:
+  - `Trie()` starts empty.
+  - `insert(word)` adds a word.
+  - `search(word)` returns `true` if exactly this word was inserted.
+  - `starts_with(prefix)` returns `true` if some inserted word begins with
+    `prefix`.
+examples:
+  - input:
+      operations: [Trie, insert, search, search, starts_with, insert, search]
+      arguments: [[], [plant], [plant], [plan], [plan], [plan], [plan]]
+    output: [null, null, true, false, true, null, true]
+    explanation: "\"plan\" is only a prefix until it is inserted as a word itself."
+constraints:
+  - "1 <= length of word/prefix <= 2000, lowercase letters"
+  - "at most 3 * 10^4 calls"
+signature:
+  class_name: Trie
+  returns: "list"
+starter_code:
+  python: |
+    class Trie:
+        def __init__(self):
+            pass
+
+        def insert(self, word: str) -> None:
+            pass
+
+        def search(self, word: str) -> bool:
+            pass
+
+        def starts_with(self, prefix: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Trie:
+        def __init__(self):
+            self.root = {}          # each node: dict letter -> child node; "$" marks a word end
+
+        def insert(self, word: str) -> None:
+            node = self.root
+            for ch in word:
+                node = node.setdefault(ch, {})
+            node["$"] = True
+
+        def _walk(self, s):
+            node = self.root
+            for ch in s:
+                node = node.get(ch)
+                if node is None:
+                    return None
+            return node
+
+        def search(self, word: str) -> bool:
+            node = self._walk(word)
+            return node is not None and "$" in node
+
+        def starts_with(self, prefix: str) -> bool:
+            return self._walk(prefix) is not None
+brute_force:
+  python: |
+    class Trie:
+        def __init__(self):
+            self.words = set()
+
+        def insert(self, word):
+            self.words.add(word)
+
+        def search(self, word):
+            return word in self.words
+
+        def starts_with(self, prefix):
+            return any(w.startswith(prefix) for w in self.words)
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 12), "large": rng.randint(1, 600), "max": 30000}[size]
+      letters = "ab" if size == "small" else "abc"
+      length = 4 if size != "max" else 12
+      def word():
+          return "".join(rng.choice(letters) for _ in range(rng.randint(1, length)))
+      ops, args = ["Trie"], [[]]
+      for i in range(calls):
+          op = "insert" if (size == "max" and i < calls // 2) else rng.choice(["insert", "search", "starts_with"])
+          ops.append(op); args.append([word()])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(length) per call", space: "O(total letters inserted)"}
+hints:
+  1: |
+    Picture a tree where each edge is a letter and each root-to-node path
+    spells a prefix. What extra information does a node need so `search` can
+    tell a full word from a mere prefix?
+  2: |
+    Each node maps letters to children (a dict or a 26-slot array) plus an
+    **end-of-word flag**. `insert` creates missing nodes along the path and sets
+    the flag; `search` walks the path and checks the flag; `starts_with` only
+    needs the path to exist.
+  3: |
+    After inserting "plant": p → l → a → n → t(end). `search("plan")` reaches n,
+    whose end flag is unset → false. `starts_with("plan")` → the path exists → true.
+  4: |
+    ```
+    insert: node = root; for ch: node = node.child(ch, create); node.end = True
+    walk(s): follow children; None if missing
+    search(w): n = walk(w); return n and n.end
+    starts_with(p): return walk(p) is not None
+    ```
+tests:
+  visible:
+    - input: {operations: [Trie, insert, search, search, starts_with, insert, search], arguments: [[], [plant], [plant], [plan], [plan], [plan], [plan]]}
+      expected: [null, null, true, false, true, null, true]
+  hidden:
+    - input: {operations: [Trie, search, starts_with], arguments: [[], [a], [a]]}
+      expected: [null, false, false]
+    - input: {operations: [Trie, insert, search, starts_with, starts_with], arguments: [[], [a], [a], [a], [b]]}
+      expected: [null, null, true, true, false]
+    - input: {operations: [Trie, insert, search, starts_with], arguments: [[], [abc], [abcd], [abcd]]}
+      expected: [null, null, false, false]
+    - input: {operations: [Trie, insert, insert, search, search, search], arguments: [[], [car], [cart], [car], [cart], [ca]]}
+      expected: [null, null, null, true, true, false]
+    - input: {operations: [Trie, insert, insert, starts_with, starts_with, search], arguments: [[], [dog], [deer], [d], [do], [de]]}
+      expected: [null, null, null, true, true, false]
+    - input: {operations: [Trie, insert, insert, search], arguments: [[], [same], [same], [same]]}
+      expected: [null, null, null, true]
+    - input: {operations: [Trie, insert, starts_with, search, insert, search], arguments: [[], [zz], [zzz], [z], [z], [z]]}
+      expected: [null, null, false, false, null, true]
+    - input: {operations: [Trie, insert, insert, insert, starts_with, search, starts_with], arguments: [[], [ten], [tea], [inn], [te], [tea], [ink]]}
+      expected: [null, null, null, null, true, true, false]

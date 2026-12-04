@@ -1,0 +1,157 @@
+slug: tax-brackets
+title: 'Refactor: Tax Brackets'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-data-driven
+- refactor-duplication
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** computes progressive income tax: the first 10000 is taxed at 0%, the part from 10000 to
+    40000 at 10%, from 40000 to 90000 at 20%, and everything above 90000 at 35%. Each band's
+    tax is rounded down separately. It returns `[tax, marginal_percent]`, where the marginal
+    percent is the rate of the band the income falls in (an income exactly on a limit belongs
+    to the lower band).
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    income: 50000
+  output: &id002
+  - 5000
+  - 20
+- input: &id003
+    income: 9000
+  output: &id004
+  - 0
+  - 0
+constraints: []
+signature:
+  function: tax
+  params:
+  - name: income
+    type: int
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def tax(self, income: int) -> List[int]:
+            t = 0
+            if income > 10000:
+                if income > 40000:
+                    t = t + (40000 - 10000) * 10 // 100
+                    if income > 90000:
+                        t = t + (90000 - 40000) * 20 // 100
+                        t = t + (income - 90000) * 35 // 100
+                    else:
+                        t = t + (income - 40000) * 20 // 100
+                else:
+                    t = t + (income - 10000) * 10 // 100
+            if income > 90000:
+                m = 35
+            elif income > 40000:
+                m = 20
+            elif income > 10000:
+                m = 10
+            else:
+                m = 0
+            return [t, m]
+reference_solution:
+  python: |
+    # (upper limit of the band, percent); None = no upper limit
+    BANDS = [(10000, 0), (40000, 10), (90000, 20), (None, 35)]
+
+
+    def band_tax(income: int) -> int:
+        total, lower = 0, 0
+        for upper, percent in BANDS:
+            if income <= lower:
+                break
+            top = income if upper is None else min(income, upper)
+            total += (top - lower) * percent // 100
+            lower = upper
+        return total
+
+
+    def marginal_percent(income: int) -> int:
+        return next(percent for upper, percent in BANDS if upper is None or income <= upper)
+
+
+    class Solution:
+        def tax(self, income: int) -> List[int]:
+            return [band_tax(income), marginal_percent(income)]
+refactor_goals:
+- The bands written once, as data
+- One loop instead of a nested if per band
+- Adding a band should be a one-line change
+complexity:
+  time: O(bands)
+  space: O(1)
+hints:
+  1: The limits 10000/40000/90000 and the rates appear in two separate if-chains. Where should they live?
+  2: A list of (upper limit, percent) bands; the last band has no upper limit.
+  3: Loop over the bands, taxing the slice of income between the previous limit and this one. Stop once income is
+    below the band.
+  4: 'Two small functions over the same BANDS table: one sums the per-band tax, one finds the first band whose limit
+    covers the income.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      income: 0
+    expected:
+    - 0
+    - 0
+  - input:
+      income: 10000
+    expected:
+    - 0
+    - 0
+  - input:
+      income: 10001
+    expected:
+    - 0
+    - 10
+  - input:
+      income: 40000
+    expected:
+    - 3000
+    - 10
+  - input:
+      income: 40001
+    expected:
+    - 3000
+    - 20
+  - input:
+      income: 90000
+    expected:
+    - 13000
+    - 20
+  - input:
+      income: 90001
+    expected:
+    - 13000
+    - 35
+  - input:
+      income: 250000
+    expected:
+    - 69000
+    - 35
+  - input:
+      income: 10019
+    expected:
+    - 1
+    - 10
+  - input:
+      income: 40009
+    expected:
+    - 3001
+    - 20
+generator: |
+  def generate(rng, size):
+      return {"income": rng.choice([rng.randint(0, 20000), rng.randint(0, 200000), rng.randint(0, 10**7)])}

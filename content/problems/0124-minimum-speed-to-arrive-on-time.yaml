@@ -1,0 +1,124 @@
+slug: minimum-speed-to-arrive-on-time
+title: Minimum Speed to Arrive on Time
+difficulty: medium
+source: classic
+leetcode: {number: 1870, url: "https://leetcode.com/problems/minimum-speed-to-arrive-on-time/"}
+lists: []
+concepts: [binary-search]
+description: |
+  You must take `len(dist)` trains in order; train `i` covers `dist[i]` km.
+  Every train runs at the same integer speed you choose (km per hour).
+  A train can only **depart on a whole hour**, so after every ride except the
+  last one you wait until the next whole hour. For example, a ride that ends
+  at 1.4 hours means the next train leaves at hour 2.
+
+  `hour` (a number with at most two decimal places) is how long you have.
+  Return the **smallest positive integer speed** that gets you to the end in
+  at most `hour` hours, or `-1` if no speed can.
+examples:
+  - input: {dist: [3, 4, 2], hour: 2.5}
+    output: 4
+    explanation: "Speed 4: 3/4 → wait to hour 1, 4/4 → hour 2, 2/4 → 2.5. Speed 3 needs 1 + 2 + 2/3 ≈ 3.67."
+  - input: {dist: [5, 1], hour: 1.0}
+    output: -1
+    explanation: The first ride always ends at hour 1 or later, leaving no time for the second.
+constraints:
+  - "1 <= len(dist) <= 10^5"
+  - "1 <= dist[i] <= 10^5"
+  - "1 <= hour <= 10^9, at most two decimals"
+  - "if an answer exists it is at most 10^7"
+signature:
+  function: min_speed_on_time
+  params:
+    - {name: dist, type: "list[int]"}
+    - {name: hour, type: float}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_speed_on_time(self, dist: List[int], hour: float) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_speed_on_time(self, dist: List[int], hour: float) -> int:
+            limit = round(hour * 100)  # work in hundredths of an hour to avoid float error
+
+            def on_time(speed):
+                whole = sum((d + speed - 1) // speed for d in dist[:-1])  # waits round up
+                # whole + dist[-1] / speed <= limit / 100, without division
+                return 100 * (whole * speed + dist[-1]) <= limit * speed
+
+            lo, hi = 1, 10**7
+            if not on_time(hi):
+                return -1
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if on_time(mid):
+                    hi = mid
+                else:
+                    lo = mid + 1
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def min_speed_on_time(self, dist, hour):
+            from fractions import Fraction
+            allowed = Fraction(round(hour * 100), 100)
+            for speed in range(1, 100 * max(dist) + 2):
+                t = Fraction(0)
+                for d in dist[:-1]:
+                    t += -(-d // speed)
+                t += Fraction(dist[-1], speed)
+                if t <= allowed:
+                    return speed
+            return -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = 10 if size == "small" else 100000
+      dist = [rng.randint(1, top) for _ in range(n)]
+      hundredths = rng.randint(100, 100 * (n + 2)) if size != "max" else 100 * n - 1 + 2
+      return {"dist": dist, "hour": hundredths / 100}
+complexity: {time: "O(n log 10^7)", space: "O(1)"}
+hints:
+  1: |
+    If speed s gets you there on time, does every faster speed too? Then
+    what technique finds the smallest working speed?
+  2: |
+    **Binary search the speed** in 1..10^7. For a candidate speed, the time is
+    `ceil(d / s)` for every train but the last, plus `last / s` exactly.
+    If even 10^7 is too slow, return −1.
+  3: |
+    Comparing floats like `2.5` can bite you. Multiply everything by 100 and
+    compare integers: `100·(whole·s + last) ≤ round(hour·100)·s`.
+  4: |
+    ```
+    on_time(s): whole = Σ ceil(d/s) over all but the last
+                return 100*(whole*s + last) <= H*s      # H = round(hour*100)
+    if not on_time(10^7): return -1
+    lo, hi = 1, 10^7; standard "first true" binary search
+    ```
+tests:
+  visible:
+    - input: {dist: [3, 4, 2], hour: 2.5}
+      expected: 4
+    - input: {dist: [5, 1], hour: 1.0}
+      expected: -1
+  hidden:
+    - input: {dist: [7], hour: 1.0}
+      expected: 7
+    - input: {dist: [7], hour: 1.25}
+      expected: 6
+    - input: {dist: [10], hour: 1.01}
+      expected: 10
+    - input: {dist: [1, 1, 1], hour: 3.0}
+      expected: 1
+    - input: {dist: [1, 1, 1], hour: 2.99}
+      expected: 2
+    - input: {dist: [1, 1, 50], hour: 2.01}
+      expected: 5000
+    - input: {dist: [6, 2, 9, 4], hour: 5.75}
+      expected: 6
+    - input: {dist: [2, 2], hour: 6.0}
+      expected: 1

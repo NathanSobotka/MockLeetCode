@@ -1,0 +1,105 @@
+slug: minimum-number-of-arrows-to-burst-balloons
+title: Minimum Number of Arrows to Burst Balloons
+difficulty: medium
+source: classic
+leetcode: {number: 452, url: "https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/"}
+lists: []
+concepts: [intervals, greedy]
+description: |
+  Each balloon spans `[x_start, x_end]` horizontally. An arrow shot straight
+  up at position `x` bursts every balloon with `x_start <= x <= x_end`.
+  Return the minimum number of arrows needed to burst all balloons.
+examples:
+  - input: {points: [[1, 5], [3, 8], [9, 12], [10, 11]]}
+    output: 2
+    explanation: "An arrow at 4 bursts the first two; one at 10 bursts the other two."
+  - input: {points: [[1, 2], [3, 4]]}
+    output: 2
+constraints:
+  - "1 <= len(points) <= 10^5"
+  - "-2^31 <= x_start <= x_end <= 2^31 - 1"
+signature:
+  function: find_min_arrow_shots
+  params:
+    - {name: points, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_min_arrow_shots(self, points: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_min_arrow_shots(self, points: List[List[int]]) -> int:
+            arrows, last = 0, None
+            for start, end in sorted(points, key=lambda p: p[1]):
+                if last is None or start > last:   # not hit by the last arrow
+                    arrows += 1
+                    last = end                     # shoot as far right as this balloon allows
+            return arrows
+brute_force:
+  python: |
+    class Solution:
+        def find_min_arrow_shots(self, points):
+            # arrows needed = most balloons that are pairwise disjoint (interval graphs are perfect);
+            # find that with an O(n^2) DP over balloons sorted by start
+            p = sorted(points)
+            best = [1] * len(p)
+            for i in range(len(p)):
+                for j in range(i):
+                    if p[j][1] < p[i][0]:
+                        best[i] = max(best[i], best[j] + 1)
+            return max(best)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 400), "max": 100000}[size]
+      lo, hi = (-10, 10) if size == "small" else (-2**31, 2**31 - 1)
+      out = []
+      for _ in range(n):
+          s = rng.randint(lo, hi)
+          out.append([s, rng.randint(s, min(hi, s + (5 if size == "small" else 2**28)))])
+      return {"points": out}
+complexity: {time: "O(n log n)", space: "O(n) for sorting"}
+hints:
+  1: |
+    Consider the balloon that **ends first**. Some arrow must hit it, at or
+    before its end. Where should that arrow go to hit as many others as
+    possible?
+  2: |
+    At its end point: that's as far right as possible while still bursting it.
+    Sort by end; shoot at the first end; skip every balloon that starts at or
+    before that arrow; shoot again at the next unburst balloon's end.
+  3: |
+    Sorted by end: [1,5], [3,8], [10,11], [9,12]. Arrow at 5 hits [1,5], [3,8].
+    [10,11] starts after 5 → arrow at 11, which also hits [9,12]. 2 arrows.
+    Touching counts: [1,2] and [2,3] share one arrow at 2.
+  4: |
+    ```
+    arrows = 0; last = None
+    for s, e in sorted by end:
+        if last is None or s > last: arrows += 1; last = e
+    ```
+tests:
+  visible:
+    - input: {points: [[1, 5], [3, 8], [9, 12], [10, 11]]}
+      expected: 2
+    - input: {points: [[1, 2], [3, 4]]}
+      expected: 2
+  hidden:
+    - input: {points: [[0, 0]]}
+      expected: 1
+    - input: {points: [[1, 2], [2, 3]]}
+      expected: 1
+    - input: {points: [[1, 10], [2, 3], [4, 5], [6, 7]]}
+      expected: 3
+    - input: {points: [[5, 5], [5, 5], [5, 5]]}
+      expected: 1
+    - input: {points: [[-2147483648, 2147483647]]}
+      expected: 1
+    - input: {points: [[-2147483648, -2147483648], [2147483647, 2147483647]]}
+      expected: 2
+    - input: {points: [[4, 11], [8, 13], [4, 9], [7, 9], [12, 14], [1, 5], [0, 3]]}
+      expected: 3
+    - input: {points: [[1, 4], [5, 8], [2, 6], [7, 9]]}
+      expected: 2

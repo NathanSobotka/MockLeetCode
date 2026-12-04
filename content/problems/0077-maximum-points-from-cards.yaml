@@ -1,0 +1,106 @@
+slug: maximum-points-from-cards
+title: Maximum Points You Can Obtain from Cards
+difficulty: medium
+source: classic
+leetcode: {number: 1423, url: "https://leetcode.com/problems/maximum-points-you-can-obtain-from-cards/"}
+lists: []
+concepts: [sliding-window, arrays]
+description: |
+  Cards are laid out in a row and `points[i]` is the value of card `i`. You
+  take exactly `k` cards, one at a time, and each time you must take either
+  the **leftmost** or the **rightmost** remaining card.
+
+  Return the largest total value you can collect.
+examples:
+  - input: {points: [2, 9, 1, 1, 1, 8, 3], k: 3}
+    output: 14
+    explanation: "Take 2 and 9 from the left and 3 from the right: 2 + 9 + 3 = 14."
+  - input: {points: [4, 4, 4], k: 3}
+    output: 12
+constraints:
+  - "1 <= len(points) <= 100000"
+  - "1 <= points[i] <= 10^4"
+  - "1 <= k <= len(points)"
+signature:
+  function: max_score
+  params:
+    - {name: points, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_score(self, points: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_score(self, points: List[int], k: int) -> int:
+            # taking i cards from the left and k-i from the right; slide i from k down to 0
+            total = sum(points[:k])
+            best = total
+            n = len(points)
+            for i in range(1, k + 1):
+                total += points[n - i] - points[k - i]
+                best = max(best, total)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def max_score(self, points, k):
+            best = 0
+            for left in range(k + 1):
+                right = k - left
+                best = max(best, sum(points[:left]) + sum(points[len(points) - right:]))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      top = 9 if size == "small" else 10**4
+      k = rng.randint(1, n) if size != "max" else n // 2
+      return {"points": [rng.randint(1, top) for _ in range(n)], "k": k}
+complexity: {time: "O(k)", space: "O(1)"}
+hints:
+  1: |
+    However you pick, the cards you end up with are some prefix plus some
+    suffix of the row with total length `k`. How many such splits are there?
+  2: |
+    Only `k + 1` splits exist (0..k cards from the left). Start with all `k`
+    from the left, then repeatedly swap the innermost left card for the next
+    card from the right end, a **sliding window** that wraps around the ends.
+  3: |
+    [2, 9, 1, 1, 1, 8, 3], k = 3: left-only 2+9+1 = 12. Swap 1 for 3 → 14.
+    Swap 9 for 8 → 13. Swap 2 for 1 → 12. Best is 14.
+    (Equivalently: the cards you *leave* form a window of n − k in the middle;
+    minimize its sum.)
+  4: |
+    ```
+    total = sum(points[0..k-1]); best = total
+    for i in 1..k:
+        total += points[n-i] - points[k-i]
+        best = max(best, total)
+    return best
+    ```
+tests:
+  visible:
+    - input: {points: [2, 9, 1, 1, 1, 8, 3], k: 3}
+      expected: 14
+    - input: {points: [4, 4, 4], k: 3}
+      expected: 12
+  hidden:
+    - input: {points: [7], k: 1}
+      expected: 7
+    - input: {points: [1, 100], k: 1}
+      expected: 100
+    - input: {points: [100, 1], k: 1}
+      expected: 100
+    - input: {points: [1, 1, 100, 1, 1], k: 2}
+      expected: 2
+    - input: {points: [5, 1, 1, 1, 1, 5], k: 2}
+      expected: 10
+    - input: {points: [3, 1, 4, 1, 5, 9, 2, 6], k: 4}
+      expected: 22
+    - input: {points: [10000, 1, 1, 10000], k: 3}
+      expected: 20001
+    - input: {points: [1, 2, 3, 4, 5, 6], k: 5}
+      expected: 20

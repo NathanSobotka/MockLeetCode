@@ -1,0 +1,116 @@
+slug: online-stock-span
+title: Online Stock Span
+difficulty: medium
+source: classic
+leetcode: {number: 901, url: "https://leetcode.com/problems/online-stock-span/"}
+lists: []
+concepts: [stacks]
+kind: class
+description: |
+  Prices of a stock arrive one day at a time. The **span** of today's price
+  is the number of consecutive days, ending with today and going backwards,
+  on which the price was **less than or equal to** today's price.
+
+  Implement `StockSpanner`:
+  - `StockSpanner()` starts with no prices.
+  - `next(price)` records today's price and returns today's span.
+
+  Each test lists operation names and arguments; the expected output lists
+  each call's return value (`null` for the constructor).
+examples:
+  - input:
+      operations: [StockSpanner, next, next, next, next, next]
+      arguments: [[], [30], [20], [25], [40], [10]]
+    output: [null, 1, 1, 2, 4, 1]
+    explanation: "25 covers itself and the 20 before it (2). 40 covers all four days. 10 covers only itself."
+constraints:
+  - "1 <= price <= 10^5"
+  - "at most 10^5 calls to next"
+signature:
+  class_name: StockSpanner
+  returns: "list"
+starter_code:
+  python: |
+    class StockSpanner:
+        def __init__(self):
+            pass
+
+        def next(self, price: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class StockSpanner:
+        def __init__(self):
+            self.stack = []  # (price, span), prices strictly decreasing from bottom to top
+
+        def next(self, price: int) -> int:
+            span = 1
+            while self.stack and self.stack[-1][0] <= price:
+                span += self.stack.pop()[1]  # absorb the days that price already covered
+            self.stack.append((price, span))
+            return span
+brute_force:
+  python: |
+    class StockSpanner:
+        def __init__(self):
+            self.prices = []
+
+        def next(self, price):
+            self.prices.append(price)
+            span = 0
+            for p in reversed(self.prices):
+                if p > price:
+                    break
+                span += 1
+            return span
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      if size == "max":
+          prices = [rng.randint(1, 10) for _ in range(calls - 1)] + [10**5]
+          prices = sorted(prices)  # rising prices: every span reaches back to day 1
+      else:
+          top = 6 if size == "small" else 10**5
+          prices = [rng.randint(1, top) for _ in range(calls)]
+      return {"operations": ["StockSpanner"] + ["next"] * calls, "arguments": [[]] + [[p] for p in prices]}
+complexity: {time: "O(1) amortized per call", space: "O(n)"}
+hints:
+  1: |
+    Walking back day by day is O(n) per call. Once a price is beaten by a later,
+    higher-or-equal price, will it ever be the place where a future span stops?
+  2: |
+    Keep a **monotonic stack** of (price, span) with decreasing prices. For a
+    new price, pop every entry with price ≤ today's and add its span to
+    today's. Each day is pushed and popped at most once.
+  3: |
+    30 → [(30,1)] → 1. 20 → [(30,1),(20,1)] → 1. 25 pops (20,1) → span 2 →
+    [(30,1),(25,2)]. 40 pops both → 1 + 2 + 1 = 4. 10 → 1.
+  4: |
+    ```
+    next(price):
+        span = 1
+        while stack and stack.top.price <= price: span += pop().span
+        push (price, span)
+        return span
+    ```
+tests:
+  visible:
+    - input: {operations: [StockSpanner, next, next, next, next, next], arguments: [[], [30], [20], [25], [40], [10]]}
+      expected: [null, 1, 1, 2, 4, 1]
+  hidden:
+    - input: {operations: [StockSpanner, next], arguments: [[], [7]]}
+      expected: [null, 1]
+    - input: {operations: [StockSpanner, next, next, next], arguments: [[], [5], [5], [5]]}
+      expected: [null, 1, 2, 3]
+    - input: {operations: [StockSpanner, next, next, next, next], arguments: [[], [1], [2], [3], [4]]}
+      expected: [null, 1, 2, 3, 4]
+    - input: {operations: [StockSpanner, next, next, next, next], arguments: [[], [4], [3], [2], [1]]}
+      expected: [null, 1, 1, 1, 1]
+    - input: {operations: [StockSpanner, next, next, next, next, next, next], arguments: [[], [9], [3], [5], [3], [6], [10]]}
+      expected: [null, 1, 1, 2, 1, 4, 6]
+    - input: {operations: [StockSpanner, next, next, next], arguments: [[], [100000], [1], [100000]]}
+      expected: [null, 1, 1, 3]
+    - input: {operations: [StockSpanner, next, next, next, next, next], arguments: [[], [2], [8], [2], [8], [2]]}
+      expected: [null, 1, 2, 1, 4, 1]
+    - input: {operations: [StockSpanner, next, next, next, next, next, next, next], arguments: [[], [12], [11], [13], [9], [9], [14], [1]]}
+      expected: [null, 1, 1, 3, 1, 2, 6, 1]

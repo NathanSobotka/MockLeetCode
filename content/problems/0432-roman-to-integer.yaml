@@ -1,0 +1,107 @@
+slug: roman-to-integer
+title: Roman to Integer
+difficulty: easy
+source: classic
+leetcode: {number: 13, url: "https://leetcode.com/problems/roman-to-integer/"}
+lists: []
+concepts: [strings, hash-maps]
+description: |
+  Convert a Roman numeral to an integer. The symbols are `I`=1, `V`=5,
+  `X`=10, `L`=50, `C`=100, `D`=500, `M`=1000. Normally symbols go from
+  largest to smallest and are added up, but a smaller symbol placed
+  **before** a larger one is subtracted: `IV`=4, `IX`=9, `XL`=40, `XC`=90,
+  `CD`=400, `CM`=900.
+examples:
+  - input: {s: "XLIV"}
+    output: 44
+    explanation: "XL = 40 and IV = 4."
+  - input: {s: "MMXXIV"}
+    output: 2024
+constraints:
+  - "1 <= len(s) <= 15; s is a valid Roman numeral for a value in 1 … 3999"
+signature:
+  function: roman_to_int
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def roman_to_int(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def roman_to_int(self, s: str) -> int:
+            value = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+            total = 0
+            for i, ch in enumerate(s):
+                v = value[ch]
+                # a symbol smaller than the next one is the subtracted half of a pair
+                if i + 1 < len(s) and v < value[s[i + 1]]:
+                    total -= v
+                else:
+                    total += v
+            return total
+brute_force:
+  python: |
+    class Solution:
+        def roman_to_int(self, s):
+            pairs = [("CM", 900), ("CD", 400), ("XC", 90), ("XL", 40), ("IX", 9), ("IV", 4),
+                     ("M", 1000), ("D", 500), ("C", 100), ("L", 50), ("X", 10), ("V", 5), ("I", 1)]
+            total, i = 0, 0
+            while i < len(s):                     # greedily read two-letter tokens first
+                for tok, v in pairs:
+                    if s.startswith(tok, i):
+                        total += v
+                        i += len(tok)
+                        break
+            return total
+generator: |
+  def generate(rng, size):
+      n = rng.randint(1, 3999)
+      out = ""
+      for v, sym in [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"),
+                     (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]:
+          while n >= v:
+              out += sym
+              n -= v
+      return {"s": out}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Most of the time you just add symbol values. When does a symbol count as
+    negative?
+  2: |
+    Exactly when it is smaller than the symbol right after it (the I in IV, the X
+    in XC). So compare each symbol with its right neighbour: subtract if smaller,
+    add otherwise.
+  3: |
+    XLIV: X < L → −10, L → +50, I < V → −1, V → +5. Total 44.
+  4: |
+    ```
+    for i: v = value[s[i]]; total += -v if next exists and v < value[next] else v
+    ```
+tests:
+  visible:
+    - input: {s: "XLIV"}
+      expected: 44
+    - input: {s: "MMXXIV"}
+      expected: 2024
+  hidden:
+    - input: {s: "I"}
+      expected: 1
+    - input: {s: "IV"}
+      expected: 4
+    - input: {s: "IX"}
+      expected: 9
+    - input: {s: "XC"}
+      expected: 90
+    - input: {s: "CDXLIV"}
+      expected: 444
+    - input: {s: "MMMCMXCIX"}
+      expected: 3999
+    - input: {s: "DCCCLXXXVIII"}
+      expected: 888
+    - input: {s: "CMXL"}
+      expected: 940

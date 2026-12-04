@@ -1,0 +1,108 @@
+slug: minimum-cost-to-cut-a-stick
+title: Minimum Cost to Cut a Stick
+difficulty: hard
+source: classic
+leetcode: {number: 1547, url: "https://leetcode.com/problems/minimum-cost-to-cut-a-stick/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  A wooden stick runs from position 0 to position `n`. You must cut it at
+  every position in `cuts`, in any order you like. Each cut costs the length
+  of the piece being cut at that moment. Return the minimum total cost.
+examples:
+  - input: {n: 8, cuts: [2, 5, 6]}
+    output: 16
+    explanation: "Cut at 5 (cost 8), then at 2 (piece 0–5, cost 5), then at 6 (piece 5–8, cost 3)."
+  - input: {n: 5, cuts: [3]}
+    output: 5
+constraints:
+  - "2 <= n <= 10^6; 1 <= len(cuts) <= min(n − 1, 100); cut positions are distinct and strictly between 0 and n"
+signature:
+  function: min_cost
+  params:
+    - {name: n, type: int}
+    - {name: cuts, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_cost(self, n: int, cuts: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_cost(self, n: int, cuts: List[int]) -> int:
+            pts = [0] + sorted(cuts) + [n]          # piece boundaries
+            m = len(pts)
+            # cost[i][j]: cheapest way to make every cut strictly between pts[i] and pts[j]
+            cost = [[0] * m for _ in range(m)]
+            for gap in range(2, m):
+                for i in range(m - gap):
+                    j = i + gap
+                    # the FIRST cut in this piece costs its full length, then both halves are independent
+                    cost[i][j] = (pts[j] - pts[i]) + min(cost[i][k] + cost[k][j] for k in range(i + 1, j))
+            return cost[0][m - 1]
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def min_cost(self, n, cuts):
+            @lru_cache(maxsize=None)
+            def go(lo, hi, todo):             # piece [lo, hi] with the cuts inside it
+                if not todo:
+                    return 0
+                best = float("inf")
+                for c in todo:                # try each cut first
+                    left = tuple(x for x in todo if x < c)
+                    right = tuple(x for x in todo if x > c)
+                    best = min(best, (hi - lo) + go(lo, c, left) + go(c, hi, right))
+                return best
+            return go(0, n, tuple(sorted(cuts)))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 12), "large": rng.randint(2, 1000), "max": 10**6}[size]
+      k = {"small": rng.randint(1, min(n - 1, 5)), "large": rng.randint(1, min(n - 1, 30)), "max": 100}[size]
+      return {"n": n, "cuts": rng.sample(range(1, n), k)}
+complexity: {time: "O(c³) for c cuts", space: "O(c²)"}
+hints:
+  1: |
+    Greedy choices (cutting in the middle, or the shortest piece first) can
+    fail. Think about the first cut made inside a piece: what does it split
+    the problem into?
+  2: |
+    Sort the cuts and add 0 and n as boundaries. For the piece between
+    boundaries i and j, the first cut k costs `pts[j] − pts[i]`, and the two
+    sides are then independent: `cost[i][j] = len + min_k cost[i][k] + cost[k][j]`.
+  3: |
+    n = 8, cuts {2, 5, 6}: cutting at 5 first costs 8, then 0–5 needs one cut (5)
+    and 5–8 needs one cut (3): 16. Cutting at 2 first would cost 8 + 6 + 3 = 17.
+  4: |
+    ```
+    pts = [0] + sorted(cuts) + [n]
+    for gap 2..: cost[i][j] = (pts[j] - pts[i]) + min(cost[i][k] + cost[k][j])
+    return cost[0][m-1]
+    ```
+tests:
+  visible:
+    - input: {n: 8, cuts: [2, 5, 6]}
+      expected: 16
+    - input: {n: 5, cuts: [3]}
+      expected: 5
+  hidden:
+    - input: {n: 2, cuts: [1]}
+      expected: 2
+    - input: {n: 10, cuts: [5, 1]}
+      expected: 15
+    - input: {n: 10, cuts: [1, 2, 3]}
+      expected: 15
+    - input: {n: 12, cuts: [3, 6, 9]}
+      expected: 24
+    - input: {n: 30, cuts: [1, 29]}
+      expected: 59
+    - input: {n: 20, cuts: [4, 9, 12, 16, 18]}
+      expected: 51
+    - input: {n: 1000000, cuts: [1, 999999, 500000]}
+      expected: 2000000
+    - input: {n: 15, cuts: [2, 3, 5, 7, 11, 13]}
+      expected: 41

@@ -1,0 +1,106 @@
+slug: decode-ways
+title: Decode Ways
+difficulty: medium
+source: classic
+leetcode: {number: 91, url: "https://leetcode.com/problems/decode-ways/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming, strings]
+description: |
+  Letters were encoded as numbers (`A → 1`, `B → 2`, …, `Z → 26`) and the
+  numbers concatenated into the digit string `s`. Return how many ways `s`
+  can be split back into letters. A piece may not have a leading zero (so
+  "06" is not "F"), and "0" alone is not a letter.
+examples:
+  - input: {s: "1215"}
+    output: 5
+    explanation: "1 2 1 5, 12 1 5, 1 21 5, 1 2 15, 12 15."
+  - input: {s: "40"}
+    output: 0
+    explanation: "0 can't stand alone and 40 is too big."
+constraints:
+  - "1 <= len(s) <= 100; digits only"
+signature:
+  function: num_decodings
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_decodings(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def num_decodings(self, s: str) -> int:
+            # ways[i] = decodings of the prefix s[:i]
+            prev2, prev1 = 1, 1 if s[0] != "0" else 0    # ways[0], ways[1]
+            for i in range(2, len(s) + 1):
+                cur = prev1 if s[i - 1] != "0" else 0      # last piece is one digit
+                if 10 <= int(s[i - 2:i]) <= 26:
+                    cur += prev2                           # last piece is two digits
+                prev2, prev1 = prev1, cur
+            return prev1
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def num_decodings(self, s):
+            @lru_cache(maxsize=None)
+            def ways(i):                                   # decodings of the suffix s[i:]
+                if i == len(s):
+                    return 1
+                total = 0
+                for length in (1, 2):
+                    piece = s[i:i + length]
+                    if len(piece) == length and piece[0] != "0" and 1 <= int(piece) <= 26:
+                        total += ways(i + length)
+                return total
+            return ways(0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 40), "max": 100}[size]
+      pool = rng.choice(["12", "120", "0123456789", "1226"]) if size != "max" else "12"
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Look at how the decoding of a prefix ends: with a one-digit piece or a
+    two-digit piece. When is each allowed?
+  2: |
+    `ways[i] = (ways[i−1] if s[i−1] != "0") + (ways[i−2] if 10 ≤ s[i−2..i−1] ≤
+    26)`, with `ways[0] = 1`. Zeros are the tricky part: they can only end a
+    "10" or "20".
+  3: |
+    "1215": ways 1, 1 ("1"), 2 ("12"), 3 ("121"), 5 ("1215": "5" alone from 3, or
+    "15" from 2).
+  4: |
+    ```
+    a, b = 1, (1 if s[0] != "0" else 0)
+    for i in 2..n: c = (b if s[i-1] != "0" else 0) + (a if 10 <= int(s[i-2:i]) <= 26 else 0); a, b = b, c
+    return b
+    ```
+tests:
+  visible:
+    - input: {s: "1215"}
+      expected: 5
+    - input: {s: "40"}
+      expected: 0
+  hidden:
+    - input: {s: "0"}
+      expected: 0
+    - input: {s: "7"}
+      expected: 1
+    - input: {s: "10"}
+      expected: 1
+    - input: {s: "27"}
+      expected: 1
+    - input: {s: "100"}
+      expected: 0
+    - input: {s: "2101"}
+      expected: 1
+    - input: {s: "11111111"}
+      expected: 34
+    - input: {s: "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"}
+      expected: 573147844013817084101

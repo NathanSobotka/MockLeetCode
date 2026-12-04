@@ -1,0 +1,106 @@
+slug: remove-duplicates-from-sorted-array
+title: Remove Duplicates from Sorted Array
+difficulty: easy
+source: classic
+leetcode: {number: 26, url: "https://leetcode.com/problems/remove-duplicates-from-sorted-array/"}
+lists: []
+concepts: [two-pointers, arrays]
+description: |
+  `nums` is sorted in non-decreasing order. Rearrange it **in place** so that
+  its first `k` slots hold each distinct value exactly once, still in sorted
+  order, where `k` is the number of distinct values. Whatever is left in the
+  slots after position `k − 1` doesn't matter.
+
+  Return nothing; the tests read `nums` afterwards and check its first `k`
+  slots. Use O(1) extra space.
+examples:
+  - input: {nums: [2, 2, 3, 5, 5, 5]}
+    output: [2, 3, 5, 5, 5, 5]
+    explanation: "k = 3: the first three slots are [2, 3, 5]; the rest can be anything."
+  - input: {nums: [-1, 0]}
+    output: [-1, 0]
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "-10^4 <= nums[i] <= 10^4, sorted"
+signature:
+  function: remove_duplicates
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+  mutates: nums
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        k = len(set(input["nums"]))
+        return (isinstance(actual, list) and len(actual) == len(input["nums"])
+                and actual[:k] == sorted(set(input["nums"])))
+starter_code:
+  python: |
+    class Solution:
+        def remove_duplicates(self, nums: List[int]) -> None:
+            """Modify nums in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_duplicates(self, nums: List[int]) -> None:
+            write = 1  # nums[:write] holds the distinct values found so far
+            for read in range(1, len(nums)):
+                if nums[read] != nums[write - 1]:
+                    nums[write] = nums[read]
+                    write += 1
+brute_force:
+  python: |
+    class Solution:
+        def remove_duplicates(self, nums):
+            distinct = sorted(set(nums))
+            nums[:len(distinct)] = distinct
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      span = 4 if size == "small" else 10**4
+      return {"nums": sorted(rng.randint(-span, span) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Because the list is sorted, duplicates sit next to each other. How can you
+    tell, while walking, that a value is new?
+  2: |
+    **Two pointers**: `read` scans every slot; `write` marks the end of the
+    distinct prefix. A value is new when it differs from `nums[write − 1]`;
+    copy it to `nums[write]`.
+  3: |
+    [2, 2, 3, 5, 5, 5]: write = 1. read 1 (2) = nums[0] → skip.
+    read 2 (3) is new → nums[1] = 3, write 2. read 3 (5) is new → nums[2] = 5,
+    write 3. The rest are 5s → skip. First 3 slots: [2, 3, 5].
+  4: |
+    ```
+    write = 1
+    for read in 1..n-1:
+        if nums[read] != nums[write-1]:
+            nums[write] = nums[read]; write++
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 2, 3, 5, 5, 5]}
+      expected: [2, 3, 5, 5, 5, 5]
+    - input: {nums: [-1, 0]}
+      expected: [-1, 0]
+  hidden:
+    - input: {nums: [7]}
+      expected: [7]
+    - input: {nums: [4, 4, 4, 4]}
+      expected: [4, 4, 4, 4]
+    - input: {nums: [1, 2, 3, 4]}
+      expected: [1, 2, 3, 4]
+    - input: {nums: [-3, -3, -2, -2, -1, -1]}
+      expected: [-3, -2, -1, -2, -1, -1]
+    - input: {nums: [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]}
+      expected: [0, 1, 2, 3, 4, 2, 2, 3, 3, 4]
+    - input: {nums: [-10000, 10000, 10000]}
+      expected: [-10000, 10000, 10000]
+    - input: {nums: [5, 6, 6]}
+      expected: [5, 6, 6]
+    - input: {nums: [1, 1, 2]}
+      expected: [1, 2, 2]

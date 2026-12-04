@@ -1,0 +1,120 @@
+slug: ticket-counter-line
+title: Ticket Counter Line
+difficulty: easy
+concepts: [queues, arrays]
+description: |
+  People wait in line at a concert box office. Person `i` wants to buy
+  `wants[i]` tickets, but the clerk sells only **one ticket per turn**, and
+  each turn takes exactly one minute.
+
+  After buying a ticket, a person who still wants more goes to the **back** of
+  the line. A person who has all their tickets leaves.
+
+  Return how many minutes pass until person `target` (0-based position in the
+  original line) has bought all of their tickets.
+examples:
+  - input: {wants: [2, 3, 2], target: 2}
+    output: 6
+    explanation: "Turns go 0,1,2,0,1,2. Person 2 buys their second ticket in minute 6."
+  - input: {wants: [5, 1, 1, 1], target: 0}
+    output: 8
+constraints:
+  - "1 <= len(wants) <= 10000"
+  - "1 <= wants[i] <= 10000"
+  - "0 <= target < len(wants)"
+signature:
+  function: minutes_until_done
+  params:
+    - {name: wants, type: "list[int]"}
+    - {name: target, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def minutes_until_done(self, wants: List[int], target: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def minutes_until_done(self, wants: List[int], target: int) -> int:
+            need = wants[target]
+            total = 0
+            for i, w in enumerate(wants):
+                if i <= target:
+                    total += min(w, need)
+                else:
+                    total += min(w, need - 1)
+            return total
+brute_force:
+  python: |
+    from collections import deque
+    class Solution:
+        def minutes_until_done(self, wants, target):
+            line = deque((i, w) for i, w in enumerate(wants))
+            minute = 0
+            while True:
+                i, w = line.popleft()
+                minute += 1
+                w -= 1
+                if w == 0:
+                    if i == target:
+                        return minute
+                else:
+                    line.append((i, w))
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          n, hi = rng.randint(1, 6), 5
+      elif size == "large":
+          n, hi = rng.randint(1, 300), 300
+      else:
+          n, hi = 10000, 10000
+      wants = [rng.randint(1, hi) for _ in range(n)]
+      return {"wants": wants, "target": rng.randrange(n)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    You could simulate the line with a queue. That's a fine first version.
+    How many turns could that take if everyone wants 10,000 tickets?
+  2: |
+    The **queue simulation** is the direct model. To go faster, count how many
+    tickets each other person buys before the target finishes.
+  3: |
+    wants = [2, 3, 2], target = 2 (needs 2).
+    Person 0 (ahead of target): buys min(2, 2) = 2 before target finishes.
+    Person 1 (ahead): min(3, 2) = 2. Person 2 (the target): 2.
+    Total = 6 minutes. Someone *behind* the target only gets need - 1 turns.
+  4: |
+    ```
+    need = wants[target]
+    total = 0
+    for i, w in enumerate(wants):
+        if i <= target: total += min(w, need)
+        else: total += min(w, need - 1)
+    return total
+    ```
+tests:
+  visible:
+    - input: {wants: [2, 3, 2], target: 2}
+      expected: 6
+    - input: {wants: [5, 1, 1, 1], target: 0}
+      expected: 8
+    - input: {wants: [1], target: 0}
+      expected: 1
+  hidden:
+    - input: {wants: [1, 1, 1], target: 0}
+      expected: 1
+    - input: {wants: [1, 1, 1], target: 2}
+      expected: 3
+    - input: {wants: [3, 3, 3], target: 1}
+      expected: 8
+    - input: {wants: [10, 1], target: 1}
+      expected: 2
+    - input: {wants: [1, 10], target: 1}
+      expected: 11
+    - input: {wants: [4, 2, 6, 1], target: 2}
+      expected: 13
+    - input: {wants: [2, 2, 2, 2], target: 3}
+      expected: 8
+    - input: {wants: [7, 3, 5], target: 0}
+      expected: 15

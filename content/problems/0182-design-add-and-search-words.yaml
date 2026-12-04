@@ -1,0 +1,127 @@
+slug: design-add-and-search-words
+title: Design Add and Search Words Data Structure
+difficulty: medium
+source: classic
+leetcode: {number: 211, url: "https://leetcode.com/problems/design-add-and-search-words-data-structure/"}
+lists: [blind75, neetcode150]
+concepts: [trees, backtracking, strings]
+kind: class
+description: |
+  Implement `WordDictionary`, a word store whose searches may contain the
+  wildcard `.`, which matches **any one letter**:
+  - `WordDictionary()` starts empty.
+  - `add_word(word)` stores a lowercase word.
+  - `search(pattern)` returns `true` if some stored word has the same length
+    as `pattern` and matches it letter by letter (`.` matches anything).
+examples:
+  - input:
+      operations: [WordDictionary, add_word, add_word, search, search, search, search]
+      arguments: [[], [lamp], [lime], [l.m.], [.amp], [lam], [l..e]]
+    output: [null, null, null, true, true, false, true]
+constraints:
+  - "1 <= length <= 25; words are lowercase; patterns have at most 2 dots"
+  - "at most 10^4 calls"
+signature:
+  class_name: WordDictionary
+  returns: "list"
+starter_code:
+  python: |
+    class WordDictionary:
+        def __init__(self):
+            pass
+
+        def add_word(self, word: str) -> None:
+            pass
+
+        def search(self, word: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class WordDictionary:
+        def __init__(self):
+            self.root = {}
+
+        def add_word(self, word: str) -> None:
+            node = self.root
+            for ch in word:
+                node = node.setdefault(ch, {})
+            node["$"] = True
+
+        def search(self, word: str) -> bool:
+            def match(node, i):
+                if i == len(word):
+                    return "$" in node
+                ch = word[i]
+                if ch == ".":             # try every child: this is where the backtracking is
+                    return any(match(child, i + 1) for key, child in node.items() if key != "$")
+                child = node.get(ch)
+                return child is not None and match(child, i + 1)
+            return match(self.root, 0)
+brute_force:
+  python: |
+    class WordDictionary:
+        def __init__(self):
+            self.words = []
+
+        def add_word(self, word):
+            self.words.append(word)
+
+        def search(self, word):
+            return any(len(w) == len(word) and all(p == "." or p == c for p, c in zip(word, w))
+                       for w in self.words)
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 12), "large": rng.randint(1, 600), "max": 10000}[size]
+      letters = "ab" if size == "small" else "abcd"
+      ops, args = ["WordDictionary"], [[]]
+      for i in range(calls):
+          w = "".join(rng.choice(letters) for _ in range(rng.randint(1, 5 if size != "max" else 8)))
+          if (size == "max" and i < calls // 2) or (size != "max" and rng.random() < 0.5):
+              ops.append("add_word"); args.append([w])
+          else:
+              w = list(w)
+              for _ in range(rng.randint(0, min(2, len(w)))):
+                  w[rng.randrange(len(w))] = "."
+              ops.append("search"); args.append(["".join(w)])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(L) per add; search O(L) without dots, more with dots", space: "O(total letters)"}
+hints:
+  1: |
+    A trie handles normal searches. What should a search do when it reaches
+    a `.` at some node?
+  2: |
+    At a `.`, try **every child** of the current trie node with the rest of the
+    pattern (DFS with backtracking). If any branch reaches the end on a
+    word-ending node, it matches.
+  3: |
+    Stored: lamp, lime. "l.m." → after l, the dot tries a (then needs m: yes,
+    then the dot matches p, word end ✓) → true. "lam" ends at a node that isn't a
+    word end → false.
+  4: |
+    ```
+    match(node, i):
+        if i == len(p): return node.end
+        if p[i] == '.': return any(match(c, i+1) for c in node.children)
+        c = node.children.get(p[i]); return c and match(c, i+1)
+    ```
+tests:
+  visible:
+    - input: {operations: [WordDictionary, add_word, add_word, search, search, search, search], arguments: [[], [lamp], [lime], [l.m.], [.amp], [lam], [l..e]]}
+      expected: [null, null, null, true, true, false, true]
+  hidden:
+    - input: {operations: [WordDictionary, search], arguments: [[], [.]]}
+      expected: [null, false]
+    - input: {operations: [WordDictionary, add_word, search, search], arguments: [[], [a], [.], [..]]}
+      expected: [null, null, true, false]
+    - input: {operations: [WordDictionary, add_word, search, search], arguments: [[], [ab], [a.], [.b]]}
+      expected: [null, null, true, true]
+    - input: {operations: [WordDictionary, add_word, add_word, search, search], arguments: [[], [cat], [cut], [c.t], [ca]]}
+      expected: [null, null, null, true, false]
+    - input: {operations: [WordDictionary, add_word, search, search], arguments: [[], [hello], [h.ll.], [hel.]]}
+      expected: [null, null, true, false]
+    - input: {operations: [WordDictionary, add_word, add_word, search], arguments: [[], [xyz], [xya], [..b]]}
+      expected: [null, null, null, false]
+    - input: {operations: [WordDictionary, add_word, search, add_word, search], arguments: [[], [ab], [.c], [ac], [.c]]}
+      expected: [null, null, false, null, true]
+    - input: {operations: [WordDictionary, add_word, add_word, add_word, search, search], arguments: [[], [kit], [kin], [pit], [p.n], [.it]]}
+      expected: [null, null, null, null, false, true]

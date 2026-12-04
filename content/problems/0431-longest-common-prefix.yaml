@@ -1,0 +1,96 @@
+slug: longest-common-prefix
+title: Longest Common Prefix
+difficulty: easy
+source: classic
+leetcode: {number: 14, url: "https://leetcode.com/problems/longest-common-prefix/"}
+lists: []
+concepts: [strings]
+description: |
+  Return the longest string that is a prefix of **every** word in `strs`,
+  or `""` if they share no prefix.
+examples:
+  - input: {strs: ["interview", "internet", "interval"]}
+    output: "inter"
+  - input: {strs: ["apple", "banana"]}
+    output: ""
+constraints:
+  - "1 <= len(strs) <= 200; 0 <= len(strs[i]) <= 200; lowercase letters"
+signature:
+  function: longest_common_prefix
+  params:
+    - {name: strs, type: "list[str]"}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def longest_common_prefix(self, strs: List[str]) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_common_prefix(self, strs: List[str]) -> str:
+            first = strs[0]
+            for i, ch in enumerate(first):          # scan column by column
+                for w in strs[1:]:
+                    if i == len(w) or w[i] != ch:   # a word ran out or disagrees
+                        return first[:i]
+            return first
+brute_force:
+  python: |
+    class Solution:
+        def longest_common_prefix(self, strs):
+            best = ""
+            for k in range(len(strs[0]) + 1):       # try every prefix length of the first word
+                p = strs[0][:k]
+                if all(w.startswith(p) for w in strs):
+                    best = p
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 50), "max": 200}[size]
+      L = {"small": 5, "large": 30, "max": 200}[size]
+      base = "".join(rng.choice("ab") for _ in range(L))
+      strs = []
+      for _ in range(n):
+          k = rng.randint(0, L)
+          strs.append(base[:k] + "".join(rng.choice("ab") for _ in range(rng.randint(0, 3))))
+      return {"strs": strs}
+complexity: {time: "O(total characters)", space: "O(1) besides the output"}
+hints:
+  1: |
+    The answer is a prefix of the first word. How far along it can you go?
+  2: |
+    Scan position by position (vertical scanning): stop at the first index where
+    some word is too short or has a different letter.
+  3: |
+    "interview", "internet", "interval": i-n-t-e-r all agree; at index 5 the
+    letters are v, n, v → stop. Answer "inter".
+  4: |
+    ```
+    for i, ch in enumerate(strs[0]):
+        if any(i == len(w) or w[i] != ch for w in strs): return strs[0][:i]
+    return strs[0]
+    ```
+tests:
+  visible:
+    - input: {strs: ["interview", "internet", "interval"]}
+      expected: "inter"
+    - input: {strs: ["apple", "banana"]}
+      expected: ""
+  hidden:
+    - input: {strs: ["solo"]}
+      expected: "solo"
+    - input: {strs: [""]}
+      expected: ""
+    - input: {strs: ["abc", ""]}
+      expected: ""
+    - input: {strs: ["same", "same", "same"]}
+      expected: "same"
+    - input: {strs: ["pre", "prefix", "prelude"]}
+      expected: "pre"
+    - input: {strs: ["a", "ab", "abc"]}
+      expected: "a"
+    - input: {strs: ["xyz", "xya", "xab"]}
+      expected: "x"
+    - input: {strs: ["throne", "throw", "through", "thr"]}
+      expected: "thr"

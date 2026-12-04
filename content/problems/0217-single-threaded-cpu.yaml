@@ -1,0 +1,119 @@
+slug: single-threaded-cpu
+title: Single-Threaded CPU
+difficulty: medium
+source: classic
+leetcode: {number: 1834, url: "https://leetcode.com/problems/single-threaded-cpu/"}
+lists: []
+concepts: [heaps, arrays]
+description: |
+  `tasks[i] = [enqueue_time, processing_time]`: task `i` becomes available
+  at `enqueue_time` and takes `processing_time` units to run. A single CPU
+  runs one task at a time without interruption:
+  - if it's idle and no task is available, it waits for the next task;
+  - if it's idle and tasks are available, it starts the one with the
+    **shortest processing time**, breaking ties by **smaller index**;
+  - finishing a task and starting the next take no time.
+
+  Return the order in which the CPU processes the task indexes.
+examples:
+  - input: {tasks: [[1, 4], [2, 1], [3, 2], [9, 1]]}
+    output: [0, 1, 2, 3]
+    explanation: "Task 0 runs 1–5. At 5, tasks 1 and 2 wait; 1 is shorter. Then 2 (6–8), then 3 at 9."
+  - input: {tasks: [[5, 3], [5, 3], [5, 1]]}
+    output: [2, 0, 1]
+constraints:
+  - "1 <= n <= 10^5"
+  - "1 <= enqueue_time, processing_time <= 10^9"
+signature:
+  function: get_order
+  params:
+    - {name: tasks, type: "list[list[int]]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def get_order(self, tasks: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def get_order(self, tasks: List[List[int]]) -> List[int]:
+            order = sorted(range(len(tasks)), key=lambda i: tasks[i][0])   # by enqueue time
+            ready, out = [], []                 # heap of (processing time, index)
+            time, i = 0, 0
+            while len(out) < len(tasks):
+                if not ready and time < tasks[order[i]][0]:
+                    time = tasks[order[i]][0]   # idle: jump to the next arrival
+                while i < len(order) and tasks[order[i]][0] <= time:
+                    heapq.heappush(ready, (tasks[order[i]][1], order[i]))
+                    i += 1
+                duration, idx = heapq.heappop(ready)
+                time += duration
+                out.append(idx)
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def get_order(self, tasks):
+            done, out, time = set(), [], 0
+            while len(out) < len(tasks):
+                ready = [i for i in range(len(tasks)) if i not in done and tasks[i][0] <= time]
+                if not ready:
+                    time = min(tasks[i][0] for i in range(len(tasks)) if i not in done)
+                    continue
+                i = min(ready, key=lambda i: (tasks[i][1], i))
+                done.add(i)
+                out.append(i)
+                time += tasks[i][1]
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 500), "max": 100000}[size]
+      top = 10 if size == "small" else 10**9
+      return {"tasks": [[rng.randint(1, top), rng.randint(1, top if size != "small" else 5)] for _ in range(n)]}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    Simulate time. At any moment you need (a) the tasks that have arrived, and
+    (b) the shortest of them. Which structures make both fast?
+  2: |
+    Sort task indexes by enqueue time and walk through them with a pointer,
+    moving arrived tasks into a **min-heap keyed by (processing time, index)**.
+    Pop the top to run it; if the heap is empty, jump the clock to the next
+    arrival.
+  3: |
+    [[1,4],[2,1],[3,2],[9,1]]: time 1 → heap {0} → run 0, time 5. Arrived 1, 2 →
+    run 1 (shorter), time 6 → run 2, time 8 → heap empty, jump to 9 → run 3.
+  4: |
+    ```
+    order = indexes sorted by enqueue; time = 0
+    while unfinished:
+        if heap empty and time < next arrival: time = next arrival
+        push all arrived (proc, idx)
+        proc, idx = pop(); time += proc; out.append(idx)
+    ```
+tests:
+  visible:
+    - input: {tasks: [[1, 4], [2, 1], [3, 2], [9, 1]]}
+      expected: [0, 1, 2, 3]
+    - input: {tasks: [[5, 3], [5, 3], [5, 1]]}
+      expected: [2, 0, 1]
+  hidden:
+    - input: {tasks: [[7, 7]]}
+      expected: [0]
+    - input: {tasks: [[1, 1], [1, 1]]}
+      expected: [0, 1]
+    - input: {tasks: [[10, 1], [1, 1]]}
+      expected: [1, 0]
+    - input: {tasks: [[1, 10], [2, 1], [2, 2], [3, 1]]}
+      expected: [0, 1, 3, 2]
+    - input: {tasks: [[1, 2], [100, 1], [3, 5], [4, 1]]}
+      expected: [0, 2, 3, 1]
+    - input: {tasks: [[1000000000, 1000000000], [1, 1000000000]]}
+      expected: [1, 0]
+    - input: {tasks: [[2, 3], [2, 2], [2, 3], [2, 1], [2, 2]]}
+      expected: [3, 1, 4, 0, 2]
+    - input: {tasks: [[4, 2], [1, 6], [6, 1], [6, 1], [20, 4]]}
+      expected: [1, 2, 3, 0, 4]

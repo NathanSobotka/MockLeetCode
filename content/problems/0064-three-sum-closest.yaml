@@ -1,0 +1,127 @@
+slug: three-sum-closest
+title: 3Sum Closest
+difficulty: medium
+source: classic
+leetcode: {number: 16, url: "https://leetcode.com/problems/3sum-closest/"}
+lists: []
+concepts: [two-pointers, arrays]
+description: |
+  Pick three values from different positions of `nums` so that their sum is
+  as **close as possible** to `target`, and return that sum.
+
+  The inputs are chosen so that exactly one sum is closest (no ties).
+examples:
+  - input: {nums: [4, -3, 1, 8], target: 3}
+    output: 2
+    explanation: "4 + (-3) + 1 = 2 is 1 away from 3; every other triple is further away."
+  - input: {nums: [1, 1, 1], target: 10}
+    output: 3
+constraints:
+  - "3 <= len(nums) <= 500"
+  - "-1000 <= nums[i] <= 1000"
+  - "-10^4 <= target <= 10^4"
+  - "The closest sum is unique."
+signature:
+  function: three_sum_closest
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: target, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def three_sum_closest(self, nums: List[int], target: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def three_sum_closest(self, nums: List[int], target: int) -> int:
+            nums = sorted(nums)
+            best = nums[0] + nums[1] + nums[2]
+            for i in range(len(nums) - 2):
+                lo, hi = i + 1, len(nums) - 1
+                while lo < hi:
+                    s = nums[i] + nums[lo] + nums[hi]
+                    if abs(s - target) < abs(best - target):
+                        best = s
+                    if s < target:
+                        lo += 1
+                    elif s > target:
+                        hi -= 1
+                    else:
+                        return s  # can't get closer than exact
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def three_sum_closest(self, nums, target):
+            best = None
+            n = len(nums)
+            for i in range(n):
+                for j in range(i + 1, n):
+                    for k in range(j + 1, n):
+                        s = nums[i] + nums[j] + nums[k]
+                        if best is None or abs(s - target) < abs(best - target):
+                            best = s
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(3, 7), "large": rng.randint(3, 60), "max": 500}[size]
+      span = 10 if size == "small" else 1000
+      while True:
+          nums = [rng.randint(-span, span) for _ in range(n)]
+          target = rng.randint(-3 * span, 3 * span)
+          if size == "max":
+              return {"nums": nums, "target": 10**4}  # far away: no early exit
+          sums = {nums[i] + nums[j] + nums[k]
+                  for i in range(n) for j in range(i + 1, n) for k in range(j + 1, n)}
+          d = min(abs(s - target) for s in sums)
+          if sum(1 for s in sums if abs(s - target) == d) == 1:  # unique closest sum
+              return {"nums": nums, "target": target}
+complexity: {time: "O(n²)", space: "O(1) besides sorting"}
+hints:
+  1: |
+    This is 3Sum, but instead of looking for an exact match you're tracking
+    the best miss so far. Does the same sort-and-squeeze approach still work?
+  2: |
+    **Sort**, fix the first value, then move **two pointers** inwards over the
+    rest. Too small → move `lo` right; too big → move `hi` left. Update the
+    best sum whenever the current one is closer.
+  3: |
+    [4, -3, 1, 8] sorted: [-3, 1, 4, 8], target 3.
+    i = −3: (1, 8) → 6 (off 3); too big → (1, 4) → 2 (off 1), best 2; too small,
+    pointers meet. i = 1: (4, 8) → 13. Best stays 2.
+  4: |
+    ```
+    sort nums; best = nums[0] + nums[1] + nums[2]
+    for i in 0..n-3:
+        lo, hi = i+1, n-1
+        while lo < hi:
+            s = nums[i] + nums[lo] + nums[hi]
+            if |s - target| < |best - target|: best = s
+            if s < target: lo++ elif s > target: hi-- else: return s
+    return best
+    ```
+tests:
+  visible:
+    - input: {nums: [4, -3, 1, 8], target: 3}
+      expected: 2
+    - input: {nums: [1, 1, 1], target: 10}
+      expected: 3
+  hidden:
+    - input: {nums: [0, 0, 0], target: 1}
+      expected: 0
+    - input: {nums: [1, 2, 3], target: 6}
+      expected: 6
+    - input: {nums: [-5, -4, -3, 10], target: -100}
+      expected: -12
+    - input: {nums: [1, 2, 4, 8, 16], target: 21}
+      expected: 21
+    - input: {nums: [1000, 1000, 1000, -1000], target: 10000}
+      expected: 3000
+    - input: {nums: [-7, 3, 5, 9, -2], target: 0}
+      expected: 0
+    - input: {nums: [2, 2, 2, 5], target: 8}
+      expected: 9
+    - input: {nums: [10, 20, 30, 40], target: 74}
+      expected: 70

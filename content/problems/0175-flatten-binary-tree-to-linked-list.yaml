@@ -1,0 +1,158 @@
+slug: flatten-binary-tree-to-linked-list
+title: Flatten Binary Tree to Linked List
+difficulty: medium
+source: classic
+leetcode: {number: 114, url: "https://leetcode.com/problems/flatten-binary-tree-to-linked-list/"}
+lists: []
+concepts: [trees, linked-lists]
+description: |
+  Flatten the binary tree **in place** into a "linked list" made of the same
+  nodes: every node's `left` becomes `null` and its `right` points to the
+  next node in **pre-order** (node, left subtree, right subtree).
+
+  The function returns nothing; the tree at `root` is checked afterwards.
+  Bonus: use O(1) extra space.
+examples:
+  - input: {root: [1, 2, 5, 3, 4, null, 6]}
+    output: [1, null, 2, null, 3, null, 4, null, 5, null, 6]
+  - input: {root: [7, 8]}
+    output: [7, null, 8]
+constraints:
+  - "0 <= number of nodes <= 2000"
+  - "-100 <= val <= 100"
+signature:
+  function: flatten
+  params:
+    - {name: root, type: TreeNode}
+  returns: TreeNode
+  mutates: root
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def flatten(self, root: Optional[TreeNode]) -> None:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def flatten(self, root: Optional[TreeNode]) -> None:
+            node = root
+            while node:
+                if node.left:
+                    # the left subtree's last pre-order node is its rightmost node:
+                    # hook the current right subtree onto it, then move left to the right.
+                    tail = node.left
+                    while tail.right:
+                        tail = tail.right
+                    tail.right = node.right
+                    node.right, node.left = node.left, None
+                node = node.right
+brute_force:
+  python: |
+    class Solution:
+        def flatten(self, root):
+            order, stack = [], [root] if root else []
+            while stack:
+                n = stack.pop()
+                order.append(n)
+                stack += [c for c in (n.right, n.left) if c]
+            for a, b in zip(order, order[1:] + [None]):
+                a.left, a.right = None, b
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 9), "large": rng.randint(0, 300), "max": 2000}[size]
+      return {"root": random_tree(rng, n, -100, 100)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    In pre-order, the right subtree comes right after the **last** node of the
+    left subtree. Which node is that?
+  2: |
+    The last pre-order node of a subtree is its **rightmost** node. For each
+    node with a left child: find the left subtree's rightmost node, attach the
+    node's right subtree to it, move the left subtree to the right, clear left.
+    Then continue down the right chain.
+  3: |
+    [1, 2, 5, 3, 4, null, 6]: at 1, the rightmost node of the left subtree (2) is
+    4 → 4.right = 5. Now 1 → 2 → (3, 4 → 5 → 6). At 2: the rightmost of the left
+    subtree is 3 → 3.right = 4, and so on.
+  4: |
+    ```
+    node = root
+    while node:
+        if node.left:
+            tail = rightmost(node.left)
+            tail.right = node.right
+            node.right, node.left = node.left, None
+        node = node.right
+    ```
+tests:
+  visible:
+    - input: {root: [1, 2, 5, 3, 4, null, 6]}
+      expected: [1, null, 2, null, 3, null, 4, null, 5, null, 6]
+    - input: {root: [7, 8]}
+      expected: [7, null, 8]
+  hidden:
+    - input: {root: []}
+      expected: []
+    - input: {root: [0]}
+      expected: [0]
+    - input: {root: [1, null, 2]}
+      expected: [1, null, 2]
+    - input: {root: [1, 2, 3]}
+      expected: [1, null, 2, null, 3]
+    - input: {root: [1, 2, null, 3, null, 4]}
+      expected: [1, null, 2, null, 3, null, 4]
+    - input: {root: [5, 4, 3, 2, 1, 0, -1]}
+      expected: [5, null, 4, null, 2, null, 1, null, 3, null, 0, null, -1]
+    - input: {root: [9, null, 8, 7, null, 6]}
+      expected: [9, null, 8, null, 7, null, 6]
+    - input: {root: [1, 2, 3, null, 4, 5, null, 6]}
+      expected: [1, null, 2, null, 4, null, 6, null, 3, null, 5]

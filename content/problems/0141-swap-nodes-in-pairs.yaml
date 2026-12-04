@@ -1,0 +1,108 @@
+slug: swap-nodes-in-pairs
+title: Swap Nodes in Pairs
+difficulty: medium
+source: classic
+leetcode: {number: 24, url: "https://leetcode.com/problems/swap-nodes-in-pairs/"}
+lists: []
+concepts: [linked-lists]
+description: |
+  Swap every two adjacent nodes of the linked list (1st with 2nd, 3rd with
+  4th, …) and return the new head. A final unpaired node stays where it is.
+  Swap the nodes themselves, not their values.
+examples:
+  - input: {head: [5, 6, 7, 8]}
+    output: [6, 5, 8, 7]
+  - input: {head: [5, 6, 7]}
+    output: [6, 5, 7]
+constraints:
+  - "0 <= number of nodes <= 100"
+  - "0 <= val <= 100"
+signature:
+  function: swap_pairs
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def swap_pairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def swap_pairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            dummy = ListNode(0, head)
+            prev = dummy
+            while prev.next and prev.next.next:
+                a, b = prev.next, prev.next.next
+                a.next = b.next     # prev → b → a → rest
+                b.next = a
+                prev.next = b
+                prev = a
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def swap_pairs(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            for i in range(0, len(vals) - 1, 2):
+                vals[i], vals[i + 1] = vals[i + 1], vals[i]
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 7), "large": rng.randint(0, 60), "max": 100}[size]
+      return {"head": [rng.randint(0, 100) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Swapping nodes a and b requires changing three pointers: the one into a,
+    a's next and b's next. Which node holds the pointer into a?
+  2: |
+    Keep `prev` = the node before the pair (start with a dummy). For pair
+    (a, b): `a.next = b.next; b.next = a; prev.next = b`, then `prev = a`.
+  3: |
+    [5, 6, 7, 8]: dummy → 5 → 6 → … becomes dummy → 6 → 5 → 7 → 8, prev = 5.
+    Next pair (7, 8) → 5 → 8 → 7. Done.
+  4: |
+    ```
+    dummy = ListNode(0, head); prev = dummy
+    while prev.next and prev.next.next:
+        a, b = prev.next, prev.next.next
+        a.next = b.next; b.next = a; prev.next = b
+        prev = a
+    return dummy.next
+    ```
+tests:
+  visible:
+    - input: {head: [5, 6, 7, 8]}
+      expected: [6, 5, 8, 7]
+    - input: {head: [5, 6, 7]}
+      expected: [6, 5, 7]
+  hidden:
+    - input: {head: []}
+      expected: []
+    - input: {head: [1]}
+      expected: [1]
+    - input: {head: [1, 2]}
+      expected: [2, 1]
+    - input: {head: [0, 0, 1, 1]}
+      expected: [0, 0, 1, 1]
+    - input: {head: [1, 2, 3, 4, 5, 6]}
+      expected: [2, 1, 4, 3, 6, 5]
+    - input: {head: [10, 20, 30, 40, 50]}
+      expected: [20, 10, 40, 30, 50]
+    - input: {head: [100, 0]}
+      expected: [0, 100]
+    - input: {head: [9, 7, 5, 3, 1, 2, 4]}
+      expected: [7, 9, 3, 5, 2, 1, 4]

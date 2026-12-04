@@ -1,0 +1,136 @@
+slug: backspace-string-compare
+title: Backspace String Compare
+difficulty: easy
+source: classic
+leetcode: {number: 844, url: "https://leetcode.com/problems/backspace-string-compare/"}
+lists: []
+concepts: [stacks, two-pointers, strings]
+description: |
+  `s` and `t` are what someone typed into two text boxes, where `#` stands for
+  the **backspace** key: it deletes the character just before the cursor
+  (and does nothing if the box is empty).
+
+  Return `true` if both boxes end up containing the same text.
+
+  Follow-up: can you do it with O(1) extra space?
+examples:
+  - input: {s: "cat#r", t: "car"}
+    output: true
+    explanation: '"cat#r": typing t then backspace leaves "ca", then r → "car".'
+  - input: {s: "a##b", t: "#b"}
+    output: true
+    explanation: Both become "b".
+  - input: {s: "ab#", t: "b"}
+    output: false
+    explanation: '"ab#" becomes "a".'
+constraints:
+  - "1 <= len(s), len(t) <= 100000"
+  - "lowercase letters and '#' only"
+signature:
+  function: backspace_compare
+  params:
+    - {name: s, type: str}
+    - {name: t, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def backspace_compare(self, s: str, t: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def backspace_compare(self, s: str, t: str) -> bool:
+            def next_char(text, i):
+                """Index of the next surviving character at or before i, walking backwards."""
+                skip = 0
+                while i >= 0:
+                    if text[i] == "#":
+                        skip += 1
+                    elif skip:
+                        skip -= 1
+                    else:
+                        return i
+                    i -= 1
+                return -1
+
+            i, j = len(s) - 1, len(t) - 1
+            while True:
+                i, j = next_char(s, i), next_char(t, j)
+                if i < 0 or j < 0:
+                    return i < 0 and j < 0
+                if s[i] != t[j]:
+                    return False
+                i -= 1
+                j -= 1
+brute_force:
+  python: |
+    class Solution:
+        def backspace_compare(self, s, t):
+            def typed(text):
+                out = ""
+                for ch in text:
+                    out = out[:-1] if ch == "#" else out + ch
+                return out
+            return typed(s) == typed(t)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 1500), "max": 100000}[size]
+      def make(m):
+          return "".join("#" if rng.random() < 0.3 else rng.choice("ab") for _ in range(m))
+      s = make(n)
+      if rng.random() < 0.4:
+          t = s
+          if rng.random() < 0.5:
+              t = t + "c#"  # same text, typed differently
+      else:
+          t = make(rng.randint(1, n) if size != "max" else n)
+      return {"s": s, "t": t[:100000]}
+complexity: {time: "O(n + m)", space: "O(1)"}
+hints:
+  1: |
+    The simple way: actually type both strings using a **stack** and compare
+    the results. For O(1) space: from which end can you tell for sure whether a
+    character survives?
+  2: |
+    Read **backwards**. A `#` means "skip the next character you meet". With
+    two pointers walking backwards through `s` and `t`, find each next
+    surviving character and compare them one by one.
+  3: |
+    "cat#r" from the end: r survives; # → skip 1; t is skipped; a survives;
+    c survives → r, a, c. "car" backwards → r, a, c. Same → true.
+  4: |
+    ```
+    i, j = len(s)-1, len(t)-1
+    loop:
+        i = next surviving index in s at or before i (count #'s as skips)
+        j = same for t
+        if i < 0 or j < 0: return both < 0
+        if s[i] != t[j]: return false
+        i--; j--
+    ```
+tests:
+  visible:
+    - input: {s: "cat#r", t: "car"}
+      expected: true
+    - input: {s: "a##b", t: "#b"}
+      expected: true
+    - input: {s: "ab#", t: "b"}
+      expected: false
+  hidden:
+    - input: {s: "#", t: "##"}
+      expected: true
+    - input: {s: "a", t: "a"}
+      expected: true
+    - input: {s: "a", t: "b"}
+      expected: false
+    - input: {s: "abc###", t: "#"}
+      expected: true
+    - input: {s: "x#y#z", t: "z"}
+      expected: true
+    - input: {s: "pqr##st", t: "pqx#r##st"}
+      expected: true
+    - input: {s: "a#c", t: "b"}
+      expected: false
+    - input: {s: "nn#n", t: "n#nn"}
+      expected: true

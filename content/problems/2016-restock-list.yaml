@@ -1,0 +1,154 @@
+slug: restock-list
+title: 'Refactor: Restock List'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-pythonic
+- refactor-extract-function
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** `stock` and `minimum` map item names to counts. It returns the names of items whose
+    stock is below their minimum (an item missing from `stock` counts as 0), sorted by how
+    many are missing (most first), then by name.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    stock:
+      tea: 2
+      milk: 10
+    minimum:
+      tea: 5
+      milk: 4
+      sugar: 1
+  output: &id002
+  - tea
+  - sugar
+- input: &id003
+    stock: {}
+    minimum: {}
+  output: &id004 []
+constraints: []
+signature:
+  function: restock
+  params:
+  - name: stock
+    type: dict
+  - name: minimum
+    type: dict
+  returns: list[str]
+starter_code:
+  python: |
+    class Solution:
+        def restock(self, stock: dict, minimum: dict) -> List[str]:
+            r = []
+            for k in minimum:
+                if k in stock:
+                    h = stock[k]
+                else:
+                    h = 0
+                if h < minimum[k]:
+                    r.append([minimum[k] - h, k])
+            for i in range(len(r)):
+                for j in range(i + 1, len(r)):
+                    if r[j][0] > r[i][0] or (r[j][0] == r[i][0] and r[j][1] < r[i][1]):
+                        t = r[i]
+                        r[i] = r[j]
+                        r[j] = t
+            o = []
+            for p in r:
+                o.append(p[1])
+            return o
+reference_solution:
+  python: |
+    class Solution:
+        def restock(self, stock: dict, minimum: dict) -> List[str]:
+            shortfall = {item: need - stock.get(item, 0) for item, need in minimum.items()}
+            low = [item for item, missing in shortfall.items() if missing > 0]
+            return sorted(low, key=lambda item: (-shortfall[item], item))
+refactor_goals:
+- dict.get() for the missing-item default
+- sorted() with a key instead of a hand-written sort
+- Comprehensions instead of append loops
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: 'Three steps: work out shortfalls, keep the low ones, sort them. Which built-ins do each?'
+  2: '`stock.get(item, 0)` replaces the if/else around `h`.'
+  3: '`sorted(names, key=lambda name: (-shortfall[name], name))` sorts by shortfall descending, then name.'
+  4: A dict comprehension for shortfalls, a list comprehension for the low items, one sorted().
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      stock:
+        a: 1
+      minimum:
+        a: 1
+    expected: []
+  - input:
+      stock: {}
+      minimum:
+        z: 3
+        y: 3
+    expected:
+    - y
+    - z
+  - input:
+      stock:
+        x: 0
+      minimum:
+        x: 2
+        w: 2
+    expected:
+    - w
+    - x
+  - input:
+      stock:
+        p: 9
+      minimum:
+        p: 10
+        q: 1
+        r: 5
+    expected:
+    - r
+    - p
+    - q
+  - input:
+      stock:
+        only: 100
+      minimum: {}
+    expected: []
+  - input:
+      stock:
+        b: -2
+      minimum:
+        b: 0
+    expected:
+    - b
+  - input:
+      stock:
+        c: 4
+        d: 4
+      minimum:
+        c: 6
+        d: 6
+    expected:
+    - c
+    - d
+  - input:
+      stock:
+        e: 1
+      minimum:
+        e: 7
+        f: 6
+        g: 0
+    expected:
+    - e
+    - f

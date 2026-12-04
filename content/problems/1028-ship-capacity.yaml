@@ -1,0 +1,174 @@
+slug: ship-capacity
+title: 'Debug: Ship Capacity'
+difficulty: hard
+mode: debug
+concepts:
+- debug-off-by-one
+- binary-search
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  Parcels must ship in order, at most `days` trips. `min_capacity` returns the smallest
+    truck capacity that ships every parcel in time (each trip carries consecutive parcels
+    whose total weight is at most the capacity).
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    weights:
+    - 3
+    - 3
+    - 3
+    days: 2
+  output: 6
+- input: &id002
+    weights:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    days: 2
+  output: 9
+constraints: []
+signature:
+  function: min_capacity
+  params:
+  - name: weights
+    type: list[int]
+  - name: days
+    type: int
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_capacity(self, weights: List[int], days: int) -> int:
+            def fits(cap):
+                used, load = 1, 0
+                for w in weights:
+                    if load + w > cap:
+                        used += 1
+                        load = 0
+                    load += w
+                return used <= days
+
+            lo, hi = max(weights), sum(weights)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if fits(mid):
+                    hi = mid - 1
+                else:
+                    lo = mid + 1
+            return lo
+reference_solution:
+  python: |
+    class Solution:
+        def min_capacity(self, weights: List[int], days: int) -> int:
+            def fits(cap):
+                used, load = 1, 0
+                for w in weights:
+                    if load + w > cap:
+                        used += 1
+                        load = 0
+                    load += w
+                return used <= days
+
+            lo, hi = max(weights), sum(weights)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if fits(mid):
+                    hi = mid
+                else:
+                    lo = mid + 1
+            return lo
+bug:
+  lines:
+  - 16
+  summary: When `mid` fits it might BE the answer, but `hi = mid - 1` throws it away, so the search can end one
+    below the real minimum.
+complexity:
+  time: O(n log S)
+  space: O(1)
+hints:
+  1: Answers are sometimes exactly one too small.
+  2: In this `while lo < hi` search, which values can still be the answer after `fits(mid)` is true?
+  3: Line 16 excludes mid even though mid works.
+  4: 'Keep mid in range: `hi = mid`.'
+tests:
+  visible:
+  - input: *id001
+    expected: 6
+  - input: *id002
+    expected: 9
+  hidden:
+  - input:
+      weights:
+      - 10
+      days: 1
+    expected: 10
+  - input:
+      weights:
+      - 1
+      - 1
+      - 1
+      - 1
+      days: 4
+    expected: 1
+  - input:
+      weights:
+      - 1
+      - 1
+      - 1
+      - 1
+      days: 1
+    expected: 4
+  - input:
+      weights:
+      - 5
+      - 5
+      - 5
+      - 5
+      days: 3
+    expected: 10
+  - input:
+      weights:
+      - 7
+      - 2
+      - 5
+      - 10
+      - 8
+      days: 2
+    expected: 18
+  - input:
+      weights:
+      - 1
+      - 2
+      - 3
+      - 1
+      - 1
+      days: 4
+    expected: 3
+  - input:
+      weights:
+      - 2
+      - 2
+      - 2
+      - 2
+      - 2
+      - 2
+      days: 4
+    expected: 4
+  - input:
+      weights:
+      - 9
+      - 1
+      - 1
+      - 1
+      - 9
+      days: 3
+    expected: 9
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1000, 5000), "max": 50000}[size]
+      weights = [rng.randint(1, 500) for _ in range(n)]
+      return {"weights": weights, "days": rng.randint(1, n)}

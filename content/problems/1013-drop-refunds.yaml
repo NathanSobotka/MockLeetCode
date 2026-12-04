@@ -1,0 +1,132 @@
+slug: drop-refunds
+title: 'Debug: Drop Refunds'
+difficulty: medium
+mode: debug
+concepts:
+- debug-state
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  A ledger lists amounts; refunds are negative. `drop_refunds` returns the ledger with
+    every negative amount removed, keeping the order of the rest.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    amounts:
+    - 5
+    - -1
+    - 7
+  output: &id002
+  - 5
+  - 7
+- input: &id003
+    amounts:
+    - -1
+    - -2
+    - 5
+  output: &id004
+  - 5
+constraints: []
+signature:
+  function: drop_refunds
+  params:
+  - name: amounts
+    type: list[int]
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def drop_refunds(self, amounts: List[int]) -> List[int]:
+            for a in amounts:
+                if a < 0:
+                    amounts.remove(a)
+            return amounts
+reference_solution:
+  python: |
+    class Solution:
+        def drop_refunds(self, amounts: List[int]) -> List[int]:
+            return [a for a in amounts if a >= 0]
+bug:
+  lines:
+  - 3
+  - 4
+  - 5
+  - 6
+  summary: Removing items from the list while looping over it shifts the remaining items left, so the element right
+    after each removed one is skipped.
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Single refunds are removed; refunds next to each other are not. Why would neighbours matter?
+  2: 'Trace [-1, -2, 5]: which positions does the loop visit after the first removal?'
+  3: Lines 3-5 change `amounts` while iterating over it.
+  4: 'Build a new list instead: `return [a for a in amounts if a >= 0]`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      amounts: []
+    expected: []
+  - input:
+      amounts:
+      - -3
+    expected: []
+  - input:
+      amounts:
+      - 1
+      - 2
+      - 3
+    expected:
+    - 1
+    - 2
+    - 3
+  - input:
+      amounts:
+      - -1
+      - -1
+      - -1
+      - -1
+    expected: []
+  - input:
+      amounts:
+      - 0
+      - -5
+      - 0
+    expected:
+    - 0
+    - 0
+  - input:
+      amounts:
+      - 4
+      - -2
+      - -2
+      - 4
+    expected:
+    - 4
+    - 4
+  - input:
+      amounts:
+      - -9
+      - 8
+      - -7
+      - 6
+    expected:
+    - 8
+    - 6
+  - input:
+      amounts:
+      - 10
+      - -1
+      - -2
+      - -3
+      - 11
+    expected:
+    - 10
+    - 11

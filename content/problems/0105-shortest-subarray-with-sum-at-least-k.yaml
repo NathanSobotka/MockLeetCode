@@ -1,0 +1,126 @@
+slug: shortest-subarray-with-sum-at-least-k
+title: Shortest Subarray with Sum at Least K
+difficulty: hard
+source: classic
+leetcode: {number: 862, url: "https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/"}
+lists: []
+concepts: [queues, sliding-window, arrays]
+description: |
+  Return the length of the shortest contiguous, non-empty stretch of `nums`
+  whose sum is **at least** `k`, or `-1` if there is none.
+
+  Unlike the all-positive version, `nums` may contain **negative** numbers,
+  so a plain sliding window no longer works.
+examples:
+  - input: {nums: [3, -5, 4, 2], k: 6}
+    output: 2
+    explanation: "[4, 2] sums to 6."
+  - input: {nums: [1, -1, 1], k: 3}
+    output: -1
+constraints:
+  - "1 <= len(nums) <= 10^5"
+  - "-10^5 <= nums[i] <= 10^5"
+  - "1 <= k <= 10^9"
+signature:
+  function: shortest_subarray
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def shortest_subarray(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def shortest_subarray(self, nums: List[int], k: int) -> int:
+            n = len(nums)
+            prefix = [0] * (n + 1)
+            for i, x in enumerate(nums):
+                prefix[i + 1] = prefix[i] + x
+            best = n + 1
+            dq = deque()  # start indexes with increasing prefix sums
+            for j in range(n + 1):
+                while dq and prefix[j] - prefix[dq[0]] >= k:
+                    best = min(best, j - dq.popleft())  # can't do shorter from this start
+                while dq and prefix[dq[-1]] >= prefix[j]:
+                    dq.pop()  # a later start with a smaller-or-equal prefix is always better
+                dq.append(j)
+            return best if best <= n else -1
+brute_force:
+  python: |
+    class Solution:
+        def shortest_subarray(self, nums, k):
+            best = -1
+            for i in range(len(nums)):
+                s = 0
+                for j in range(i, len(nums)):
+                    s += nums[j]
+                    if s >= k:
+                        if best == -1 or j - i + 1 < best:
+                            best = j - i + 1
+                        break
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 1500), "max": 100000}[size]
+      span = 6 if size == "small" else 10**5
+      nums = [rng.randint(-span, span) for _ in range(n)]
+      if size == "max":
+          nums = [1] * n
+          return {"nums": nums, "k": n}  # only the whole list works
+      total = max(1, sum(x for x in nums if x > 0))
+      return {"nums": nums, "k": rng.randint(1, total)}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    With prefix sums P, a stretch (i, j] has sum `P[j] − P[i]`. For each end
+    j you want the **latest** start i with `P[i] <= P[j] − k`. Which starts are
+    never worth keeping?
+  2: |
+    Keep a **monotonic deque** of start indexes with increasing prefix sums.
+    For each j: while the front start works (`P[j] − P[front] >= k`), record
+    the length and pop it from the front (a later j can't do better with it).
+    Then pop from the back every start whose prefix is ≥ P[j] (j itself is a
+    later, better start), and push j.
+  3: |
+    [3, −5, 4, 2], k = 6 → P = [0, 3, −2, 2, 4].
+    j=1: dq [0,1]. j=2: P = −2 removes 1 and 0 from the back → [2].
+    j=3: 2 − (−2) = 4 < 6 → [2, 3]. j=4: 4 − (−2) = 6 ≥ 6 → length 2, pop 2.
+    4 − 2 = 2 < 6 → stop. Answer 2.
+  4: |
+    ```
+    P = prefix sums (length n+1); best = infinity; dq = []
+    for j in 0..n:
+        while dq and P[j] - P[dq.front] >= k: best = min(best, j - pop_front())
+        while dq and P[dq.back] >= P[j]: pop_back()
+        push_back(j)
+    return best if found else -1
+    ```
+tests:
+  visible:
+    - input: {nums: [3, -5, 4, 2], k: 6}
+      expected: 2
+    - input: {nums: [1, -1, 1], k: 3}
+      expected: -1
+  hidden:
+    - input: {nums: [5], k: 5}
+      expected: 1
+    - input: {nums: [5], k: 6}
+      expected: -1
+    - input: {nums: [-5], k: 1}
+      expected: -1
+    - input: {nums: [1, 2, 3], k: 6}
+      expected: 3
+    - input: {nums: [3, -2, 3], k: 4}
+      expected: 3
+    - input: {nums: [10, -20, 5, 5, 5], k: 10}
+      expected: 1
+    - input: {nums: [-3, 8, -1, 9], k: 9}
+      expected: 1
+    - input: {nums: [100000, -100000, 100000], k: 100000}
+      expected: 1

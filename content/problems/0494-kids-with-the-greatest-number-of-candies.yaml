@@ -1,0 +1,86 @@
+slug: kids-with-the-greatest-number-of-candies
+title: Kids With the Greatest Number of Candies
+difficulty: easy
+source: classic
+leetcode: {number: 1431, url: "https://leetcode.com/problems/kids-with-the-greatest-number-of-candies/"}
+lists: []
+concepts: [arrays]
+description: |
+  Kid `i` has `candies[i]` candies. For each kid, decide whether, if they
+  alone received all `extra_candies`, they would have at least as many as
+  every other kid. Return a list of booleans.
+examples:
+  - input: {candies: [4, 1, 3, 6], extra_candies: 2}
+    output: [true, false, false, true]
+    explanation: "The most anyone has is 6: 4 + 2 and 6 + 2 reach it; 1 + 2 and 3 + 2 don't."
+  - input: {candies: [7, 7], extra_candies: 0}
+    output: [true, true]
+constraints:
+  - "2 <= len(candies) <= 100; 1 <= candies[i] <= 100; 0 <= extra_candies <= 50"
+signature:
+  function: kids_with_candies
+  params:
+    - {name: candies, type: "list[int]"}
+    - {name: extra_candies, type: int}
+  returns: "list[bool]"
+starter_code:
+  python: |
+    class Solution:
+        def kids_with_candies(self, candies: List[int], extra_candies: int) -> List[bool]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def kids_with_candies(self, candies: List[int], extra_candies: int) -> List[bool]:
+            top = max(candies)                # only the current maximum matters
+            return [c + extra_candies >= top for c in candies]
+brute_force:
+  python: |
+    class Solution:
+        def kids_with_candies(self, candies, extra_candies):
+            out = []
+            for i, c in enumerate(candies):
+                out.append(all(c + extra_candies >= d for j, d in enumerate(candies) if j != i))
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 6), "large": rng.randint(2, 50), "max": 100}[size]
+      return {"candies": [rng.randint(1, 100) for _ in range(n)], "extra_candies": rng.randint(0, 50)}
+complexity: {time: "O(n)", space: "O(1) besides the output"}
+hints:
+  1: |
+    Giving all the extra candies to one kid doesn't change anyone else's count.
+    Who is that kid's toughest competitor?
+  2: |
+    The current maximum. So find `max(candies)` once, then each kid qualifies if
+    `candies[i] + extra ≥ max`.
+  3: |
+    Max 6, extra 2: 4 + 2 = 6 ✓, 1 + 2 = 3 ✗, 3 + 2 = 5 ✗, 6 + 2 = 8 ✓.
+  4: |
+    ```
+    top = max(candies)
+    return [c + extra >= top for c in candies]
+    ```
+tests:
+  visible:
+    - input: {candies: [4, 1, 3, 6], extra_candies: 2}
+      expected: [true, false, false, true]
+    - input: {candies: [7, 7], extra_candies: 0}
+      expected: [true, true]
+  hidden:
+    - input: {candies: [1, 2], extra_candies: 0}
+      expected: [false, true]
+    - input: {candies: [1, 2], extra_candies: 1}
+      expected: [true, true]
+    - input: {candies: [5, 1, 1, 1], extra_candies: 3}
+      expected: [true, false, false, false]
+    - input: {candies: [10, 20, 30], extra_candies: 50}
+      expected: [true, true, true]
+    - input: {candies: [100, 1], extra_candies: 50}
+      expected: [true, false]
+    - input: {candies: [3, 8, 5, 8, 2], extra_candies: 4}
+      expected: [false, true, true, true, false]
+    - input: {candies: [6, 6, 6, 5], extra_candies: 1}
+      expected: [true, true, true, true]
+    - input: {candies: [9, 1, 9, 2, 8], extra_candies: 0}
+      expected: [true, false, true, false, false]

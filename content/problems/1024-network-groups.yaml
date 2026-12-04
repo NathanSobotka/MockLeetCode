@@ -1,0 +1,165 @@
+slug: network-groups
+title: 'Debug: Network Groups'
+difficulty: hard
+mode: debug
+concepts:
+- debug-state
+- graphs
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `n` computers are joined by `links` (each `[a, b]` is a two-way cable). `groups`
+    returns how many separate networks there are, using union-find.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    n: 3
+    links:
+    - - 0
+      - 1
+    - - 0
+      - 2
+  output: 1
+- input: &id002
+    n: 4
+    links:
+    - - 0
+      - 1
+    - - 2
+      - 3
+  output: 2
+constraints: []
+signature:
+  function: groups
+  params:
+  - name: n
+    type: int
+  - name: links
+    type: list[list[int]]
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def groups(self, n: int, links: List[List[int]]) -> int:
+            parent = list(range(n))
+
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+
+            for a, b in links:
+                parent[a] = find(b)
+            return sum(1 for i in range(n) if find(i) == i)
+reference_solution:
+  python: |
+    class Solution:
+        def groups(self, n: int, links: List[List[int]]) -> int:
+            parent = list(range(n))
+
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+
+            for a, b in links:
+                parent[find(a)] = find(b)
+            return sum(1 for i in range(n) if find(i) == i)
+bug:
+  lines:
+  - 12
+  summary: '`parent[a] = find(b)` re-points the computer a itself, cutting it away from the group it was already
+    in; union must join the two ROOTS.'
+complexity:
+  time: O((n + e) α(n))
+  space: O(n)
+hints:
+  1: Chains like 0-1, 1-2 work. Try a computer that appears in two links as the first element.
+  2: 'Trace n=3, links [[0,1],[0,2]]: what is parent after each union?'
+  3: Line 12 overwrites `parent[a]`, so whatever a was attached to is lost.
+  4: 'Join the roots: `parent[find(a)] = find(b)`.'
+tests:
+  visible:
+  - input: *id001
+    expected: 1
+  - input: *id002
+    expected: 2
+  hidden:
+  - input:
+      n: 1
+      links: []
+    expected: 1
+  - input:
+      n: 5
+      links: []
+    expected: 5
+  - input:
+      n: 3
+      links:
+      - - 0
+        - 1
+      - - 1
+        - 2
+    expected: 1
+  - input:
+      n: 4
+      links:
+      - - 0
+        - 1
+      - - 0
+        - 2
+      - - 0
+        - 3
+    expected: 1
+  - input:
+      n: 4
+      links:
+      - - 1
+        - 0
+      - - 2
+        - 0
+      - - 3
+        - 0
+    expected: 1
+  - input:
+      n: 6
+      links:
+      - - 0
+        - 1
+      - - 2
+        - 3
+      - - 4
+        - 5
+      - - 0
+        - 2
+      - - 0
+        - 4
+    expected: 1
+  - input:
+      n: 3
+      links:
+      - - 0
+        - 0
+      - - 1
+        - 1
+    expected: 3
+  - input:
+      n: 5
+      links:
+      - - 0
+        - 1
+      - - 0
+        - 1
+      - - 3
+        - 4
+      - - 3
+        - 2
+    expected: 2
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(500, 2000), "max": 50000}[size]
+      m = {"small": rng.randint(0, 10), "large": n, "max": n}[size]
+      return {"n": n, "links": [[rng.randrange(n), rng.randrange(n)] for _ in range(m)]}

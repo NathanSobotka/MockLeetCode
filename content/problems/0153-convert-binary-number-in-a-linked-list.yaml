@@ -1,0 +1,94 @@
+slug: convert-binary-number-in-a-linked-list
+title: Convert Binary Number in a Linked List to Integer
+difficulty: easy
+source: classic
+leetcode: {number: 1290, url: "https://leetcode.com/problems/convert-binary-number-in-a-linked-list-to-integer/"}
+lists: []
+concepts: [linked-lists]
+description: |
+  Each node of the linked list holds a bit (0 or 1). Read from head to tail,
+  the bits form a binary number with the **most significant bit first**.
+  Return its value in decimal.
+examples:
+  - input: {head: [1, 1, 0, 1]}
+    output: 13
+    explanation: "1101 in binary is 8 + 4 + 1 = 13."
+  - input: {head: [0]}
+    output: 0
+constraints:
+  - "1 <= number of nodes <= 30"
+  - "each val is 0 or 1"
+signature:
+  function: get_decimal_value
+  params:
+    - {name: head, type: ListNode}
+  returns: int
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def get_decimal_value(self, head: Optional[ListNode]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def get_decimal_value(self, head: Optional[ListNode]) -> int:
+            value = 0
+            while head:
+                value = value * 2 + head.val   # shift left one bit, add the new bit
+                head = head.next
+            return value
+brute_force:
+  python: |
+    class Solution:
+        def get_decimal_value(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            return sum(bit * 2 ** (len(vals) - 1 - i) for i, bit in enumerate(vals))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 20), "max": 30}[size]
+      return {"head": [rng.randint(0, 1) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    When you read decimal digits left to right, how do you build the number?
+    (For "472": 4 → 47 → 472.)
+  2: |
+    The same works in binary: for each bit, `value = value * 2 + bit`.
+  3: |
+    [1, 1, 0, 1]: 1 → 3 → 6 → 13.
+  4: |
+    ```
+    value = 0
+    while head: value = value*2 + head.val; head = head.next
+    return value
+    ```
+tests:
+  visible:
+    - input: {head: [1, 1, 0, 1]}
+      expected: 13
+    - input: {head: [0]}
+      expected: 0
+  hidden:
+    - input: {head: [1]}
+      expected: 1
+    - input: {head: [1, 0]}
+      expected: 2
+    - input: {head: [0, 0, 1]}
+      expected: 1
+    - input: {head: [1, 1, 1, 1, 1, 1, 1, 1]}
+      expected: 255
+    - input: {head: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+      expected: 512
+    - input: {head: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]}
+      expected: 715827882
+    - input: {head: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}
+      expected: 1073741823
+    - input: {head: [0, 1, 1, 0, 0, 1]}
+      expected: 25

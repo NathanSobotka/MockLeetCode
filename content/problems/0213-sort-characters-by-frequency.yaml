@@ -1,0 +1,112 @@
+slug: sort-characters-by-frequency
+title: Sort Characters By Frequency
+difficulty: medium
+source: classic
+leetcode: {number: 451, url: "https://leetcode.com/problems/sort-characters-by-frequency/"}
+lists: []
+concepts: [heaps, hash-maps, strings]
+description: |
+  Rearrange `s` so that characters appear in order of **decreasing
+  frequency**, with all copies of the same character together. Characters
+  with equal frequency may come in any order. Upper and lower case are
+  different characters.
+examples:
+  - input: {s: "banana"}
+    output: "aaannb"
+    explanation: "a appears 3 times, n twice and b once."
+  - input: {s: "pQr"}
+    output: "pQr"
+    explanation: "All appear once, so any order such as \"rpQ\" is also fine."
+constraints:
+  - "1 <= len(s) <= 5 * 10^5; letters and digits"
+signature:
+  function: frequency_sort
+  params:
+    - {name: s, type: str}
+  returns: str
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        s = input["s"]
+        if not isinstance(actual, str) or sorted(actual) != sorted(s):
+            return False
+        runs = []
+        for ch in actual:
+            if runs and runs[-1][0] == ch:
+                runs[-1][1] += 1
+            else:
+                runs.append([ch, 1])
+        if len(runs) != len(set(s)):          # each character in one block
+            return False
+        return all(a[1] >= b[1] for a, b in zip(runs, runs[1:]))
+starter_code:
+  python: |
+    class Solution:
+        def frequency_sort(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def frequency_sort(self, s: str) -> str:
+            counts = Counter(s)
+            # bucket sort by count: buckets[c] = characters that appear c times
+            buckets = [[] for _ in range(len(s) + 1)]
+            for ch, c in counts.items():
+                buckets[c].append(ch)
+            out = []
+            for c in range(len(s), 0, -1):
+                for ch in buckets[c]:
+                    out.append(ch * c)
+            return "".join(out)
+brute_force:
+  python: |
+    class Solution:
+        def frequency_sort(self, s):
+            return "".join(sorted(s, key=lambda ch: (-s.count(ch), ch)))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 500000}[size]
+      letters = "aAb1" if size == "small" else "abcABC0123xyz"
+      return {"s": "".join(rng.choice(letters) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Count the characters first. How do you then order the distinct
+    characters?
+  2: |
+    Sort the distinct characters by count (descending) and write each one out
+    `count` times. Counts are at most n, so **bucket sort** by count gives O(n).
+  3: |
+    "banana": a 3, n 2, b 1 → "aaa" + "nn" + "b".
+  4: |
+    ```
+    counts = Counter(s)
+    buckets[c] = chars with count c
+    for c from n down to 1: for ch in buckets[c]: out += ch * c
+    ```
+tests:
+  visible:
+    - input: {s: "banana"}
+      expected: "aaannb"
+    - input: {s: "pQr"}
+      expected: "Qpr"
+  hidden:
+    - input: {s: "z"}
+      expected: "z"
+    - input: {s: "zzz"}
+      expected: "zzz"
+    - input: {s: "aAaA"}
+      expected: "AAaa"
+    - input: {s: "112233"}
+      expected: "112233"
+    - input: {s: "mississippi"}
+      expected: "iiiissssppm"
+    - input: {s: "aabbbcccc"}
+      expected: "ccccbbbaa"
+    - input: {s: "AbCdEf"}
+      expected: "ACEbdf"
+    - input: {s: "9a9b9c9"}
+      expected: "9999abc"

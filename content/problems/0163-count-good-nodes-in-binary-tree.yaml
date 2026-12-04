@@ -1,0 +1,159 @@
+slug: count-good-nodes-in-binary-tree
+title: Count Good Nodes in Binary Tree
+difficulty: medium
+source: classic
+leetcode: {number: 1448, url: "https://leetcode.com/problems/count-good-nodes-in-binary-tree/"}
+lists: [neetcode150]
+concepts: [trees]
+description: |
+  A node is **good** if no node on the path from the root down to it
+  (including the root) has a value greater than the node's own value.
+  Return how many good nodes the tree has. The root is always good.
+examples:
+  - input: {root: [5, 3, 8, 6, 9, null, 7]}
+    output: 4
+    explanation: "Good: 5, 8, and 6 and 9 (both ≥ every value on 5 → 3). 3 and 7 each have a bigger ancestor."
+  - input: {root: [2, 2, 2]}
+    output: 3
+    explanation: Equal values don't make a node bad.
+constraints:
+  - "1 <= number of nodes <= 10^5"
+  - "-10^4 <= val <= 10^4"
+signature:
+  function: good_nodes
+  params:
+    - {name: root, type: TreeNode}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def good_nodes(self, root: TreeNode) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def good_nodes(self, root: TreeNode) -> int:
+            count = 0
+            stack = [(root, root.val)]          # (node, largest value on the path above it)
+            while stack:
+                node, best = stack.pop()
+                if node.val >= best:
+                    count += 1
+                    best = node.val
+                for child in (node.left, node.right):
+                    if child:
+                        stack.append((child, best))
+            return count
+brute_force:
+  python: |
+    class Solution:
+        def good_nodes(self, root):
+            count = 0
+            def dfs(node, path):
+                nonlocal count
+                if not node:
+                    return
+                path.append(node.val)
+                if all(v <= node.val for v in path):
+                    count += 1
+                dfs(node.left, path)
+                dfs(node.right, path)
+                path.pop()
+            dfs(root, [])
+            return count
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 9), "large": rng.randint(1, 1000), "max": 100000}[size]
+      span = 4 if size == "small" else 10**4
+      return {"root": random_tree(rng, n, -span, span)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    To decide if a node is good you don't need the whole path, only one
+    number from it. Which one?
+  2: |
+    Carry the **maximum value seen so far** on the path as you go down (DFS).
+    A node is good if its value is ≥ that maximum; then update the maximum for
+    its children.
+  3: |
+    [5, 3, 8, 6, 9, null, 7]: 5 (max 5) good → 3 bad, max stays 5 → 6 good, 9 good.
+    8 good (max 8) → 7 bad. Total 4.
+  4: |
+    ```
+    dfs(node, best):
+        if not node: return 0
+        good = node.val >= best
+        best = max(best, node.val)
+        return good + dfs(node.left, best) + dfs(node.right, best)
+    ```
+tests:
+  visible:
+    - input: {root: [5, 3, 8, 6, 9, null, 7]}
+      expected: 4
+    - input: {root: [2, 2, 2]}
+      expected: 3
+  hidden:
+    - input: {root: [1]}
+      expected: 1
+    - input: {root: [1, 2, 3]}
+      expected: 3
+    - input: {root: [3, 2, 1]}
+      expected: 1
+    - input: {root: [-1, -2, 0]}
+      expected: 2
+    - input: {root: [4, null, 3, null, 5, null, 2, null, 6]}
+      expected: 3
+    - input: {root: [10, 9, 8, 11, 12, 7, 13]}
+      expected: 4
+    - input: {root: [0, 0, 0, 0, 0]}
+      expected: 5
+    - input: {root: [6, 1, 9, 7, 2, 9, 10, null, 8]}
+      expected: 6

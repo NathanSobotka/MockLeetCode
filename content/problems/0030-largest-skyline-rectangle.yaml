@@ -1,0 +1,115 @@
+slug: largest-skyline-rectangle
+title: Largest Skyline Rectangle
+difficulty: hard
+concepts: [stacks, arrays]
+description: |
+  A city's skyline is drawn as a bar chart: building `i` is a bar of width 1
+  and height `heights[i]`, and the bars stand side by side with no gaps.
+
+  An advertiser wants to hang the largest possible **rectangular banner**
+  that fits entirely in front of the buildings: its bottom is on the ground,
+  it covers a run of consecutive buildings, and it's no taller than the
+  shortest building in that run.
+
+  Return the largest area such a banner can have.
+examples:
+  - input: {heights: [2, 1, 5, 6, 2, 3]}
+    output: 10
+    explanation: "Over the buildings of height 5 and 6, a banner 2 wide and 5 tall has area 10."
+  - input: {heights: [4, 4]}
+    output: 8
+constraints:
+  - "1 <= len(heights) <= 100000"
+  - "0 <= heights[i] <= 10000"
+signature:
+  function: largest_banner
+  params:
+    - {name: heights, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def largest_banner(self, heights: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def largest_banner(self, heights: List[int]) -> int:
+            stack = []  # indexes of bars with increasing heights
+            best = 0
+            for i, h in enumerate(heights + [0]):  # trailing 0 flushes the stack
+                while stack and heights[stack[-1]] >= h:
+                    j = stack.pop()
+                    left = stack[-1] + 1 if stack else 0
+                    best = max(best, heights[j] * (i - left))
+                stack.append(i)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def largest_banner(self, heights):
+            best = 0
+            for i in range(len(heights)):
+                low = heights[i]
+                for j in range(i, len(heights)):
+                    low = min(low, heights[j])
+                    best = max(best, low * (j - i + 1))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      hi = 6 if size == "small" else 10000
+      if size == "max":
+          return {"heights": sorted(rng.randint(0, hi) for _ in range(n))}
+      return {"heights": [rng.randint(0, hi) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Every best banner is limited by some shortest building in it. If building
+    j is that shortest one, how far left and right can the banner stretch?
+  2: |
+    Use a **monotonic increasing stack** of indexes. When a shorter bar
+    arrives, every taller bar on the stack has found its right limit; its left
+    limit is the bar just below it on the stack.
+  3: |
+    heights = [2, 1, 5, 6, 2, 3]. Push 0 (2). Bar 1 (1) pops 0: width 1, area 2.
+    Push 1, 2 (5), 3 (6). Bar 4 (2) pops 3: height 6, spans index 3 only,
+    area 6. Pops 2: height 5, spans 2..3, area 10. Push 4, 5. At the end a
+    0-height bar flushes the rest: 3 -> 3, 2 -> 2 * 4 = 8, 1 -> 1 * 6 = 6.
+    Best 10.
+  4: |
+    ```
+    stack = []; best = 0
+    for i, h in heights + [0]:
+        while stack and heights[top] >= h:
+            j = pop
+            left = (new top + 1) if stack else 0
+            best = max(best, heights[j] * (i - left))
+        push i
+    return best
+    ```
+tests:
+  visible:
+    - input: {heights: [2, 1, 5, 6, 2, 3]}
+      expected: 10
+    - input: {heights: [4, 4]}
+      expected: 8
+    - input: {heights: [0]}
+      expected: 0
+  hidden:
+    - input: {heights: [7]}
+      expected: 7
+    - input: {heights: [1, 2, 3, 4, 5]}
+      expected: 9
+    - input: {heights: [5, 4, 3, 2, 1]}
+      expected: 9
+    - input: {heights: [2, 0, 2]}
+      expected: 2
+    - input: {heights: [3, 3, 3, 3]}
+      expected: 12
+    - input: {heights: [6, 2, 5, 4, 5, 1, 6]}
+      expected: 12
+    - input: {heights: [10000, 10000, 1]}
+      expected: 20000
+    - input: {heights: [1, 10000, 1]}
+      expected: 10000

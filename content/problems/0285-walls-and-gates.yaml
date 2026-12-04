@@ -1,0 +1,121 @@
+slug: walls-and-gates
+title: Walls and Gates
+difficulty: medium
+source: classic
+leetcode: {number: 286, url: "https://leetcode.com/problems/walls-and-gates/"}
+lists: [neetcode150]
+concepts: [graphs, queues]
+description: |
+  `rooms` is a grid where `-1` is a wall, `0` is a gate and `2147483647`
+  (written INF below) is an empty room. Fill **in place** each empty room
+  with the number of steps (up, down, left, right) to its nearest gate. Rooms
+  that can't reach any gate stay INF.
+examples:
+  - input: {rooms: [[2147483647, -1, 0], [2147483647, 2147483647, 2147483647], [0, -1, 2147483647]]}
+    output: [[2, -1, 0], [1, 2, 1], [0, -1, 2]]
+  - input: {rooms: [[-1]]}
+    output: [[-1]]
+constraints:
+  - "1 <= rows, cols <= 250"
+  - "each cell is -1, 0 or 2147483647"
+signature:
+  function: walls_and_gates
+  params:
+    - {name: rooms, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+  mutates: rooms
+starter_code:
+  python: |
+    class Solution:
+        def walls_and_gates(self, rooms: List[List[int]]) -> None:
+            """Modify rooms in place."""
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def walls_and_gates(self, rooms: List[List[int]]) -> None:
+            INF = 2147483647
+            rows, cols = len(rooms), len(rooms[0])
+            # BFS from all gates at once: the first time a room is reached is its shortest distance
+            queue = deque((r, c) for r in range(rows) for c in range(cols) if rooms[r][c] == 0)
+            while queue:
+                r, c = queue.popleft()
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < cols and rooms[nr][nc] == INF:
+                        rooms[nr][nc] = rooms[r][c] + 1
+                        queue.append((nr, nc))
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def walls_and_gates(self, rooms):
+            INF = 2147483647
+            rows, cols = len(rooms), len(rooms[0])
+            original = [row[:] for row in rooms]
+            for r in range(rows):
+                for c in range(cols):
+                    if original[r][c] != INF:
+                        continue
+                    seen = {(r, c)}
+                    q = deque([(r, c, 0)])
+                    while q:                      # separate BFS from each room to the nearest gate
+                        y, x, d = q.popleft()
+                        if original[y][x] == 0:
+                            rooms[r][c] = d
+                            break
+                        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                            if 0 <= ny < rows and 0 <= nx < cols and original[ny][nx] != -1 and (ny, nx) not in seen:
+                                seen.add((ny, nx))
+                                q.append((ny, nx, d + 1))
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 4), "large": rng.randint(1, 15), "max": 250}[size]
+      cols = {"small": rng.randint(1, 4), "large": rng.randint(1, 15), "max": 250}[size]
+      INF = 2147483647
+      return {"rooms": [[rng.choice([INF, INF, INF, INF, -1, 0] if size != "max" else [INF] * 30 + [-1] * 5 + [0])
+                         for _ in range(cols)] for _ in range(rows)]}
+complexity: {time: "O(rows · cols)", space: "O(rows · cols)"}
+hints:
+  1: |
+    Running a BFS from every empty room is slow. What if you search in the
+    other direction, from the gates?
+  2: |
+    **Multi-source BFS** starting from all gates together. A room is reached
+    first by its nearest gate, so the first time you reach it, set its
+    distance (parent + 1) and enqueue it. INF also works as the "unvisited"
+    marker.
+  3: |
+    Gates at (0,2) and (2,0). Layer 1: (1,2) and (1,0) get 1. Layer 2: (1,1), (2,2)
+    and (0,0) get 2. Walls block everything else.
+  4: |
+    ```
+    queue = all gates
+    while queue: r, c = pop
+        for each neighbour that is INF: set rooms[n] = rooms[r][c] + 1; enqueue
+    ```
+tests:
+  visible:
+    - input: {rooms: [[2147483647, -1, 0], [2147483647, 2147483647, 2147483647], [0, -1, 2147483647]]}
+      expected: [[2, -1, 0], [1, 2, 1], [0, -1, 2]]
+    - input: {rooms: [[-1]]}
+      expected: [[-1]]
+  hidden:
+    - input: {rooms: [[0]]}
+      expected: [[0]]
+    - input: {rooms: [[2147483647]]}
+      expected: [[2147483647]]
+    - input: {rooms: [[0, 2147483647, 2147483647, 2147483647]]}
+      expected: [[0, 1, 2, 3]]
+    - input: {rooms: [[0, -1, 2147483647]]}
+      expected: [[0, -1, 2147483647]]
+    - input: {rooms: [[2147483647, 0, 2147483647], [2147483647, 2147483647, 2147483647]]}
+      expected: [[1, 0, 1], [2, 1, 2]]
+    - input: {rooms: [[0, 2147483647], [2147483647, 0]]}
+      expected: [[0, 1], [1, 0]]
+    - input: {rooms: [[2147483647, -1, 2147483647, 0], [2147483647, -1, 2147483647, -1], [2147483647, 2147483647, 2147483647, 2147483647]]}
+      expected: [[7, -1, 1, 0], [6, -1, 2, -1], [5, 4, 3, 4]]
+    - input: {rooms: [[-1, 0, -1], [2147483647, 2147483647, 2147483647], [-1, 2147483647, -1]]}
+      expected: [[-1, 0, -1], [2, 1, 2], [-1, 2, -1]]

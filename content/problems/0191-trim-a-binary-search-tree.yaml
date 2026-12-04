@@ -1,0 +1,168 @@
+slug: trim-a-binary-search-tree
+title: Trim a Binary Search Tree
+difficulty: medium
+source: classic
+leetcode: {number: 669, url: "https://leetcode.com/problems/trim-a-binary-search-tree/"}
+lists: []
+concepts: [trees]
+description: |
+  Remove every node whose value is outside `[low, high]` from the binary
+  search tree, keeping the remaining nodes in their relative structure: a
+  node that survives keeps any surviving descendant as a descendant. Return
+  the new root (the root may change). The result is unique.
+examples:
+  - input: {root: [7, 2, 12, 1, 4, 9, 15], low: 3, high: 10}
+    output: [7, 4, 9]
+  - input: {root: [5, 2, 8, null, 3], low: 1, high: 4}
+    output: [2, null, 3]
+constraints:
+  - "1 <= number of nodes <= 10^4"
+  - "0 <= values <= 10^4, distinct; 0 <= low <= high <= 10^4"
+signature:
+  function: trim_bst
+  params:
+    - {name: root, type: TreeNode}
+    - {name: low, type: int}
+    - {name: high, type: int}
+  returns: TreeNode
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def trim_bst(self, root: Optional[TreeNode], low: int, high: int) -> Optional[TreeNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def trim_bst(self, root: Optional[TreeNode], low: int, high: int) -> Optional[TreeNode]:
+            if not root:
+                return None
+            if root.val < low:              # root and its whole left side are too small
+                return self.trim_bst(root.right, low, high)
+            if root.val > high:             # root and its whole right side are too big
+                return self.trim_bst(root.left, low, high)
+            root.left = self.trim_bst(root.left, low, high)
+            root.right = self.trim_bst(root.right, low, high)
+            return root
+brute_force:
+  python: |
+    class Solution:
+        def trim_bst(self, root, low, high):
+            # rebuild by inserting the surviving values in pre-order (preserves ancestor relations)
+            order, stack = [], [root]
+            while stack:
+                n = stack.pop()
+                if n:
+                    order.append(n.val)
+                    stack += [n.right, n.left]
+            new_root = None
+            for v in order:
+                if not low <= v <= high:
+                    continue
+                if new_root is None:
+                    new_root = TreeNode(v)
+                    continue
+                cur = new_root
+                while True:
+                    side = "left" if v < cur.val else "right"
+                    if getattr(cur, side) is None:
+                        setattr(cur, side, TreeNode(v))
+                        break
+                    cur = getattr(cur, side)
+            return new_root
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 500), "max": 10000}[size]
+      top = 20 if size == "small" else 10**4
+      low = rng.randint(0, top)
+      return {"root": random_bst(rng, rng.sample(range(0, top + 1), n)), "low": low, "high": rng.randint(low, top)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    If a node's value is below `low`, which parts of its subtree can survive?
+  2: |
+    Only its **right** subtree can (the left side is even smaller), so replace
+    the node by the trimmed right subtree. Symmetrically for values above
+    `high`. If the node is in range, keep it and trim both children.
+  3: |
+    [5, 2, 8, null, 3], [1, 4]: 5 > 4 → answer is trim(left = 2). 2 is in range;
+    its right child 3 stays → [2, null, 3].
+  4: |
+    ```
+    trim(node):
+        if not node: return None
+        if node.val < low: return trim(node.right)
+        if node.val > high: return trim(node.left)
+        node.left, node.right = trim(node.left), trim(node.right)
+        return node
+    ```
+tests:
+  visible:
+    - input: {root: [7, 2, 12, 1, 4, 9, 15], low: 3, high: 10}
+      expected: [7, 4, 9]
+    - input: {root: [5, 2, 8, null, 3], low: 1, high: 4}
+      expected: [2, null, 3]
+  hidden:
+    - input: {root: [1], low: 1, high: 1}
+      expected: [1]
+    - input: {root: [1], low: 2, high: 3}
+      expected: []
+    - input: {root: [2, 1, 3], low: 0, high: 10}
+      expected: [2, 1, 3]
+    - input: {root: [2, 1, 3], low: 3, high: 3}
+      expected: [3]
+    - input: {root: [10, 5, 15, 3, 7, 13, 18, 1, null, 6], low: 6, high: 13}
+      expected: [10, 7, 13, 6]
+    - input: {root: [3, 0, 4, null, 2, null, null, 1], low: 1, high: 3}
+      expected: [3, 2, null, 1]
+    - input: {root: [8, 4, 12, 2, 6, 10, 14], low: 5, high: 11}
+      expected: [8, 6, 10]
+    - input: {root: [50, 30, 70, 20, 40, 60, 80], low: 0, high: 25}
+      expected: [20]

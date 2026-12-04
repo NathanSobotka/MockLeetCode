@@ -1,0 +1,104 @@
+slug: arithmetic-slices
+title: Arithmetic Slices
+difficulty: medium
+source: classic
+leetcode: {number: 413, url: "https://leetcode.com/problems/arithmetic-slices/"}
+lists: []
+concepts: [dynamic-programming, arrays]
+description: |
+  A sequence is **arithmetic** if it has at least three elements and the
+  difference between neighbours is always the same. Count the contiguous
+  subarrays of `nums` that are arithmetic.
+examples:
+  - input: {nums: [7, 7, 7, 1, 3, 5]}
+    output: 2
+    explanation: "[7, 7, 7] and [1, 3, 5]."
+  - input: {nums: [3, -1, -5, -9]}
+    output: 3
+    explanation: "[3, −1, −5], [−1, −5, −9] and the whole array."
+constraints:
+  - "1 <= len(nums) <= 5000; -1000 <= nums[i] <= 1000"
+signature:
+  function: number_of_arithmetic_slices
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def number_of_arithmetic_slices(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def number_of_arithmetic_slices(self, nums: List[int]) -> int:
+            total = ending_here = 0           # ending_here: arithmetic slices ending at index i
+            for i in range(2, len(nums)):
+                if nums[i] - nums[i - 1] == nums[i - 1] - nums[i - 2]:
+                    ending_here += 1          # extend every slice ending at i-1, plus the new triple
+                else:
+                    ending_here = 0
+                total += ending_here
+            return total
+brute_force:
+  python: |
+    class Solution:
+        def number_of_arithmetic_slices(self, nums):
+            n, count = len(nums), 0
+            for i in range(n):
+                for j in range(i + 2, n):
+                    d = nums[i + 1] - nums[i]
+                    if all(nums[k + 1] - nums[k] == d for k in range(i, j)):
+                        count += 1
+            return count
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 100), "max": 5000}[size]
+      nums, x = [], rng.randint(-20, 20)
+      d = rng.randint(-3, 3)
+      for _ in range(n):                    # runs of a fixed step, sometimes changing step
+          nums.append(max(-1000, min(1000, x)))
+          if rng.random() < 0.25:
+              d = rng.randint(-3, 3)
+          x += d
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Suppose you know how many arithmetic slices **end** at index i − 1. If
+    `nums[i]` continues the same step, how many end at index i?
+  2: |
+    One more than before: every slice ending at i − 1 extends by `nums[i]`, and
+    the triple `nums[i−2..i]` is new. If the step breaks, the count drops to 0.
+    Add up the per-index counts.
+  3: |
+    [3, −1, −5, −9]: at index 2 the step −4 repeats → 1; at index 3 again → 2.
+    Total 1 + 2 = 3.
+  4: |
+    ```
+    total = cur = 0
+    for i in 2..n-1: cur = cur + 1 if same step else 0; total += cur
+    ```
+tests:
+  visible:
+    - input: {nums: [7, 7, 7, 1, 3, 5]}
+      expected: 2
+    - input: {nums: [3, -1, -5, -9]}
+      expected: 3
+  hidden:
+    - input: {nums: [4]}
+      expected: 0
+    - input: {nums: [4, 8]}
+      expected: 0
+    - input: {nums: [1, 3, 5]}
+      expected: 1
+    - input: {nums: [1, 3, 6]}
+      expected: 0
+    - input: {nums: [0, 0, 0, 0, 0]}
+      expected: 6
+    - input: {nums: [1, 2, 3, 8, 9, 10]}
+      expected: 2
+    - input: {nums: [10, 7, 4, 1, -2, -5, -8]}
+      expected: 15
+    - input: {nums: [1, 2, 3, 5, 7, 9, 10, 11, 12, 13]}
+      expected: 10

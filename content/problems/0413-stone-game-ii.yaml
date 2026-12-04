@@ -1,0 +1,106 @@
+slug: stone-game-ii
+title: Stone Game II
+difficulty: medium
+source: classic
+leetcode: {number: 1140, url: "https://leetcode.com/problems/stone-game-ii/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Piles of stones stand in a row: `piles[i]`. Two players alternate, the
+  first player starting, with a value `M = 1`. On a turn a player takes **all
+  the stones** in the next `X` piles from the front, where `1 <= X <= 2M`,
+  and then `M` becomes `max(M, X)`. The game ends when no piles remain.
+
+  Both play perfectly. Return how many stones the first player ends up with.
+examples:
+  - input: {piles: [4, 2, 7, 1, 5]}
+    output: 10
+  - input: {piles: [10]}
+    output: 10
+constraints:
+  - "1 <= len(piles) <= 100; 1 <= piles[i] <= 10^4"
+signature:
+  function: stone_game_ii
+  params:
+    - {name: piles, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def stone_game_ii(self, piles: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def stone_game_ii(self, piles: List[int]) -> int:
+            n = len(piles)
+            suffix = [0] * (n + 1)                  # stones still on the table from index i
+            for i in range(n - 1, -1, -1):
+                suffix[i] = suffix[i + 1] + piles[i]
+            # best[i][m]: most stones the player to move collects from index i with M = m
+            best = [[0] * (n + 1) for _ in range(n + 1)]
+            for i in range(n - 1, -1, -1):
+                for m in range(1, n + 1):
+                    if i + 2 * m >= n:
+                        best[i][m] = suffix[i]      # can take everything that's left
+                        continue
+                    # whatever the opponent gets afterwards, I get the rest
+                    best[i][m] = suffix[i] - min(best[i + x][max(m, x)] for x in range(1, 2 * m + 1))
+            return best[0][1]
+brute_force:
+  python: |
+    class Solution:
+        def stone_game_ii(self, piles):
+            n = len(piles)
+            def diff(i, m):                         # plain game tree: my stones minus theirs
+                if i >= n:
+                    return 0
+                return max(sum(piles[i:i + x]) - diff(i + x, max(m, x)) for x in range(1, 2 * m + 1))
+            return (sum(piles) + diff(0, 1)) // 2
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 10), "max": 100}[size]
+      return {"piles": [rng.randint(1, 10000 if size != "small" else 9) for _ in range(n)]}
+complexity: {time: "O(n³)", space: "O(n²)"}
+hints:
+  1: |
+    The game state is just (where the remaining piles start, current M). What
+    should the player to move maximise, given that the opponent then plays the
+    same game?
+  2: |
+    The stones left are fixed (a suffix sum). So `best(i, m) = suffix[i] − min over
+    X of best(i + X, max(m, X))`: you get everything the opponent doesn't. If
+    `i + 2m ≥ n`, take it all.
+  3: |
+    [4, 2, 7, 1, 5]: taking 1 pile (4) lets the opponent take 2 + 7 with M = 2;
+    taking 2 piles (4 + 2) gives M = 2, and the opponent can take everything left.
+    The best line gets the first player 10.
+  4: |
+    ```
+    suffix sums; fill best[i][m] for i from n-1 down to 0
+    best[i][m] = suffix[i] if i + 2m >= n else suffix[i] - min(best[i+x][max(m,x)] for x in 1..2m)
+    return best[0][1]
+    ```
+tests:
+  visible:
+    - input: {piles: [4, 2, 7, 1, 5]}
+      expected: 10
+    - input: {piles: [10]}
+      expected: 10
+  hidden:
+    - input: {piles: [1, 1]}
+      expected: 2
+    - input: {piles: [1, 1, 1]}
+      expected: 2
+    - input: {piles: [5, 1, 1, 1]}
+      expected: 6
+    - input: {piles: [1, 1, 100]}
+      expected: 2
+    - input: {piles: [3, 9, 2, 8, 4]}
+      expected: 13
+    - input: {piles: [6, 6, 6, 6, 6, 6]}
+      expected: 18
+    - input: {piles: [10, 1, 1, 10, 1, 1, 10]}
+      expected: 21
+    - input: {piles: [7, 2, 9, 4, 1, 8, 3, 6]}
+      expected: 23

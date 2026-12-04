@@ -1,0 +1,89 @@
+slug: find-all-numbers-disappeared-in-an-array
+title: Find All Numbers Disappeared in an Array
+difficulty: easy
+source: classic
+leetcode: {number: 448, url: "https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/"}
+lists: []
+concepts: [arrays]
+description: |
+  `nums` has `n` elements, each between `1` and `n`. Some values appear
+  twice and others are missing. Return the missing values in increasing
+  order. Try to use no extra memory besides the output (you may modify
+  `nums` while you work).
+examples:
+  - input: {nums: [3, 3, 1, 6, 6, 2]}
+    output: [4, 5]
+  - input: {nums: [2, 2]}
+    output: [1]
+constraints:
+  - "1 <= n <= 10^5; 1 <= nums[i] <= n"
+signature:
+  function: find_disappeared_numbers
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def find_disappeared_numbers(self, nums: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_disappeared_numbers(self, nums: List[int]) -> List[int]:
+            for x in nums:
+                i = abs(x) - 1
+                if nums[i] > 0:
+                    nums[i] = -nums[i]        # mark "value i+1 was seen" by flipping the sign
+            return [i + 1 for i, x in enumerate(nums) if x > 0]
+brute_force:
+  python: |
+    class Solution:
+        def find_disappeared_numbers(self, nums):
+            present = set(nums)
+            return [v for v in range(1, len(nums) + 1) if v not in present]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      return {"nums": [rng.randint(1, n) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1) besides the output"}
+hints:
+  1: |
+    A set of seen values works but uses O(n) memory. The values are 1..n, the
+    same range as the indices. Can the array itself record which values you've
+    seen?
+  2: |
+    For each value v, make `nums[v − 1]` negative (use `abs` because it may
+    already be flipped). Afterwards, every index still holding a positive number
+    corresponds to a missing value.
+  3: |
+    [3, 3, 1, 6, 6, 2] → after marking: [−3, −3, −1, 6, 6, −2]. Indices 3 and 4 stay
+    positive → 4 and 5 are missing.
+  4: |
+    ```
+    for x in nums: i = abs(x) - 1; nums[i] = -abs(nums[i])
+    return [i + 1 for i where nums[i] > 0]
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 3, 1, 6, 6, 2]}
+      expected: [4, 5]
+    - input: {nums: [2, 2]}
+      expected: [1]
+  hidden:
+    - input: {nums: [1]}
+      expected: []
+    - input: {nums: [1, 1]}
+      expected: [2]
+    - input: {nums: [1, 2, 3]}
+      expected: []
+    - input: {nums: [3, 3, 3]}
+      expected: [1, 2]
+    - input: {nums: [5, 4, 3, 2, 1]}
+      expected: []
+    - input: {nums: [1, 1, 1, 1, 1]}
+      expected: [2, 3, 4, 5]
+    - input: {nums: [2, 4, 4, 2, 6, 6]}
+      expected: [1, 3, 5]
+    - input: {nums: [7, 1, 7, 3, 3, 1, 8, 8]}
+      expected: [2, 4, 5, 6]

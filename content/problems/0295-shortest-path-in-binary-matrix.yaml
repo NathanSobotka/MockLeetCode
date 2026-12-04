@@ -1,0 +1,126 @@
+slug: shortest-path-in-binary-matrix
+title: Shortest Path in Binary Matrix
+difficulty: medium
+source: classic
+leetcode: {number: 1091, url: "https://leetcode.com/problems/shortest-path-in-binary-matrix/"}
+lists: []
+concepts: [graphs, queues]
+description: |
+  In the `n × n` grid, `0` cells are open and `1` cells are blocked. A path
+  goes from the top-left cell to the bottom-right cell through open cells,
+  moving in any of the **8 directions** (diagonals included). Return the
+  number of cells on the shortest such path, or `-1` if there is none.
+examples:
+  - input: {grid: [[0, 0, 1], [1, 0, 1], [1, 1, 0]]}
+    output: 3
+    explanation: "Straight down the diagonal."
+  - input: {grid: [[1, 0], [0, 0]]}
+    output: -1
+    explanation: The starting cell is blocked.
+constraints:
+  - "1 <= n <= 100"
+signature:
+  function: shortest_path_binary_matrix
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def shortest_path_binary_matrix(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def shortest_path_binary_matrix(self, grid: List[List[int]]) -> int:
+            n = len(grid)
+            if grid[0][0] or grid[n - 1][n - 1]:
+                return -1
+            dist = [[0] * n for _ in range(n)]
+            dist[0][0] = 1
+            queue = deque([(0, 0)])
+            while queue:
+                r, c = queue.popleft()
+                if (r, c) == (n - 1, n - 1):
+                    return dist[r][c]
+                for dr in (-1, 0, 1):
+                    for dc in (-1, 0, 1):
+                        nr, nc = r + dr, c + dc
+                        if 0 <= nr < n and 0 <= nc < n and not grid[nr][nc] and not dist[nr][nc]:
+                            dist[nr][nc] = dist[r][c] + 1
+                            queue.append((nr, nc))
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def shortest_path_binary_matrix(self, grid):
+            n = len(grid)
+            INF = float("inf")
+            d = [[INF] * n for _ in range(n)]
+            if grid[0][0]:
+                return -1
+            d[0][0] = 1
+            changed = True
+            while changed:                     # relax every cell until stable
+                changed = False
+                for r in range(n):
+                    for c in range(n):
+                        if grid[r][c]:
+                            continue
+                        for dr in (-1, 0, 1):
+                            for dc in (-1, 0, 1):
+                                pr, pc = r + dr, c + dc
+                                if 0 <= pr < n and 0 <= pc < n and d[pr][pc] + 1 < d[r][c]:
+                                    d[r][c] = d[pr][pc] + 1
+                                    changed = True
+            return -1 if d[n - 1][n - 1] == INF else d[n - 1][n - 1]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 12), "max": 100}[size]
+      p = rng.choice([0.2, 0.35, 0.5])
+      grid = [[1 if rng.random() < p else 0 for _ in range(n)] for _ in range(n)]
+      if rng.random() < 0.8:
+          grid[0][0] = grid[n - 1][n - 1] = 0
+      return {"grid": grid}
+complexity: {time: "O(n²)", space: "O(n²)"}
+hints:
+  1: |
+    Every move costs the same, so the shortest path is found by which search?
+    What are a cell's neighbours here?
+  2: |
+    **BFS** from the top-left cell over open cells, with all 8 neighbours.
+    Store the path length (cells, so the start counts as 1). Check the start
+    and end cells first: if either is blocked, the answer is −1.
+  3: |
+    [[0,0,1],[1,0,1],[1,1,0]]: (0,0) = 1 → (1,1) = 2 via the diagonal → (2,2) = 3.
+  4: |
+    ```
+    if start or end blocked: return -1
+    BFS from (0, 0) with dist 1 over the 8 directions
+    return dist at (n-1, n-1) or -1
+    ```
+tests:
+  visible:
+    - input: {grid: [[0, 0, 1], [1, 0, 1], [1, 1, 0]]}
+      expected: 3
+    - input: {grid: [[1, 0], [0, 0]]}
+      expected: -1
+  hidden:
+    - input: {grid: [[0]]}
+      expected: 1
+    - input: {grid: [[1]]}
+      expected: -1
+    - input: {grid: [[0, 0], [0, 1]]}
+      expected: -1
+    - input: {grid: [[0, 1], [0, 0]]}
+      expected: 2
+    - input: {grid: [[0, 1, 1], [1, 1, 1], [1, 1, 0]]}
+      expected: -1
+    - input: {grid: [[0, 1, 0, 0], [0, 1, 0, 1], [0, 0, 1, 0], [1, 1, 1, 0]]}
+      expected: 6
+    - input: {grid: [[0, 0, 0, 0], [1, 1, 1, 0], [0, 0, 0, 1], [0, 1, 1, 0]]}
+      expected: 6
+    - input: {grid: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]}
+      expected: 5

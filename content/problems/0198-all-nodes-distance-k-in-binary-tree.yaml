@@ -1,0 +1,175 @@
+slug: all-nodes-distance-k-in-binary-tree
+title: All Nodes Distance K in Binary Tree
+difficulty: medium
+source: classic
+leetcode: {number: 863, url: "https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/"}
+lists: []
+concepts: [trees, graphs, queues]
+description: |
+  The tree's values are distinct and `target` is one of them. Return the
+  values of all nodes exactly `k` edges away from the target node, moving
+  along tree edges in either direction (up to parents or down to children).
+  Any order.
+examples:
+  - input: {root: [6, 2, 9, 1, 4, null, 11, null, null, 3, 5], target: 2, k: 2}
+    output: [3, 5, 9]
+    explanation: "Down: 3 and 5 (through 4). Up: 9 (through 6)."
+  - input: {root: [1], target: 1, k: 3}
+    output: []
+constraints:
+  - "1 <= number of nodes <= 500"
+  - "0 <= val <= 500, distinct; 0 <= k <= 1000"
+signature:
+  function: distance_k
+  params:
+    - {name: root, type: TreeNode}
+    - {name: target, type: int}
+    - {name: k, type: int}
+  returns: "list[int]"
+comparator: unordered
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def distance_k(self, root: TreeNode, target: int, k: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def distance_k(self, root: TreeNode, target: int, k: int) -> List[int]:
+            # turn the tree into an undirected graph, then BFS k steps from the target
+            neighbours, stack = {root.val: []}, [root]
+            while stack:
+                node = stack.pop()
+                for child in (node.left, node.right):
+                    if child:
+                        neighbours[node.val].append(child.val)
+                        neighbours[child.val] = [node.val]
+                        stack.append(child)
+            frontier, seen = [target], {target}
+            for _ in range(k):
+                nxt = []
+                for v in frontier:
+                    for w in neighbours[v]:
+                        if w not in seen:
+                            seen.add(w)
+                            nxt.append(w)
+                frontier = nxt
+            return frontier
+brute_force:
+  python: |
+    class Solution:
+        def distance_k(self, root, target, k):
+            paths, stack = {}, [(root, "")]
+            while stack:                     # path from the root for every node, as a string of L/R
+                n, p = stack.pop()
+                paths[n.val] = p
+                if n.left:
+                    stack.append((n.left, p + "L"))
+                if n.right:
+                    stack.append((n.right, p + "R"))
+            t = paths[target]
+            out = []
+            for v, p in paths.items():
+                common = 0
+                while common < min(len(p), len(t)) and p[common] == t[common]:
+                    common += 1
+                if len(p) + len(t) - 2 * common == k:
+                    out.append(v)
+            return out
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 9), "large": rng.randint(1, 200), "max": 500}[size]
+      children = random_shape(rng, n)
+      values = rng.sample(range(0, 501), n)
+      return {"root": level_order(children, dict(zip(children, values))),
+              "target": rng.choice(values), "k": rng.randint(0, 6 if size != "max" else 20)}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Going down from the target is easy. The hard part is going **up**, since
+    nodes don't know their parents. How could you fix that?
+  2: |
+    Record each node's parent (or build an undirected adjacency list) in one
+    traversal. Then it's an ordinary **BFS** from the target for k steps,
+    with a visited set so you never walk back.
+  3: |
+    target 2, k 2: step 1 reaches 1, 4 and the parent 6. Step 2 reaches 3, 5
+    (children of 4) and 9 (6's other child). Answer {3, 5, 9}.
+  4: |
+    ```
+    build neighbours (children + parent) for every node
+    frontier = [target]; seen = {target}
+    repeat k times: frontier = unseen neighbours of frontier
+    return frontier
+    ```
+tests:
+  visible:
+    - input: {root: [6, 2, 9, 1, 4, null, 11, null, null, 3, 5], target: 2, k: 2}
+      expected: [9, 5, 3]
+    - input: {root: [1], target: 1, k: 3}
+      expected: []
+  hidden:
+    - input: {root: [1], target: 1, k: 0}
+      expected: [1]
+    - input: {root: [1, 2], target: 2, k: 1}
+      expected: [1]
+    - input: {root: [1, 2, 3], target: 2, k: 2}
+      expected: [3]
+    - input: {root: [1, 2, 3, 4, 5, 6, 7], target: 4, k: 3}
+      expected: [3]
+    - input: {root: [1, 2, 3, 4, 5, 6, 7], target: 1, k: 2}
+      expected: [7, 6, 5, 4]
+    - input: {root: [0, 1, null, 2, null, 3, null, 4], target: 2, k: 2}
+      expected: [0, 4]
+    - input: {root: [0, 1, null, 2, null, 3, null, 4], target: 4, k: 10}
+      expected: []
+    - input: {root: [10, 5, 15, 3, 7, 12, 18, 1], target: 3, k: 3}
+      expected: [15]

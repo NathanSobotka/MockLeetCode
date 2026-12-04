@@ -1,0 +1,97 @@
+slug: reverse-words-in-a-string
+title: Reverse Words in a String
+difficulty: medium
+source: classic
+leetcode: {number: 151, url: "https://leetcode.com/problems/reverse-words-in-a-string/"}
+lists: []
+concepts: [strings, two-pointers]
+description: |
+  A **word** is a maximal run of non-space characters. Return the words of
+  `s` in reverse order, separated by exactly one space, with no leading or
+  trailing spaces (even if `s` has extra spaces).
+examples:
+  - input: {s: "  the  quick brown   fox "}
+    output: "fox brown quick the"
+  - input: {s: "single"}
+    output: "single"
+constraints:
+  - "1 <= len(s) <= 10^4; s has at least one word; letters, digits and spaces"
+signature:
+  function: reverse_words
+  params:
+    - {name: s, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def reverse_words(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def reverse_words(self, s: str) -> str:
+            words = []
+            i = len(s) - 1
+            while i >= 0:                     # scan from the right, collecting words in reverse
+                while i >= 0 and s[i] == " ":
+                    i -= 1
+                end = i
+                while i >= 0 and s[i] != " ":
+                    i -= 1
+                if end > i:
+                    words.append(s[i + 1:end + 1])
+            return " ".join(words)
+brute_force:
+  python: |
+    class Solution:
+        def reverse_words(self, s):
+            return " ".join(s.split()[::-1])
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 50), "max": 2000}[size]
+      parts = [" " * rng.randint(0, 3)]
+      for k in range(n):
+          parts.append("".join(rng.choice("abcxyz019") for _ in range(rng.randint(1, 4))))
+          parts.append(" " * rng.randint(1 if k < n - 1 else 0, 3))
+      return {"s": "".join(parts)}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    First find the words, ignoring however many spaces separate them. Then
+    the order is easy.
+  2: |
+    Scan from the **right**: skip spaces, mark the end of a word, move left to its
+    start, and collect it. The collected words are already in reversed order;
+    join them with single spaces.
+  3: |
+    (In languages with mutable strings you can also reverse the whole string and
+    then reverse each word in place, for O(1) extra space.)
+  4: |
+    ```
+    i = n - 1
+    while i >= 0: skip spaces; end = i; skip non-spaces; if a word: collect s[i+1 : end+1]
+    return " ".join(collected)
+    ```
+tests:
+  visible:
+    - input: {s: "  the  quick brown   fox "}
+      expected: "fox brown quick the"
+    - input: {s: "single"}
+      expected: "single"
+  hidden:
+    - input: {s: "a"}
+      expected: "a"
+    - input: {s: "   a   "}
+      expected: "a"
+    - input: {s: "one two"}
+      expected: "two one"
+    - input: {s: "x  y  z"}
+      expected: "z y x"
+    - input: {s: " leading space"}
+      expected: "space leading"
+    - input: {s: "trailing space "}
+      expected: "space trailing"
+    - input: {s: "123 abc 4d5"}
+      expected: "4d5 abc 123"
+    - input: {s: "to be  or not   to be"}
+      expected: "be to not or be to"

@@ -1,0 +1,106 @@
+slug: long-pressed-name
+title: Long Pressed Name
+difficulty: easy
+source: classic
+leetcode: {number: 925, url: "https://leetcode.com/problems/long-pressed-name/"}
+lists: []
+concepts: [two-pointers, strings]
+description: |
+  A friend typed `name`, but some keys may have been held too long, so a
+  character can appear one or more extra times in a row in `typed`. Return
+  `true` if `typed` could be `name` typed this way.
+examples:
+  - input: {name: "kite", typed: "kkiitte"}
+    output: true
+  - input: {name: "moon", typed: "mon"}
+    output: false
+    explanation: "The second o is missing; holding a key can't remove characters."
+constraints:
+  - "1 <= len(name), len(typed) <= 1000; lowercase letters"
+signature:
+  function: is_long_pressed_name
+  params:
+    - {name: name, type: str}
+    - {name: typed, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_long_pressed_name(self, name: str, typed: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_long_pressed_name(self, name: str, typed: str) -> bool:
+            i = 0                                     # next character of name to match
+            for j, ch in enumerate(typed):
+                if i < len(name) and name[i] == ch:
+                    i += 1                            # matches the expected character
+                elif j > 0 and ch == typed[j - 1]:
+                    continue                          # a repeat of the key just pressed
+                else:
+                    return False
+            return i == len(name)
+brute_force:
+  python: |
+    from itertools import groupby
+
+    class Solution:
+        def is_long_pressed_name(self, name, typed):
+            a = [(k, len(list(g))) for k, g in groupby(name)]     # runs of equal letters
+            b = [(k, len(list(g))) for k, g in groupby(typed)]
+            return len(a) == len(b) and all(x == y and m <= n for (x, m), (y, n) in zip(a, b))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 60), "max": 500}[size]
+      name = "".join(rng.choice("abc") for _ in range(n))
+      typed = "".join(ch * rng.randint(1, 3) for ch in name)
+      r = rng.random()
+      if r < 0.2 and len(typed) > 1:
+          k = rng.randrange(len(typed))
+          typed = typed[:k] + typed[k + 1:]
+      elif r < 0.35:
+          typed += rng.choice("abcd")
+      return {"name": name, "typed": typed[:1000] or "a"}
+complexity: {time: "O(n + m)", space: "O(1)"}
+hints:
+  1: |
+    Walk through `typed` while tracking how much of `name` you've matched. For
+    each typed character, what are the only two acceptable explanations?
+  2: |
+    Either it is the next character of `name` (advance the name pointer), or it
+    repeats the previous typed character (a long press). Anything else fails. At
+    the end, all of `name` must be matched.
+  3: |
+    "moon" vs "mon": m, o match; n is neither the expected o nor a repeat of o → false.
+  4: |
+    ```
+    i = 0
+    for j, ch in typed: if i < len(name) and name[i] == ch: i++
+                        elif j > 0 and ch == typed[j-1]: continue
+                        else: return False
+    return i == len(name)
+    ```
+tests:
+  visible:
+    - input: {name: "kite", typed: "kkiitte"}
+      expected: true
+    - input: {name: "moon", typed: "mon"}
+      expected: false
+  hidden:
+    - input: {name: "a", typed: "a"}
+      expected: true
+    - input: {name: "a", typed: "aaaa"}
+      expected: true
+    - input: {name: "a", typed: "b"}
+      expected: false
+    - input: {name: "ab", typed: "a"}
+      expected: false
+    - input: {name: "abc", typed: "aabbccd"}
+      expected: false
+    - input: {name: "aab", typed: "ab"}
+      expected: false
+    - input: {name: "hello", typed: "hheelllloo"}
+      expected: true
+    - input: {name: "zoom", typed: "zzooommm"}
+      expected: true

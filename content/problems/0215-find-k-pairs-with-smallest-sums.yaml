@@ -1,0 +1,124 @@
+slug: find-k-pairs-with-smallest-sums
+title: Find K Pairs with Smallest Sums
+difficulty: medium
+source: classic
+leetcode: {number: 373, url: "https://leetcode.com/problems/find-k-pairs-with-smallest-sums/"}
+lists: []
+concepts: [heaps]
+description: |
+  `nums1` and `nums2` are sorted in non-decreasing order. A pair takes one
+  element from each list. Return the `k` pairs `[u, v]` with the smallest
+  sums `u + v`. Pairs with equal sums may be listed in any order, and if
+  several pairs tie at the cut-off, any of them may be chosen.
+examples:
+  - input: {nums1: [1, 4, 9], nums2: [2, 3, 8], k: 3}
+    output: [[1, 2], [1, 3], [4, 2]]
+    explanation: "Sums 3, 4, 6. The next smallest would be 4 + 3 = 7."
+  - input: {nums1: [1, 1], nums2: [5], k: 2}
+    output: [[1, 5], [1, 5]]
+constraints:
+  - "1 <= len(nums1), len(nums2) <= 10^5"
+  - "-10^9 <= values <= 10^9"
+  - "1 <= k <= min(10^4, len(nums1) · len(nums2))"
+signature:
+  function: k_smallest_pairs
+  params:
+    - {name: nums1, type: "list[int]"}
+    - {name: nums2, type: "list[int]"}
+    - {name: k, type: int}
+  returns: "list[list[int]]"
+comparator:
+  type: checker
+  code: |
+    from collections import Counter
+    def check(input, expected, actual):
+        if not isinstance(actual, list) or len(actual) != len(expected):
+            return False
+        c1, c2 = Counter(input["nums1"]), Counter(input["nums2"])
+        used = Counter()
+        for pair in actual:
+            if not isinstance(pair, list) or len(pair) != 2:
+                return False
+            used[tuple(pair)] += 1
+        if any(n > c1[u] * c2[v] for (u, v), n in used.items()):
+            return False                      # a pair that doesn't exist (or is used too often)
+        return sorted(u + v for u, v in actual) == sorted(u + v for u, v in expected)
+starter_code:
+  python: |
+    class Solution:
+        def k_smallest_pairs(self, nums1: List[int], nums2: List[int], k: int) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def k_smallest_pairs(self, nums1: List[int], nums2: List[int], k: int) -> List[List[int]]:
+            # start with (i, 0) for the first k rows; each pop pushes its right neighbour (i, j+1)
+            heap = [(nums1[i] + nums2[0], i, 0) for i in range(min(k, len(nums1)))]
+            heapq.heapify(heap)
+            out = []
+            while heap and len(out) < k:
+                _, i, j = heapq.heappop(heap)
+                out.append([nums1[i], nums2[j]])
+                if j + 1 < len(nums2):
+                    heapq.heappush(heap, (nums1[i] + nums2[j + 1], i, j + 1))
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def k_smallest_pairs(self, nums1, nums2, k):
+            pairs = [[u, v] for u in nums1 for v in nums2]
+            pairs.sort(key=lambda p: p[0] + p[1])
+            return pairs[:k]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 60), "max": 100000}[size]
+      m = {"small": rng.randint(1, 5), "large": rng.randint(1, 60), "max": 100000}[size]
+      span = 5 if size == "small" else 10**9
+      a = sorted(rng.randint(-span, span) for _ in range(n))
+      b = sorted(rng.randint(-span, span) for _ in range(m))
+      return {"nums1": a, "nums2": b, "k": rng.randint(1, min(10**4, n * m))}
+complexity: {time: "O(k log k)", space: "O(k)"}
+hints:
+  1: |
+    Picture a grid where cell (i, j) holds `nums1[i] + nums2[j]`. Rows and
+    columns are both sorted. Where is the smallest cell, and which cells could
+    come next?
+  2: |
+    It's like merging sorted lists: each row `i` is a sorted list of sums. Put
+    the first cell of each row (only the first k rows matter) in a **min-heap**;
+    each time you pop `(i, j)`, push `(i, j + 1)`.
+  3: |
+    [1, 4, 9] × [2, 3, 8], k = 3: heap (3: 1+2), (6: 4+2), (11: 9+2). Pop 3 → push
+    1+3 = 4. Pop 4 → push 1+8 = 9. Pop 6 → done: [1,2], [1,3], [4,2].
+  4: |
+    ```
+    heap = [(nums1[i] + nums2[0], i, 0) for i in range(min(k, n1))]
+    while heap and len(out) < k:
+        _, i, j = pop(); out.append([nums1[i], nums2[j]])
+        if j + 1 < n2: push((nums1[i] + nums2[j+1], i, j+1))
+    ```
+tests:
+  visible:
+    - input: {nums1: [1, 4, 9], nums2: [2, 3, 8], k: 3}
+      expected: [[1, 2], [1, 3], [4, 2]]
+    - input: {nums1: [1, 1], nums2: [5], k: 2}
+      expected: [[1, 5], [1, 5]]
+  hidden:
+    - input: {nums1: [0], nums2: [0], k: 1}
+      expected: [[0, 0]]
+    - input: {nums1: [1, 2], nums2: [3], k: 2}
+      expected: [[1, 3], [2, 3]]
+    - input: {nums1: [1, 2, 3], nums2: [1, 2, 3], k: 9}
+      expected: [[1, 1], [1, 2], [2, 1], [1, 3], [2, 2], [3, 1], [2, 3], [3, 2], [3, 3]]
+    - input: {nums1: [-5, 0, 5], nums2: [-5, 0, 5], k: 4}
+      expected: [[-5, -5], [-5, 0], [0, -5], [-5, 5]]
+    - input: {nums1: [2, 2, 4], nums2: [0, 3, 3], k: 3}
+      expected: [[2, 0], [2, 0], [4, 0]]
+    - input: {nums1: [3, 6, 12], nums2: [1, 5, 7], k: 4}
+      expected: [[3, 1], [6, 1], [3, 5], [3, 7]]
+    - input: {nums1: [-1000000000, 1000000000], nums2: [-1000000000, 1000000000], k: 3}
+      expected: [[-1000000000, -1000000000], [-1000000000, 1000000000], [1000000000, -1000000000]]
+    - input: {nums1: [2, 3, 5, 8], nums2: [1, 9], k: 5}
+      expected: [[2, 1], [3, 1], [5, 1], [8, 1], [2, 9]]

@@ -1,0 +1,95 @@
+slug: reverse-vowels-of-a-string
+title: Reverse Vowels of a String
+difficulty: easy
+source: classic
+leetcode: {number: 345, url: "https://leetcode.com/problems/reverse-vowels-of-a-string/"}
+lists: []
+concepts: [two-pointers, strings]
+description: |
+  Reverse the order of only the vowels in `s` (`a e i o u`, in either case);
+  every other character stays where it is.
+examples:
+  - input: {s: "programming"}
+    output: "prigrammong"
+    explanation: "The vowels o, a, i become i, a, o."
+  - input: {s: "AbcdE"}
+    output: "EbcdA"
+constraints:
+  - "1 <= len(s) <= 3 * 10^5; printable ASCII characters"
+signature:
+  function: reverse_vowels
+  params:
+    - {name: s, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def reverse_vowels(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def reverse_vowels(self, s: str) -> str:
+            vowels = set("aeiouAEIOU")
+            chars = list(s)
+            i, j = 0, len(chars) - 1
+            while i < j:                      # two pointers walk towards each other
+                if chars[i] not in vowels:
+                    i += 1
+                elif chars[j] not in vowels:
+                    j -= 1
+                else:
+                    chars[i], chars[j] = chars[j], chars[i]
+                    i += 1
+                    j -= 1
+            return "".join(chars)
+brute_force:
+  python: |
+    class Solution:
+        def reverse_vowels(self, s):
+            found = [c for c in s if c in "aeiouAEIOU"]
+            return "".join(found.pop() if c in "aeiouAEIOU" else c for c in s)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 300000}[size]
+      pool = rng.choice(["aeiouAEIOUbcd", "abcdefghijKLMNO ,.!"])
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(n) for the character list"}
+hints:
+  1: |
+    The first vowel must swap with the last vowel, the second with the
+    second-to-last, and so on. How can you pair them up in one pass?
+  2: |
+    Two pointers from both ends: move each inward until it sits on a vowel, swap
+    the two, then move both. Stop when they meet.
+  3: |
+    "programming": vowels at 2 (o), 5 (a), 8 (i). Swap 2 and 8 → "prigrammong"; a
+    stays in the middle.
+  4: |
+    ```
+    i, j = 0, n - 1
+    while i < j: advance i to a vowel, retreat j to a vowel, swap, move both
+    ```
+tests:
+  visible:
+    - input: {s: "programming"}
+      expected: "prigrammong"
+    - input: {s: "AbcdE"}
+      expected: "EbcdA"
+  hidden:
+    - input: {s: "a"}
+      expected: "a"
+    - input: {s: "b"}
+      expected: "b"
+    - input: {s: "ab"}
+      expected: "ab"
+    - input: {s: "aA"}
+      expected: "Aa"
+    - input: {s: "xyz"}
+      expected: "xyz"
+    - input: {s: "euouae"}
+      expected: "eauoue"
+    - input: {s: "Hello, World!"}
+      expected: "Hollo, Werld!"
+    - input: {s: "sequoia trees"}
+      expected: "seqeaio trues"

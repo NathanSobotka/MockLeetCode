@@ -1,0 +1,101 @@
+slug: sqrt-x
+title: Sqrt(x)
+difficulty: easy
+source: classic
+leetcode: {number: 69, url: "https://leetcode.com/problems/sqrtx/"}
+lists: []
+concepts: [binary-search]
+description: |
+  Given a non-negative integer `x`, return the **integer square root** of `x`:
+  the largest integer `r` with `r * r <= x` (the square root rounded down).
+
+  Don't use built-ins such as `math.sqrt`, `math.isqrt` or `x ** 0.5`.
+examples:
+  - input: {x: 20}
+    output: 4
+    explanation: "4·4 = 16 ≤ 20 but 5·5 = 25 > 20."
+  - input: {x: 49}
+    output: 7
+constraints:
+  - "0 <= x <= 2^31 - 1"
+signature:
+  function: my_sqrt
+  params:
+    - {name: x, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def my_sqrt(self, x: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def my_sqrt(self, x: int) -> int:
+            lo, hi = 0, x
+            while lo < hi:
+                mid = (lo + hi + 1) // 2   # round up so lo = mid always makes progress
+                if mid * mid <= x:
+                    lo = mid
+                else:
+                    hi = mid - 1
+            return lo
+brute_force:
+  python: |
+    class Solution:
+        def my_sqrt(self, x):
+            r = 0
+            while (r + 1) * (r + 1) <= x:
+                r += 1
+            return r
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          return {"x": rng.randint(0, 50)}
+      if size == "max":
+          return {"x": 2**31 - 1}
+      r = rng.randint(0, 46340)
+      return {"x": min(2**31 - 1, r * r + rng.choice([-1, 0, 1, rng.randint(0, 2 * r)]) if r else rng.randint(0, 3))}
+complexity: {time: "O(log x)", space: "O(1)"}
+hints:
+  1: |
+    The answer is somewhere between 0 and x. If `r * r <= x`, what does that
+    tell you about every number smaller than r?
+  2: |
+    **Binary search on the answer** for the largest r with `r * r <= x`. When
+    the middle works, keep it (`lo = mid`); otherwise go lower.
+  3: |
+    x = 20: lo 0, hi 20 → mid 10 (100 > 20) → hi 9 → mid 5 (25 > 20) → hi 4 →
+    mid 2 (4 ≤ 20) → lo 2 → mid 3 → lo 3 → mid 4 (16 ≤ 20) → lo 4 = hi → 4.
+    Round the middle **up**; with `lo = mid`, rounding down can loop forever.
+  4: |
+    ```
+    lo, hi = 0, x
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if mid * mid <= x: lo = mid else: hi = mid - 1
+    return lo
+    ```
+tests:
+  visible:
+    - input: {x: 20}
+      expected: 4
+    - input: {x: 49}
+      expected: 7
+  hidden:
+    - input: {x: 0}
+      expected: 0
+    - input: {x: 1}
+      expected: 1
+    - input: {x: 2}
+      expected: 1
+    - input: {x: 3}
+      expected: 1
+    - input: {x: 15}
+      expected: 3
+    - input: {x: 16}
+      expected: 4
+    - input: {x: 2147395599}
+      expected: 46339
+    - input: {x: 2147483647}
+      expected: 46340

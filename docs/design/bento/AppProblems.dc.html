@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Problems</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F1E6CF;text-decoration:none}
+.gd,.gt,.gl,.gi{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border-radius:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 30px 70px rgba(0,0,0,0.45)}
+.gd{background:rgba(15,15,15,0.55);border:1px solid rgba(241,230,207,0.12)}
+.gt{background:rgba(109,0,26,0.5);border:1px solid rgba(200,120,78,0.28)}
+.gl{background:rgba(42,10,18,0.62);border:1px solid rgba(241,230,207,0.38);color:#F1E6CF}
+.gi{background:rgba(241,230,207,0.08);border:1px solid rgba(241,230,207,0.16)}
+.d{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;line-height:0.88}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.05em}
+.mu{color:rgba(241,230,207,0.7)}
+.lm{color:rgba(241,230,207,0.7)}
+</style>
+</helmet>
+<div style="position: relative; min-height: 960px; overflow: hidden; background: #0A0A0B; font-family: Inter, system-ui, sans-serif; color: #F1E6CF">
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(640px 520px at 25% 30%, rgba(109,0,26,0.95), transparent 70%), radial-gradient(560px 460px at 80% 45%, rgba(109,0,26,0.65), transparent 70%), radial-gradient(520px 320px at 70% 100%, rgba(241,230,207,0.12), transparent 70%)"></div>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding: 24px">
+    <header class="gd" style="grid-column: 1 / -1; padding: 14px 18px 14px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <a href="AppDashboard.dc.html" class="d" style="font-size: 30px">MOCKLEETCODE</a>
+      <nav style="display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.07); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase">
+        <a href="AppDashboard.dc.html" class="mu" style="padding: 12px 14px; border-radius: 999px">Home</a>
+        <a href="#" style="padding: 12px 14px; border-radius: 999px; background: #F1E6CF; color: #0A0A0B">Problems</a>
+        <a href="AppRoadmap.dc.html" class="mu" style="padding: 12px 14px; border-radius: 999px">Roadmap</a>
+        <a href="AppProgress.dc.html" class="mu" style="padding: 12px 14px; border-radius: 999px">Progress</a>
+      </nav>
+    </header>
+
+    <section class="gt" style="grid-column: span 3; padding: 28px 30px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+      <div>
+        <p class="m mu" style="margin: 0 0 10px">30 PROBLEMS · 14 SOLVED</p>
+        <h1 class="d" style="margin: 0; font-size: 96px">PROBLEMS.</h1>
+      </div>
+      <div role="group" aria-label="Filter by difficulty" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,0.25)">
+        <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+          <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; font: 600 12px Inter, sans-serif; letter-spacing: 0.1em; {{f.style}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <a href="AppWorkspace.dc.html" class="gl" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; color: #F1E6CF">
+      <p class="m lm" style="margin: 0">PICK UP WHERE YOU LEFT OFF</p>
+      <div class="d" style="font-size: 40px">0015 NEXT TALLER BUILDING</div>
+      <span style="align-self: flex-start; height: 44px; padding: 0 22px; border-radius: 999px; background: #F1E6CF; color: #0A0A0B; font-weight: 700; font-size: 12px; letter-spacing: 0.1em; display: flex; align-items: center">RESUME</span>
+    </a>
+
+    <section class="gd" style="grid-column: span 3; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; padding: 0 18px 6px"><span class="m mu">#  ·  TITLE</span><span class="m mu">{{count}} SHOWN</span></div>
+      <sc-for list="{{rows}}" as="p" hint-placeholder-count="9">
+        <a href="AppWorkspace.dc.html" style="display: flex; gap: 14px; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.06)">
+          <span class="m mu" style="width: 36px">{{p.num}}</span>
+          <span style="flex: 1; font-size: 14px; font-weight: 500">{{p.title}}</span>
+          <span class="m mu" style="width: 130px">{{p.concept}}</span>
+          <span class="m" style="width: 64px; color: {{p.dc}}">{{p.diff}}</span>
+          <span class="m" style="width: 70px; text-align: right; color: {{p.sc}}">{{p.status}}</span>
+        </a>
+      </sc-for>
+    </section>
+
+    <section class="gl" style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+      <h2 class="d" style="margin: 0; font-size: 36px">BY CONCEPT</h2>
+      <sc-for list="{{concepts}}" as="c" hint-placeholder-count="6">
+        <div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px"><span>{{c.name}}</span><span class="m lm">{{c.n}}</span></div>
+          <div style="height: 8px; border-radius: 999px; background: rgba(241,230,207,0.12)"><div style="height: 100%; width: {{c.w}}; border-radius: 999px; background: #F1E6CF"></div></div>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: 'ALL' }; }
+  renderVals() {
+    const all = [
+      ['0001', 'Pair to Target', 'Hash Maps', 'EASY', 'SOLVED'],
+      ['0004', 'Anagram Buckets', 'Hash Maps', 'MEDIUM', 'SOLVED'],
+      ['0007', 'Balanced Brackets', 'Stacks', 'EASY', 'SOLVED'],
+      ['0009', 'Mirror Words', 'Two Pointers', 'EASY', 'SOLVED'],
+      ['0012', 'Longest Calm Stretch', 'Sliding Window', 'MEDIUM', 'TRIED'],
+      ['0015', 'Next Taller Building', 'Stacks', 'MEDIUM', 'TRIED'],
+      ['0016', 'Drop Kth Car From End', 'Linked Lists', 'MEDIUM', '—'],
+      ['0021', 'Find the Pivot', 'Binary Search', 'MEDIUM', '—'],
+      ['0030', 'Largest Skyline Rectangle', 'Stacks', 'HARD', '—']
+    ];
+    const f = this.state.f;
+    const rows = all.filter(r => f === 'ALL' || r[3] === f).map(r => ({
+      num: r[0], title: r[1], concept: r[2].toUpperCase(), diff: r[3],
+      dc: r[3] === 'HARD' ? '#C8784E' : r[3] === 'MEDIUM' ? '#F1E6CF' : 'rgba(241,230,207,0.7)',
+      status: r[4], sc: r[4] === 'SOLVED' ? '#F1E6CF' : r[4] === 'TRIED' ? '#C8784E' : 'rgba(241,230,207,0.5)'
+    }));
+    return {
+      count: rows.length,
+      rows,
+      filters: ['ALL', 'EASY', 'MEDIUM', 'HARD'].map(label => ({
+        label, on: String(f === label),
+        style: f === label ? 'background:#F1E6CF;color:#0A0A0B' : 'background:transparent;color:rgba(241,230,207,0.75)',
+        pick: () => this.setState({ f: label })
+      })),
+      concepts: [['Arrays', 3, 3], ['Hash Maps and Sets', 3, 4], ['Two Pointers', 2, 3], ['Stacks', 1, 4], ['Sliding Window', 1, 3], ['Linked Lists', 0, 3]]
+        .map(c => ({ name: c[0], n: c[1] + '/' + c[2], w: Math.round(c[1] / c[2] * 100) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

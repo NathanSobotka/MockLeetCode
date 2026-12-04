@@ -1,0 +1,105 @@
+slug: reveal-cards-in-increasing-order
+title: Reveal Cards In Increasing Order
+difficulty: medium
+source: classic
+leetcode: {number: 950, url: "https://leetcode.com/problems/reveal-cards-in-increasing-order/"}
+lists: []
+concepts: [queues, arrays]
+description: |
+  Each card in `deck` has a distinct number. You will reveal the cards like
+  this, until none are left:
+
+  1. Take the top card and reveal it.
+  2. If cards remain, move the next top card to the bottom of the deck.
+
+  Return an ordering of the deck (top first) that reveals the cards in
+  **increasing** order.
+examples:
+  - input: {deck: [5, 8, 1, 3, 10]}
+    output: [1, 10, 3, 8, 5]
+    explanation: "Reveal 1, move 10 under; reveal 3, move 8 under; reveal 5, move 10 under; reveal 8; reveal 10."
+  - input: {deck: [4, 9]}
+    output: [4, 9]
+constraints:
+  - "1 <= len(deck) <= 1000; 1 <= deck[i] <= 10^6; all values distinct"
+signature:
+  function: deck_revealed_increasing
+  params:
+    - {name: deck, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def deck_revealed_increasing(self, deck: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def deck_revealed_increasing(self, deck: List[int]) -> List[int]:
+            n = len(deck)
+            positions = deque(range(n))       # simulate the process on positions, not values
+            result = [0] * n
+            for card in sorted(deck):         # the k-th revealed position gets the k-th smallest card
+                result[positions.popleft()] = card
+                if positions:
+                    positions.append(positions.popleft())
+            return result
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def deck_revealed_increasing(self, deck):
+            # build the deck backwards: undo "reveal, then move top to bottom" from the largest card
+            d = deque()
+            for card in sorted(deck, reverse=True):
+                if d:
+                    d.appendleft(d.pop())     # undo moving a card from top to bottom
+                d.appendleft(card)            # undo revealing this card
+            return list(d)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 100), "max": 1000}[size]
+      return {"deck": rng.sample(range(1, 10**6 + 1), n)}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    The process doesn't depend on the card values, only on positions. In which
+    order are the **positions** of the deck revealed?
+  2: |
+    Simulate the process on the indices 0..n−1 with a queue: pop the front
+    (revealed), then move the next front to the back. The k-th revealed position
+    must hold the k-th smallest card.
+  3: |
+    n = 5: positions are revealed in the order 0, 2, 4, 3, 1. Sorted cards 1, 3, 5, 8,
+    10 go to those positions → [1, 10, 3, 8, 5].
+  4: |
+    ```
+    q = deque(range(n))
+    for card in sorted(deck): result[q.popleft()] = card; if q: q.append(q.popleft())
+    ```
+tests:
+  visible:
+    - input: {deck: [5, 8, 1, 3, 10]}
+      expected: [1, 10, 3, 8, 5]
+    - input: {deck: [4, 9]}
+      expected: [4, 9]
+  hidden:
+    - input: {deck: [7]}
+      expected: [7]
+    - input: {deck: [9, 4]}
+      expected: [4, 9]
+    - input: {deck: [1, 2, 3]}
+      expected: [1, 3, 2]
+    - input: {deck: [3, 2, 1, 4]}
+      expected: [1, 3, 2, 4]
+    - input: {deck: [10, 20, 30, 40, 50, 60]}
+      expected: [10, 40, 20, 60, 30, 50]
+    - input: {deck: [6, 5, 4, 3, 2, 1, 0]}
+      expected: [0, 5, 1, 4, 2, 6, 3]
+    - input: {deck: [100, 3, 57, 22, 8, 91, 14, 45]}
+      expected: [3, 45, 8, 91, 14, 57, 22, 100]
+    - input: {deck: [1000000, 1, 500000]}
+      expected: [1, 1000000, 500000]

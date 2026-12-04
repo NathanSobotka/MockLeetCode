@@ -1,0 +1,117 @@
+slug: rotting-oranges
+title: Rotting Oranges
+difficulty: medium
+source: classic
+leetcode: {number: 994, url: "https://leetcode.com/problems/rotting-oranges/"}
+lists: [neetcode150]
+concepts: [graphs, queues]
+description: |
+  Each cell of `grid` is `0` (empty), `1` (fresh orange) or `2` (rotten
+  orange). Every minute, each fresh orange next to a rotten one (up, down,
+  left or right) becomes rotten. Return the number of minutes until no fresh
+  orange is left, or `-1` if some orange never rots.
+examples:
+  - input: {grid: [[2, 1, 1], [0, 1, 0], [1, 1, 2]]}
+    output: 2
+  - input: {grid: [[1, 0, 2], [1, 0, 1], [0, 1, 1]]}
+    output: -1
+    explanation: "The two oranges on the left are cut off by empty cells."
+constraints:
+  - "1 <= rows, cols <= 10"
+signature:
+  function: oranges_rotting
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def oranges_rotting(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def oranges_rotting(self, grid: List[List[int]]) -> int:
+            rows, cols = len(grid), len(grid[0])
+            grid = [row[:] for row in grid]
+            queue = deque((r, c) for r in range(rows) for c in range(cols) if grid[r][c] == 2)
+            fresh = sum(row.count(1) for row in grid)
+            minutes = 0
+            while queue and fresh:            # multi-source BFS, one layer per minute
+                for _ in range(len(queue)):
+                    r, c = queue.popleft()
+                    for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+                            grid[nr][nc] = 2
+                            fresh -= 1
+                            queue.append((nr, nc))
+                minutes += 1
+            return -1 if fresh else minutes
+brute_force:
+  python: |
+    class Solution:
+        def oranges_rotting(self, grid):
+            rows, cols = len(grid), len(grid[0])
+            grid = [row[:] for row in grid]
+            minutes = 0
+            while True:
+                to_rot = [(r, c) for r in range(rows) for c in range(cols) if grid[r][c] == 1 and any(
+                    0 <= r + dr < rows and 0 <= c + dc < cols and grid[r + dr][c + dc] == 2
+                    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+                if not to_rot:
+                    break
+                for r, c in to_rot:
+                    grid[r][c] = 2
+                minutes += 1
+            return -1 if any(1 in row for row in grid) else minutes
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 4), "large": rng.randint(1, 10), "max": 10}[size]
+      cols = {"small": rng.randint(1, 4), "large": rng.randint(1, 10), "max": 10}[size]
+      return {"grid": [[rng.choice([0, 1, 1, 1, 2]) for _ in range(cols)] for _ in range(rows)]}
+complexity: {time: "O(rows · cols)", space: "O(rows · cols)"}
+hints:
+  1: |
+    All rotten oranges spread at the same time. What search processes
+    "everything at distance 1, then everything at distance 2…"?
+  2: |
+    **Multi-source BFS**: start the queue with every rotten orange at once.
+    Process the queue one layer at a time; each layer is one minute. Count
+    fresh oranges and decrement as they rot; if any remain at the end, return −1.
+  3: |
+    [[2,1,1],[0,1,0],[1,1,2]]: minute 1 rots (0,1) and (2,1). Minute 2 rots (0,2),
+    (1,1) and (2,0). None fresh → 2.
+    With no fresh oranges at the start, the answer is 0.
+  4: |
+    ```
+    queue = all rotten; fresh = count of 1s; minutes = 0
+    while queue and fresh:
+        for each orange in this layer: rot fresh neighbours, fresh -= 1, enqueue
+        minutes += 1
+    return -1 if fresh else minutes
+    ```
+tests:
+  visible:
+    - input: {grid: [[2, 1, 1], [0, 1, 0], [1, 1, 2]]}
+      expected: 2
+    - input: {grid: [[1, 0, 2], [1, 0, 1], [0, 1, 1]]}
+      expected: -1
+  hidden:
+    - input: {grid: [[0]]}
+      expected: 0
+    - input: {grid: [[1]]}
+      expected: -1
+    - input: {grid: [[2]]}
+      expected: 0
+    - input: {grid: [[2, 1, 1, 1, 1]]}
+      expected: 4
+    - input: {grid: [[1, 1, 2, 1, 1]]}
+      expected: 2
+    - input: {grid: [[2, 0, 1]]}
+      expected: -1
+    - input: {grid: [[1, 1, 1], [1, 2, 1], [1, 1, 1]]}
+      expected: 2
+    - input: {grid: [[2, 1, 1, 0], [1, 0, 1, 1], [1, 1, 0, 2], [0, 1, 1, 1]]}
+      expected: 3

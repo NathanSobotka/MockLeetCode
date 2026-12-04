@@ -1,0 +1,106 @@
+slug: max-number-of-k-sum-pairs
+title: Max Number of K-Sum Pairs
+difficulty: medium
+source: classic
+leetcode: {number: 1679, url: "https://leetcode.com/problems/max-number-of-k-sum-pairs/"}
+lists: []
+concepts: [two-pointers, hash-maps]
+description: |
+  In one operation you pick two numbers from `nums` that add up to `k` and
+  remove both. Return the most operations you can perform.
+examples:
+  - input: {nums: [2, 5, 3, 4, 1, 4], k: 6}
+    output: 2
+    explanation: "(2, 4) and (5, 1); the leftover 3 and 4 don't sum to 6."
+  - input: {nums: [1, 1, 1], k: 2}
+    output: 1
+constraints:
+  - "1 <= len(nums) <= 10^5; 1 <= nums[i] <= 10^9; 1 <= k <= 10^9"
+signature:
+  function: max_operations
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_operations(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_operations(self, nums: List[int], k: int) -> int:
+            nums = sorted(nums)
+            i, j, ops = 0, len(nums) - 1, 0
+            while i < j:                      # smallest + largest: move whichever side can't pair
+                s = nums[i] + nums[j]
+                if s == k:
+                    ops += 1
+                    i += 1
+                    j -= 1
+                elif s < k:
+                    i += 1
+                else:
+                    j -= 1
+            return ops
+brute_force:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def max_operations(self, nums, k):
+            c = Counter(nums)
+            ops = 0
+            for v in list(c):
+                w = k - v
+                if v < w:
+                    ops += min(c[v], c.get(w, 0))
+                elif v == w:
+                    ops += c[v] // 2
+            return ops
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = rng.choice([5, 20, 10**9])
+      k = rng.randint(2, 2 * top) if top < 10**9 else rng.randint(1, 10**9)
+      return {"nums": [rng.randint(1, top) for _ in range(n)], "k": k}
+complexity: {time: "O(n log n)", space: "O(n) for the sorted copy"}
+hints:
+  1: |
+    Pairs never interfere except by competing for the same values. Could you
+    match values greedily?
+  2: |
+    Sort, then use two pointers: if the smallest and largest sum to k, pair them;
+    if the sum is too small, the smallest can't pair with anything, so move left;
+    if too big, move right. (A hash map of counts also works in O(n).)
+  3: |
+    Sorted [1, 2, 3, 4, 4, 5], k = 6: 1 + 5 ✓, 2 + 4 ✓, 3 + 4 = 7 too big → stop. 2 pairs.
+  4: |
+    ```
+    sort; i, j = 0, n - 1
+    while i < j: s = nums[i] + nums[j]; if s == k: ops++, i++, j-- elif s < k: i++ else: j--
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 5, 3, 4, 1, 4], k: 6}
+      expected: 2
+    - input: {nums: [1, 1, 1], k: 2}
+      expected: 1
+  hidden:
+    - input: {nums: [5], k: 10}
+      expected: 0
+    - input: {nums: [5, 5], k: 10}
+      expected: 1
+    - input: {nums: [1, 9], k: 5}
+      expected: 0
+    - input: {nums: [2, 2, 2, 2], k: 4}
+      expected: 2
+    - input: {nums: [1, 2, 3, 4, 5, 6], k: 7}
+      expected: 3
+    - input: {nums: [3, 3, 3, 1, 5], k: 6}
+      expected: 2
+    - input: {nums: [1000000000, 1, 999999999, 2], k: 1000000001}
+      expected: 2
+    - input: {nums: [4, 4, 1, 7, 2, 6, 3, 5], k: 8}
+      expected: 4

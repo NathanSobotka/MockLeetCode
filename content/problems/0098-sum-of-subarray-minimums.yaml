@@ -1,0 +1,112 @@
+slug: sum-of-subarray-minimums
+title: Sum of Subarray Minimums
+difficulty: medium
+source: classic
+leetcode: {number: 907, url: "https://leetcode.com/problems/sum-of-subarray-minimums/"}
+lists: []
+concepts: [stacks, arrays]
+description: |
+  For every contiguous, non-empty stretch of `arr`, take its **minimum**.
+  Return the sum of all those minimums, modulo `1_000_000_007`.
+examples:
+  - input: {arr: [2, 1, 3]}
+    output: 9
+    explanation: "Stretches: [2] 2, [1] 1, [3] 3, [2,1] 1, [1,3] 1, [2,1,3] 1. Total 9."
+  - input: {arr: [5]}
+    output: 5
+constraints:
+  - "1 <= len(arr) <= 30000"
+  - "1 <= arr[i] <= 30000"
+signature:
+  function: sum_subarray_mins
+  params:
+    - {name: arr, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def sum_subarray_mins(self, arr: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def sum_subarray_mins(self, arr: List[int]) -> int:
+            MOD = 10**9 + 7
+            n = len(arr)
+            # left[i]: how many stretches ending at i have arr[i] as their (leftmost-tied) minimum
+            left = [0] * n
+            right = [0] * n
+            stack = []
+            for i in range(n):
+                while stack and arr[stack[-1]] > arr[i]:   # strictly greater: ties go to the left
+                    stack.pop()
+                left[i] = i - (stack[-1] if stack else -1)
+                stack.append(i)
+            stack = []
+            for i in range(n - 1, -1, -1):
+                while stack and arr[stack[-1]] >= arr[i]:  # greater or equal: no double counting
+                    stack.pop()
+                right[i] = (stack[-1] if stack else n) - i
+                stack.append(i)
+            return sum(arr[i] * left[i] * right[i] for i in range(n)) % MOD
+brute_force:
+  python: |
+    class Solution:
+        def sum_subarray_mins(self, arr):
+            total = 0
+            for i in range(len(arr)):
+                low = arr[i]
+                for j in range(i, len(arr)):
+                    low = min(low, arr[j])
+                    total += low
+            return total % (10**9 + 7)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 1500), "max": 30000}[size]
+      top = 4 if size == "small" else 30000
+      return {"arr": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Turn it around: instead of finding each stretch's minimum, ask for each
+    element **how many stretches it is the minimum of**.
+  2: |
+    `arr[i]` is the minimum of every stretch that extends left up to (not
+    including) the previous **smaller** element, and right up to the next
+    **smaller** element. Find both boundaries for every i with a **monotonic
+    stack**; the count is `left × right`.
+  3: |
+    [2, 1, 3]: for 2: left 1, right 1 → 2·1·1 = 2. For 1: left 2 (it can start at
+    index 0 or 1), right 2 → 1·2·2 = 4. For 3: 3·1·1 = 3. Total 9.
+    Equal values would be counted twice; break ties by using "strictly
+    smaller" on one side and "smaller or equal" on the other.
+  4: |
+    ```
+    left[i]  = i - (index of previous element < arr[i], or -1)
+    right[i] = (index of next element <= arr[i], or n) - i
+    (both via monotonic stacks)
+    answer = sum(arr[i] * left[i] * right[i]) mod 1e9+7
+    ```
+tests:
+  visible:
+    - input: {arr: [2, 1, 3]}
+      expected: 9
+    - input: {arr: [5]}
+      expected: 5
+  hidden:
+    - input: {arr: [1, 1]}
+      expected: 3
+    - input: {arr: [2, 2, 2]}
+      expected: 12
+    - input: {arr: [1, 2, 3, 4]}
+      expected: 20
+    - input: {arr: [4, 3, 2, 1]}
+      expected: 20
+    - input: {arr: [3, 1, 4, 2]}
+      expected: 17
+    - input: {arr: [30000, 30000, 30000]}
+      expected: 180000
+    - input: {arr: [6, 2, 7, 2, 9, 1]}
+      expected: 52
+    - input: {arr: [5, 3, 8, 3, 5]}
+      expected: 54

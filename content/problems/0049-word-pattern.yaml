@@ -1,0 +1,127 @@
+slug: word-pattern
+title: Word Pattern
+difficulty: easy
+source: classic
+leetcode: {number: 290, url: "https://leetcode.com/problems/word-pattern/"}
+lists: []
+concepts: [hash-maps, strings]
+description: |
+  `pattern` is a string of lowercase letters and `s` is a sentence of
+  lowercase words separated by single spaces.
+
+  `s` **follows** the pattern if there is a one-to-one match between the
+  letters of `pattern` and the words of `s`: each letter always stands for the
+  same word, and no two different letters stand for the same word. The number
+  of words must equal the number of letters.
+
+  Return `true` if `s` follows `pattern`.
+examples:
+  - input: {pattern: "xyyx", s: "red blue blue red"}
+    output: true
+  - input: {pattern: "xyyx", s: "red blue blue green"}
+    output: false
+    explanation: "x would have to mean both red and green."
+  - input: {pattern: "xy", s: "sun sun"}
+    output: false
+    explanation: "x and y can't both mean sun."
+constraints:
+  - "1 <= len(pattern) <= 300"
+  - "1 <= len(s) <= 3000, words separated by single spaces, no leading or trailing space"
+signature:
+  function: word_pattern
+  params:
+    - {name: pattern, type: str}
+    - {name: s, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def word_pattern(self, pattern: str, s: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def word_pattern(self, pattern: str, s: str) -> bool:
+            words = s.split(" ")
+            if len(words) != len(pattern):
+                return False
+            letter_to_word, word_to_letter = {}, {}
+            for ch, w in zip(pattern, words):
+                if letter_to_word.setdefault(ch, w) != w or word_to_letter.setdefault(w, ch) != ch:
+                    return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def word_pattern(self, pattern, s):
+            words = s.split(" ")
+            if len(words) != len(pattern):
+                return False
+            for i in range(len(words)):
+                for j in range(len(words)):
+                    if (pattern[i] == pattern[j]) != (words[i] == words[j]):
+                        return False
+            return True
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 120), "max": 300}[size]
+      letters = "abc" if size == "small" else "abcdefghijklmnopqrstuvwxyz"
+      vocab = ["sun", "moon", "star", "rain", "snow", "wind", "leaf", "rock", "tide", "fern"]
+      pattern = "".join(rng.choice(letters) for _ in range(n))
+      if rng.random() < 0.6:
+          pool = vocab + [w + str(i) for w in vocab for i in range(3)]
+          chosen = dict(zip(sorted(set(pattern)), rng.sample(pool, len(set(pattern)))))
+          words = [chosen[c] for c in pattern]
+          if rng.random() < 0.3:
+              words[rng.randrange(n)] = rng.choice(vocab)
+          if rng.random() < 0.1:
+              words.append(rng.choice(vocab))
+      else:
+          words = [rng.choice(vocab[:3]) for _ in range(n)]
+      return {"pattern": pattern, "s": " ".join(words)}
+complexity: {time: "O(n + total length of s)", space: "O(n)"}
+hints:
+  1: |
+    This is the same idea as checking whether two strings have the same shape,
+    except one side is made of words. What has to be consistent in *both*
+    directions?
+  2: |
+    Split `s` into words and check the counts match. Then keep **two hash
+    maps**, letter → word and word → letter, and reject on any conflict.
+  3: |
+    "xy" vs "sun sun": x → sun, then y → sun. Forward is fine, but backward,
+    sun already maps to x, so y conflicts → false.
+  4: |
+    ```
+    words = s.split(" "); if len(words) != len(pattern): return false
+    l2w = {}, w2l = {}
+    for ch, w in zip(pattern, words):
+        if l2w.get(ch, w) != w or w2l.get(w, ch) != ch: return false
+        l2w[ch] = w; w2l[w] = ch
+    return true
+    ```
+tests:
+  visible:
+    - input: {pattern: "xyyx", s: "red blue blue red"}
+      expected: true
+    - input: {pattern: "xyyx", s: "red blue blue green"}
+      expected: false
+    - input: {pattern: "xy", s: "sun sun"}
+      expected: false
+  hidden:
+    - input: {pattern: "a", s: "solo"}
+      expected: true
+    - input: {pattern: "aa", s: "solo"}
+      expected: false
+    - input: {pattern: "a", s: "solo duet"}
+      expected: false
+    - input: {pattern: "aaa", s: "go go go"}
+      expected: true
+    - input: {pattern: "abc", s: "go go go"}
+      expected: false
+    - input: {pattern: "abc", s: "one two three"}
+      expected: true
+    - input: {pattern: "abba", s: "cat cat cat cat"}
+      expected: false
+    - input: {pattern: "zyxz", s: "up down left up"}
+      expected: true

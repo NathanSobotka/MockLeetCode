@@ -1,0 +1,124 @@
+slug: map-sum-pairs
+title: Map Sum Pairs
+difficulty: medium
+source: classic
+leetcode: {number: 677, url: "https://leetcode.com/problems/map-sum-pairs/"}
+lists: []
+concepts: [trees, hash-maps, strings]
+kind: class
+description: |
+  Implement `MapSum`, a string-to-number map that can sum by prefix:
+  - `MapSum()` starts empty.
+  - `insert(key, val)` sets `key` to `val`, **replacing** any old value.
+  - `sum(prefix)` returns the total of the values of all keys that start
+    with `prefix`.
+examples:
+  - input:
+      operations: [MapSum, insert, insert, sum, insert, sum, sum]
+      arguments: [[], [star, 4], [stop, 2], [st], [star, 10], [st], [sta]]
+    output: [null, null, null, 6, null, 12, 10]
+    explanation: "Re-inserting star replaces 4 with 10."
+constraints:
+  - "1 <= key/prefix length <= 50, lowercase letters"
+  - "1 <= val <= 1000; at most 5000 calls"
+signature:
+  class_name: MapSum
+  returns: "list"
+starter_code:
+  python: |
+    class MapSum:
+        def __init__(self):
+            pass
+
+        def insert(self, key: str, val: int) -> None:
+            pass
+
+        def sum(self, prefix: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class MapSum:
+        def __init__(self):
+            self.values = {}
+            self.root = {"#": 0}        # every trie node stores the total of the keys below it
+
+        def insert(self, key: str, val: int) -> None:
+            delta = val - self.values.get(key, 0)   # replacing: only add the difference
+            self.values[key] = val
+            node = self.root
+            node["#"] += delta
+            for ch in key:
+                node = node.setdefault(ch, {"#": 0})
+                node["#"] += delta
+
+        def sum(self, prefix: str) -> int:
+            node = self.root
+            for ch in prefix:
+                node = node.get(ch)
+                if node is None:
+                    return 0
+            return node["#"]
+brute_force:
+  python: |
+    class MapSum:
+        def __init__(self):
+            self.values = {}
+
+        def insert(self, key, val):
+            self.values[key] = val
+
+        def sum(self, prefix):
+            return sum(v for k, v in self.values.items() if k.startswith(prefix))
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 10), "large": rng.randint(1, 400), "max": 5000}[size]
+      letters = "ab" if size == "small" else "abc"
+      ops, args = ["MapSum"], [[]]
+      for _ in range(calls):
+          word = "".join(rng.choice(letters) for _ in range(rng.randint(1, 4 if size == "small" else 10)))
+          if rng.random() < 0.5:
+              ops.append("insert"); args.append([word, rng.randint(1, 1000)])
+          else:
+              ops.append("sum"); args.append([word[:rng.randint(1, len(word))]])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(key length) per call", space: "O(total letters)"}
+hints:
+  1: |
+    A trie finds all keys under a prefix, but adding them up on every query is
+    slow. Could each trie node keep a running total instead?
+  2: |
+    Store at every trie node the **sum of values of keys passing through it**.
+    `sum(prefix)` is then just a walk to the prefix's node. On `insert`, add
+    the value along the key's path.
+  3: |
+    The catch is replacement: inserting an existing key must not double count.
+    Keep a plain dict of current values and add only `delta = new − old` along
+    the path.
+    star=4, stop=2 → node "st" holds 6. star=10 → delta 6 → "st" holds 12.
+  4: |
+    ```
+    insert(k, v): delta = v - values.get(k, 0); values[k] = v
+                  for each node on k's path (root included): node.total += delta
+    sum(p): walk to p's node (0 if missing); return node.total
+    ```
+tests:
+  visible:
+    - input: {operations: [MapSum, insert, insert, sum, insert, sum, sum], arguments: [[], [star, 4], [stop, 2], [st], [star, 10], [st], [sta]]}
+      expected: [null, null, null, 6, null, 12, 10]
+  hidden:
+    - input: {operations: [MapSum, sum], arguments: [[], [a]]}
+      expected: [null, 0]
+    - input: {operations: [MapSum, insert, sum, sum], arguments: [[], [a, 5], [a], [b]]}
+      expected: [null, null, 5, 0]
+    - input: {operations: [MapSum, insert, sum], arguments: [[], [abc, 7], [abcd]]}
+      expected: [null, null, 0]
+    - input: {operations: [MapSum, insert, insert, sum], arguments: [[], [ab, 1], [ab, 9], [a]]}
+      expected: [null, null, null, 9]
+    - input: {operations: [MapSum, insert, insert, insert, sum, sum], arguments: [[], [cat, 3], [car, 4], [cow, 5], [ca], [c]]}
+      expected: [null, null, null, null, 7, 12]
+    - input: {operations: [MapSum, insert, insert, sum, sum], arguments: [[], [x, 1], [xx, 2], [x], [xx]]}
+      expected: [null, null, null, 3, 2]
+    - input: {operations: [MapSum, insert, sum, insert, sum], arguments: [[], [team, 1000], [tea], [tea, 1], [tea]]}
+      expected: [null, null, 1000, null, 1001]
+    - input: {operations: [MapSum, insert, insert, insert, sum], arguments: [[], [b, 2], [ba, 3], [bab, 4], [bab]]}
+      expected: [null, null, null, null, 4]

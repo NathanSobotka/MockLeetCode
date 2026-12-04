@@ -1,0 +1,113 @@
+slug: maximum-performance-of-a-team
+title: Maximum Performance of a Team
+difficulty: hard
+source: classic
+leetcode: {number: 1383, url: "https://leetcode.com/problems/maximum-performance-of-a-team/"}
+lists: []
+concepts: [heaps, greedy]
+description: |
+  Engineer `i` has `speed[i]` and `efficiency[i]`. Choose a team of **at most
+  `k`** engineers (at least one). Its performance is the **sum of their
+  speeds** times the **minimum efficiency** among them.
+
+  Return the maximum performance modulo `10^9 + 7` (maximise the true value
+  first, then take the remainder).
+examples:
+  - input: {n: 4, speed: [3, 8, 2, 6], efficiency: [6, 2, 9, 4], k: 2}
+    output: 36
+    explanation: "Engineers 0 and 3: (3 + 6) · min(6, 4) = 36."
+  - input: {n: 2, speed: [1, 1], efficiency: [5, 7], k: 1}
+    output: 7
+constraints:
+  - "1 <= k <= n <= 10^5"
+  - "1 <= speed[i] <= 10^5, 1 <= efficiency[i] <= 10^8"
+signature:
+  function: max_performance
+  params:
+    - {name: n, type: int}
+    - {name: speed, type: "list[int]"}
+    - {name: efficiency, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_performance(self, n: int, speed: List[int], efficiency: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def max_performance(self, n: int, speed: List[int], efficiency: List[int], k: int) -> int:
+            best, total, team = 0, 0, []    # team: min-heap of chosen speeds
+            # Try each engineer as the team's minimum efficiency, from most to least efficient.
+            for eff, spd in sorted(zip(efficiency, speed), reverse=True):
+                heapq.heappush(team, spd)
+                total += spd
+                if len(team) > k:                 # keep only the k fastest
+                    total -= heapq.heappop(team)
+                best = max(best, total * eff)     # everyone in `team` has efficiency >= eff
+            return best % (10**9 + 7)
+brute_force:
+  python: |
+    class Solution:
+        def max_performance(self, n, speed, efficiency, k):
+            from itertools import combinations
+            best = 0
+            for size in range(1, k + 1):
+                for team in combinations(range(n), size):
+                    best = max(best, sum(speed[i] for i in team) * min(efficiency[i] for i in team))
+            return best % (10**9 + 7)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 9), "max": 100000}[size]
+      top_s = 10 if size == "small" else 10**5
+      top_e = 10 if size == "small" else 10**8
+      return {"n": n, "speed": [rng.randint(1, top_s) for _ in range(n)],
+              "efficiency": [rng.randint(1, top_e) for _ in range(n)], "k": rng.randint(1, n)}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    Fix who has the **minimum efficiency** in the team. Given that, which
+    other engineers can join, and which should you pick?
+  2: |
+    If engineer X is the least efficient member, the others must have
+    efficiency ≥ X's, and you want the fastest k − 1 of them. Sort by efficiency
+    descending; as you go, keep the k fastest seen so far in a **min-heap of
+    speeds** with their running sum.
+  3: |
+    Sorted by efficiency: (9, 2), (6, 3), (4, 6), (2, 8), k = 2.
+    eff 9: {2} → 18. eff 6: {2, 3} → 30. eff 4: {3, 6} (drop 2) → 36. eff 2: {6, 8}
+    → 28. Best 36.
+  4: |
+    ```
+    for eff, spd in sorted(zip(efficiency, speed), reverse=True):
+        push(spd); total += spd
+        if len(heap) > k: total -= pop()
+        best = max(best, total * eff)
+    return best % MOD
+    ```
+tests:
+  visible:
+    - input: {n: 4, speed: [3, 8, 2, 6], efficiency: [6, 2, 9, 4], k: 2}
+      expected: 36
+    - input: {n: 2, speed: [1, 1], efficiency: [5, 7], k: 1}
+      expected: 7
+  hidden:
+    - input: {n: 1, speed: [5], efficiency: [5], k: 1}
+      expected: 25
+    - input: {n: 3, speed: [1, 2, 3], efficiency: [3, 2, 1], k: 3}
+      expected: 6
+    - input: {n: 3, speed: [10, 1, 1], efficiency: [1, 10, 10], k: 2}
+      expected: 20
+    - input: {n: 4, speed: [5, 5, 5, 5], efficiency: [1, 2, 3, 4], k: 4}
+      expected: 30
+    - input: {n: 3, speed: [100000, 100000, 100000], efficiency: [100000000, 100000000, 100000000], k: 3}
+      expected: 999790007
+    - input: {n: 5, speed: [6, 12, 4, 3, 9], efficiency: [8, 2, 6, 10, 5], k: 2}
+      expected: 75
+    - input: {n: 5, speed: [7, 1, 4, 9, 2], efficiency: [3, 8, 6, 2, 9], k: 3}
+      expected: 42
+    - input: {n: 6, speed: [4, 4, 4, 4, 4, 4], efficiency: [6, 5, 4, 3, 2, 1], k: 6}
+      expected: 48

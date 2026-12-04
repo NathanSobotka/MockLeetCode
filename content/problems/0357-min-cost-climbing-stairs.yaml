@@ -1,0 +1,97 @@
+slug: min-cost-climbing-stairs
+title: Min Cost Climbing Stairs
+difficulty: easy
+source: classic
+leetcode: {number: 746, url: "https://leetcode.com/problems/min-cost-climbing-stairs/"}
+lists: [neetcode150]
+concepts: [dynamic-programming]
+description: |
+  `cost[i]` is the price of stepping **off** step `i`. You may start on
+  step 0 or step 1, and from each step you climb 1 or 2 steps (paying that
+  step's cost). The top is just past the last step. Return the minimum total
+  cost to reach the top.
+examples:
+  - input: {cost: [4, 1, 6, 2]}
+    output: 3
+    explanation: "Start on step 1 (pay 1), jump to step 3 (pay 2), then to the top."
+  - input: {cost: [5, 5]}
+    output: 5
+constraints:
+  - "2 <= len(cost) <= 1000; 0 <= cost[i] <= 999"
+signature:
+  function: min_cost_climbing_stairs
+  params:
+    - {name: cost, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_cost_climbing_stairs(self, cost: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_cost_climbing_stairs(self, cost: List[int]) -> int:
+            # reach[i] = cheapest cost to stand on step i (steps 0 and 1 are free to start on)
+            two_back, one_back = 0, 0
+            for i in range(2, len(cost) + 1):     # i == len(cost) is the top
+                two_back, one_back = one_back, min(one_back + cost[i - 1], two_back + cost[i - 2])
+            return one_back
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def min_cost_climbing_stairs(self, cost):
+            n = len(cost)
+            @lru_cache(maxsize=None)
+            def from_step(i):                     # cheapest way to the top from step i
+                if i >= n:
+                    return 0
+                return cost[i] + min(from_step(i + 1), from_step(i + 2))
+            return min(from_step(0), from_step(1))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 7), "large": rng.randint(2, 100), "max": 1000}[size]
+      return {"cost": [rng.randint(0, 999) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    To stand on step i, you came from step i − 1 or step i − 2. What did each
+    option cost?
+  2: |
+    `reach[i] = min(reach[i−1] + cost[i−1], reach[i−2] + cost[i−2])`, with
+    `reach[0] = reach[1] = 0`. The answer is `reach[n]` (the top). Keep only
+    two values.
+  3: |
+    cost [4, 1, 6, 2]: reach 0, 0, then reach[2] = min(0 + 1, 0 + 4) = 1, reach[3] =
+    min(1 + 6, 0 + 1) = 1, reach[4] = min(1 + 2, 1 + 6) = 3.
+  4: |
+    ```
+    a = b = 0
+    for i in 2..n: a, b = b, min(b + cost[i-1], a + cost[i-2])
+    return b
+    ```
+tests:
+  visible:
+    - input: {cost: [4, 1, 6, 2]}
+      expected: 3
+    - input: {cost: [5, 5]}
+      expected: 5
+  hidden:
+    - input: {cost: [0, 0]}
+      expected: 0
+    - input: {cost: [3, 9]}
+      expected: 3
+    - input: {cost: [9, 3, 9]}
+      expected: 3
+    - input: {cost: [1, 1, 1, 1, 1]}
+      expected: 2
+    - input: {cost: [0, 999, 0, 999, 0]}
+      expected: 0
+    - input: {cost: [7, 2, 2, 7, 2, 2, 7]}
+      expected: 8
+    - input: {cost: [5, 8, 3, 1, 9, 4, 6, 2]}
+      expected: 15
+    - input: {cost: [999, 999, 999, 999, 999, 999]}
+      expected: 2997

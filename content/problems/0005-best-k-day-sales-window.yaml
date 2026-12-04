@@ -1,0 +1,100 @@
+slug: best-k-day-sales-window
+title: Best k-Day Sales Window
+difficulty: easy
+concepts: [sliding-window, arrays]
+description: |
+  A bakery records its profit for each day (a loss is a negative number). The
+  owner wants to plan a promotion that lasts exactly `k` **consecutive** days
+  and asks: across the history, what is the largest total profit any block of
+  `k` consecutive days ever made?
+
+  Return that largest total.
+examples:
+  - input: {profits: [3, -1, 4, 1, -5, 9], k: 2}
+    output: 5
+    explanation: "Two-day totals are 2, 3, 5, -4, 4. The best is 4 + 1 = 5."
+  - input: {profits: [-2, -3, -1], k: 3}
+    output: -6
+    explanation: "Only one block of 3 days exists."
+constraints:
+  - "1 <= k <= len(profits) <= 100000"
+  - "-10000 <= profits[i] <= 10000"
+signature:
+  function: best_window
+  params:
+    - {name: profits, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def best_window(self, profits: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def best_window(self, profits: List[int], k: int) -> int:
+            window = sum(profits[:k])
+            best = window
+            for i in range(k, len(profits)):
+                window += profits[i] - profits[i - k]
+                best = max(best, window)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def best_window(self, profits, k):
+            return max(sum(profits[i:i + k]) for i in range(len(profits) - k + 1))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 3000), "max": 100000}[size]
+      profits = [rng.randint(-10000, 10000) for _ in range(n)]
+      k = n // 2 if size == "max" else rng.randint(1, n)
+      return {"profits": profits, "k": k}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    How many different blocks of k consecutive days are there? When you move
+    from the block starting at day 0 to the one starting at day 1, which days
+    change?
+  2: |
+    Use a **fixed-size sliding window**: keep the current block's total and
+    update it as the window slides, instead of re-adding k numbers each time.
+  3: |
+    profits = [3, -1, 4, 1], k = 2. First window [3, -1] = 2, best = 2.
+    Slide: add 4, remove 3: 2 + 4 - 3 = 3, best = 3.
+    Slide: add 1, remove -1: 3 + 1 - (-1) = 5, best = 5.
+  4: |
+    ```
+    window = sum of first k values
+    best = window
+    for i from k to n - 1:
+        window += profits[i] - profits[i - k]
+        best = max(best, window)
+    return best
+    ```
+tests:
+  visible:
+    - input: {profits: [3, -1, 4, 1, -5, 9], k: 2}
+      expected: 5
+    - input: {profits: [-2, -3, -1], k: 3}
+      expected: -6
+    - input: {profits: [7], k: 1}
+      expected: 7
+  hidden:
+    - input: {profits: [-5, -1, -3], k: 1}
+      expected: -1
+    - input: {profits: [1, 2, 3, 4, 5], k: 5}
+      expected: 15
+    - input: {profits: [0, 0, 0, 0], k: 2}
+      expected: 0
+    - input: {profits: [10, -100, 10, 10], k: 2}
+      expected: 20
+    - input: {profits: [10000, 10000, -10000, 10000], k: 3}
+      expected: 10000
+    - input: {profits: [1, -1, 1, -1, 1], k: 3}
+      expected: 1
+    - input: {profits: [-1, 5], k: 1}
+      expected: 5
+    - input: {profits: [2, 2, 2, 9], k: 3}
+      expected: 13

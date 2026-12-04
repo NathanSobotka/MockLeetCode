@@ -1,0 +1,99 @@
+slug: 2-keys-keyboard
+title: 2 Keys Keyboard
+difficulty: medium
+source: classic
+leetcode: {number: 650, url: "https://leetcode.com/problems/2-keys-keyboard/"}
+lists: []
+concepts: [dynamic-programming, greedy]
+description: |
+  A notepad starts with one character `A`. You have two operations: **Copy
+  All** (copy everything currently on the screen) and **Paste** (append the
+  last copied text). Return the fewest operations needed to have exactly
+  `n` `A`s on the screen.
+examples:
+  - input: {n: 6}
+    output: 5
+    explanation: "Copy, paste (AA), copy, paste, paste (AAAAAA)."
+  - input: {n: 9}
+    output: 6
+constraints:
+  - "1 <= n <= 1000"
+signature:
+  function: min_steps
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_steps(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_steps(self, n: int) -> int:
+            # reaching n by copying a block of size d (d divides n) and pasting n/d − 1 times
+            # costs n/d operations; it splits n into prime factors, and the answer is their sum
+            steps, d = 0, 2
+            while n > 1:
+                while n % d == 0:
+                    steps += d
+                    n //= d
+                d += 1
+            return steps
+brute_force:
+  python: |
+    class Solution:
+        def min_steps(self, n):
+            best = [0] * (n + 1)                   # best[k]: fewest operations to get k A's
+            for k in range(2, n + 1):
+                best[k] = k                        # copy once at 1 A, then paste k − 1 times
+                for d in range(2, k):
+                    if k % d == 0:                 # build d A's, copy them, paste k/d − 1 times
+                        best[k] = min(best[k], best[d] + k // d)
+            return best[n]
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(1, 30), "large": rng.randint(1, 500), "max": 1000}[size]}
+complexity: {time: "O(√n)", space: "O(1)"}
+hints:
+  1: |
+    After a Copy All of d characters, every later length is a multiple of d
+    until the next copy. What does that say about the last block copied?
+  2: |
+    If the last copy had d characters, then d divides n and finishing costs
+    `n / d` operations (1 copy + n/d − 1 pastes). So `best[n] = min(best[d] +
+    n/d)` over divisors d. That minimum works out to the **sum of n's prime
+    factors**.
+  3: |
+    6 = 2 · 3 → 5 operations. 9 = 3 · 3 → 6. A prime p needs p (copy once,
+    paste p − 1 times). n = 1 needs 0.
+  4: |
+    ```
+    steps = 0; d = 2
+    while n > 1: while n % d == 0: steps += d; n //= d
+                 d += 1
+    ```
+tests:
+  visible:
+    - input: {n: 6}
+      expected: 5
+    - input: {n: 9}
+      expected: 6
+  hidden:
+    - input: {n: 1}
+      expected: 0
+    - input: {n: 2}
+      expected: 2
+    - input: {n: 7}
+      expected: 7
+    - input: {n: 16}
+      expected: 8
+    - input: {n: 100}
+      expected: 14
+    - input: {n: 997}
+      expected: 997
+    - input: {n: 512}
+      expected: 18
+    - input: {n: 1000}
+      expected: 21

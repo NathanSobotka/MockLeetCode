@@ -1,0 +1,160 @@
+slug: lowest-common-ancestor-of-a-bst
+title: Lowest Common Ancestor of a Binary Search Tree
+difficulty: medium
+source: classic
+leetcode: {number: 235, url: "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/"}
+lists: [blind75, neetcode150]
+concepts: [trees]
+description: |
+  `root` is a binary search tree with distinct values, and `p` and `q` are two
+  values that are both in the tree. Return the **value** of their lowest
+  common ancestor: the deepest node that has both `p` and `q` in its subtree.
+  A node counts as being in its own subtree, so a node can be the ancestor of
+  itself.
+examples:
+  - input: {root: [10, 4, 15, 2, 7, 12, 20], p: 2, q: 7}
+    output: 4
+  - input: {root: [10, 4, 15, 2, 7, 12, 20], p: 4, q: 7}
+    output: 4
+    explanation: "4 is an ancestor of 7 and of itself."
+constraints:
+  - "2 <= number of nodes <= 10^5"
+  - "values distinct; p != q; both present"
+signature:
+  function: lowest_common_ancestor
+  params:
+    - {name: root, type: TreeNode}
+    - {name: p, type: int}
+    - {name: q, type: int}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def lowest_common_ancestor(self, root: TreeNode, p: int, q: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def lowest_common_ancestor(self, root: TreeNode, p: int, q: int) -> int:
+            node = root
+            while True:
+                if p < node.val and q < node.val:
+                    node = node.left       # both are on the left
+                elif p > node.val and q > node.val:
+                    node = node.right      # both are on the right
+                else:
+                    return node.val        # they split here (or one of them is here)
+brute_force:
+  python: |
+    class Solution:
+        def lowest_common_ancestor(self, root, p, q):
+            def path(node, target, acc):
+                if not node:
+                    return None
+                acc = acc + [node.val]
+                if node.val == target:
+                    return acc
+                return path(node.left, target, acc) or path(node.right, target, acc)
+            a, b = path(root, p, []), path(root, q, [])
+            common = None
+            for x, y in zip(a, b):
+                if x != y:
+                    break
+                common = x
+            return common
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 500), "max": 100000}[size]
+      values = rng.sample(range(-10**9, 10**9) if size != "small" else range(0, 30), n)
+      p, q = rng.sample(values, 2)
+      return {"root": random_bst(rng, values), "p": p, "q": q}
+complexity: {time: "O(h)", space: "O(1)"}
+hints:
+  1: |
+    In a BST, comparing p and q with a node's value tells you which side each
+    of them is on. When must the current node be the answer?
+  2: |
+    Walk down from the root. If both values are smaller, go left; if both are
+    larger, go right. Otherwise they're on different sides (or one equals the
+    node), so this node is the lowest common ancestor.
+  3: |
+    p 2, q 7 in [10, 4, 15, 2, 7, …]: both < 10 → go to 4. 2 < 4 < 7 → split → 4.
+  4: |
+    ```
+    node = root
+    loop:
+        if p < node.val and q < node.val: node = node.left
+        elif p > node.val and q > node.val: node = node.right
+        else: return node.val
+    ```
+tests:
+  visible:
+    - input: {root: [10, 4, 15, 2, 7, 12, 20], p: 2, q: 7}
+      expected: 4
+    - input: {root: [10, 4, 15, 2, 7, 12, 20], p: 4, q: 7}
+      expected: 4
+  hidden:
+    - input: {root: [2, 1], p: 2, q: 1}
+      expected: 2
+    - input: {root: [2, null, 3], p: 3, q: 2}
+      expected: 2
+    - input: {root: [10, 4, 15, 2, 7, 12, 20], p: 2, q: 20}
+      expected: 10
+    - input: {root: [10, 4, 15, 2, 7, 12, 20], p: 12, q: 20}
+      expected: 15
+    - input: {root: [10, 4, 15, 2, 7, 12, 20], p: 7, q: 12}
+      expected: 10
+    - input: {root: [50, 30, 70, 20, 40, null, null, 10, 25], p: 10, q: 25}
+      expected: 20
+    - input: {root: [50, 30, 70, 20, 40, null, null, 10, 25], p: 25, q: 40}
+      expected: 30
+    - input: {root: [5, 3, 8, 1, 4, 7, 9], p: 9, q: 7}
+      expected: 8

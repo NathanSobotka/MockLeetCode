@@ -1,0 +1,121 @@
+slug: out-of-boundary-paths
+title: Out of Boundary Paths
+difficulty: medium
+source: classic
+leetcode: {number: 576, url: "https://leetcode.com/problems/out-of-boundary-paths/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  A ball sits at `(start_row, start_column)` on an `m × n` grid. Each move
+  sends it one cell up, down, left or right, possibly off the grid (and once
+  it's off, it stays off). Using at most `max_move` moves, count the move
+  sequences that take the ball off the grid. Return the count modulo
+  `10^9 + 7`.
+examples:
+  - input: {m: 2, n: 3, max_move: 2, start_row: 0, start_column: 1}
+    output: 6
+    explanation: "1 path leaves on the first move (up); 5 more leave on the second."
+  - input: {m: 3, n: 3, max_move: 1, start_row: 1, start_column: 1}
+    output: 0
+    explanation: "The centre is two steps from every edge."
+constraints:
+  - "1 <= m, n <= 50; 0 <= max_move <= 50; the start is inside the grid"
+signature:
+  function: find_paths
+  params:
+    - {name: m, type: int}
+    - {name: n, type: int}
+    - {name: max_move, type: int}
+    - {name: start_row, type: int}
+    - {name: start_column, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_paths(self, m: int, n: int, max_move: int, start_row: int, start_column: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_paths(self, m: int, n: int, max_move: int, start_row: int, start_column: int) -> int:
+            MOD = 10**9 + 7
+            ways = [[0] * n for _ in range(m)]   # ways to be at each cell after the current move count
+            ways[start_row][start_column] = 1
+            out = 0
+            for _ in range(max_move):
+                nxt = [[0] * n for _ in range(m)]
+                for r in range(m):
+                    for c in range(n):
+                        w = ways[r][c]
+                        if not w:
+                            continue
+                        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                            if 0 <= nr < m and 0 <= nc < n:
+                                nxt[nr][nc] = (nxt[nr][nc] + w) % MOD
+                            else:
+                                out = (out + w) % MOD     # this move leaves the grid
+                ways = nxt
+            return out
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def find_paths(self, m, n, max_move, start_row, start_column):
+            MOD = 10**9 + 7
+            @lru_cache(maxsize=None)
+            def count(k, r, c):           # sequences of at most k moves from (r, c) that exit
+                if not (0 <= r < m and 0 <= c < n):
+                    return 1
+                if k == 0:
+                    return 0
+                return sum(count(k - 1, r + dr, c + dc) for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1))) % MOD
+            return count(max_move, start_row, start_column)
+generator: |
+  def generate(rng, size):
+      m = {"small": rng.randint(1, 4), "large": rng.randint(1, 20), "max": 50}[size]
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 20), "max": 50}[size]
+      k = {"small": rng.randint(0, 4), "large": rng.randint(0, 30), "max": 50}[size]
+      return {"m": m, "n": n, "max_move": k, "start_row": rng.randrange(m), "start_column": rng.randrange(n)}
+complexity: {time: "O(max_move · m · n)", space: "O(m · n)"}
+hints:
+  1: |
+    Counting whole paths is hopeless: there are up to 4^50. What do you need to
+    know after each move to continue counting?
+  2: |
+    Only how many ways the ball can be on each cell. Each move, spread every
+    cell's count to its four neighbours; any count that crosses the edge is added
+    to the answer. Repeat `max_move` times, modulo 10⁹ + 7.
+  3: |
+    Example 1, start (0, 1) in a 2 × 3 grid: move 1: up exits (1); the ball is
+    now on (0, 0), (0, 2) or (1, 1). Move 2: (0, 0) exits 2 ways, (0, 2) 2 ways, (1, 1)
+    1 way → 1 + 5 = 6.
+  4: |
+    ```
+    ways[start] = 1; out = 0
+    repeat max_move: for each cell with w ways: for each direction:
+        inside → nxt[nb] += w; outside → out += w
+    ```
+tests:
+  visible:
+    - input: {m: 2, n: 3, max_move: 2, start_row: 0, start_column: 1}
+      expected: 6
+    - input: {m: 3, n: 3, max_move: 1, start_row: 1, start_column: 1}
+      expected: 0
+  hidden:
+    - input: {m: 1, n: 1, max_move: 0, start_row: 0, start_column: 0}
+      expected: 0
+    - input: {m: 1, n: 1, max_move: 1, start_row: 0, start_column: 0}
+      expected: 4
+    - input: {m: 1, n: 1, max_move: 3, start_row: 0, start_column: 0}
+      expected: 4
+    - input: {m: 3, n: 3, max_move: 2, start_row: 1, start_column: 1}
+      expected: 4
+    - input: {m: 4, n: 1, max_move: 3, start_row: 2, start_column: 0}
+      expected: 14
+    - input: {m: 5, n: 5, max_move: 6, start_row: 0, start_column: 4}
+      expected: 172
+    - input: {m: 8, n: 7, max_move: 16, start_row: 3, start_column: 2}
+      expected: 195229635
+    - input: {m: 10, n: 10, max_move: 25, start_row: 5, start_column: 5}
+      expected: 939308706

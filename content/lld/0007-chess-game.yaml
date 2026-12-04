@@ -1,0 +1,174 @@
+slug: chess-game
+title: Two-Player Chess Game
+difficulty: hard
+target_minutes: 55
+prompt: |
+  Design the core of a two-player chess game that could power an online chess site.
+
+  Two players take turns moving pieces on an 8x8 board. The system must reject illegal moves,
+  detect check, checkmate and stalemate, and record the move history so a game can be replayed.
+  Special moves (castling, en passant, pawn promotion) must be supported.
+
+  Focus on the game model and move validation, not the network or the UI.
+  Start by asking clarifying questions.
+
+stages:
+  clarify:
+    goal: "Clarify which rules are in scope, how games end, timing, and what the system must store."
+    interviewer_focus:
+      - Does the student list the special moves and end conditions (checkmate, stalemate, resignation, draw rules, time)?
+      - Do they ask about clocks/time controls and undo?
+      - Do they ask whether we need move notation and replay?
+      - Do they separate the rules engine from players and the UI?
+  classes:
+    goal: "Identify the classes for the game, board, pieces, moves and players, and who validates what."
+    interviewer_focus:
+      - Game, Board, Square/Position, Piece hierarchy, Move, Player, MoveHistory
+      - Who knows how a piece moves (the piece) vs whether a move is legal in this position (the game/rules)
+      - Move as an object (from, to, piece, captured, special type)
+      - Game status as an explicit enum or state
+  relationships:
+    goal: "Walk through making a move from input to updated game state, including the check test."
+    interviewer_focus:
+      - Validate turn -> piece's candidate moves -> path not blocked -> special rules -> does not leave own king in check
+      - Applying and undoing a Move on the board (needed for the check test and replay)
+      - After a move, detect check/checkmate/stalemate for the opponent
+      - What state must be tracked (castling rights, en passant square, move counters)
+  patterns:
+    goal: "Apply patterns that keep the rules correct, testable and extensible."
+    interviewer_focus:
+      - Polymorphic pieces (each piece generates its pseudo-legal moves)
+      - Command pattern for moves (execute/undo) and history
+      - Strategy/observer for players (human, AI) and spectators
+      - Immutable positions vs mutable board with undo (trade-offs)
+  new_requirement:
+    goal: "Extend the design to the new requirement."
+    interviewer_focus:
+      - Chess variants (e.g. Chess960) without forking the engine
+      - Time controls with increments and flagging on time
+      - Spectators and replays
+      - Which parts of the design change and which stay untouched
+
+rubric:
+  requirements:
+    strong: Lists special moves, all end conditions, time controls, undo and replay needs; separates rules from UI and networking.
+    weak: Only basic piece movement; forgets check rules, special moves or game end.
+  class_design:
+    strong: Game, Board, Piece subclasses, Position, Move objects, Player, history and explicit game status with clear ownership.
+    weak: Board class with huge methods; moves as raw coordinates; no Move object.
+  solid:
+    strong: Pieces generate their own moves (polymorphism); move execution is a command with undo; rule checks are separated and testable.
+    weak: One giant validate function with a switch on piece type.
+  extensibility:
+    strong: Variants, time controls, AI players and spectators can be added through new classes; the new requirement fits.
+    weak: Supporting a variant means copying and editing the whole engine.
+  edge_cases:
+    strong: Covers pinned pieces, castling through check, en passant timing, promotion choice, stalemate vs checkmate, threefold repetition and the fifty-move rule.
+    weak: Allows moves that leave the king in check, or ignores stalemate.
+
+hints:
+  1: Which question should a piece answer on its own, and which question needs knowledge of the whole board and game history?
+  2: Let each piece list the squares it could move to; let the game filter out moves that are blocked or leave your own king in check. Represent each move as an object you can apply and undo.
+  3: "Piece subclasses implement candidate_moves(board, from). Game.make_move(move): check it is that player's turn and that the move is among the piece's candidates; apply it (Move.execute), and if the mover's king is now attacked, undo it and reject. Track castling rights, the en passant target and move counters. After a legal move, if the opponent has no legal moves: checkmate if in check, otherwise stalemate."
+  4: |
+    legal_moves(player):
+      for piece in board.pieces(player):
+        for move in piece.candidate_moves(board) + special_moves(piece):
+          move.execute(board)
+          if not board.is_attacked(king_of(player), by=opponent): yield move
+          move.undo(board)
+    make_move(move):
+      require move in legal_moves(current)
+      move.execute(board); history.push(move); update_rights_and_counters(move)
+      status = checkmate if no legal_moves(opponent) and in_check(opponent) else stalemate if no legal_moves(opponent) else ongoing
+      switch turn
+
+new_requirement: |
+  The site wants to offer **Chess960** (back-rank pieces shuffled at the start, with adjusted
+  castling rules) and **timed games** with a per-move increment, where a player who runs out
+  of time loses unless the opponent cannot possibly checkmate.
+  How does your design change?
+
+reference_design: |
+  **Core idea:** pieces know how they move; the game knows what is legal; moves are commands
+  that can be executed and undone, which powers check detection, undo and replay.
+
+  ```mermaid
+  classDiagram
+    class Game {
+      +board: Board
+      +players: List~Player~
+      +turn: Color
+      +status: GameStatus
+      +history: List~Move~
+      +rules: RuleSet
+      +make_move(move)
+      +legal_moves(color) List~Move~
+    }
+    class Board {
+      +squares: Piece[8][8]
+      +piece_at(pos) Piece
+      +is_attacked(pos, by) bool
+    }
+    class Piece {
+      <<abstract>>
+      +color: Color
+      +candidate_moves(board, pos) List~Move~
+    }
+    class Move {
+      +from_pos: Position
+      +to_pos: Position
+      +piece: Piece
+      +captured: Piece
+      +execute(board)
+      +undo(board)
+    }
+    class RuleSet {
+      <<interface>>
+      +initial_setup() Board
+      +special_moves(game, piece) List~Move~
+    }
+    class Player {
+      <<interface>>
+      +choose_move(game) Move
+    }
+    class Clock {
+      +remaining: Map~Color,Duration~
+      +increment: Duration
+      +switch(color)
+    }
+    Game *-- Board
+    Game --> RuleSet
+    Game "1" o-- "2" Player
+    Game o-- Clock
+    Game "1" *-- "many" Move
+    Board o-- Piece
+    Piece <|-- King
+    Piece <|-- Queen
+    Piece <|-- Rook
+    Piece <|-- Bishop
+    Piece <|-- Knight
+    Piece <|-- Pawn
+    Move <|-- CastleMove
+    Move <|-- EnPassantMove
+    Move <|-- PromotionMove
+    RuleSet <|.. StandardRules
+    RuleSet <|.. Chess960Rules
+    Player <|.. HumanPlayer
+    Player <|.. EnginePlayer
+  ```
+
+  **Key decisions**
+  - Pseudo-legal generation per piece, then a legality filter by executing and undoing each move.
+  - Special moves are `Move` subclasses, so execute/undo stay correct for each case.
+  - Game state beyond the board (castling rights, en passant target, half-move clock, position
+    counts for repetition) is tracked explicitly.
+  - History of `Move` commands gives undo, replay and notation export.
+
+  **New requirement:** `Chess960Rules` implements `RuleSet` (shuffled setup, adjusted castling
+  targets); the engine is untouched. A `Clock` with increments is observed by the game; flag
+  fall ends the game unless the opponent has insufficient material (then it's a draw).
+
+  **Edge cases:** pinned pieces, castling out of/through/into check, en passant only on the
+  very next move, promotion piece choice, stalemate vs checkmate, threefold repetition,
+  fifty-move rule, insufficient material, resignation and draw offers.

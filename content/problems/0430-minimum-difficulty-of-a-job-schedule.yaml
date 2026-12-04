@@ -1,0 +1,116 @@
+slug: minimum-difficulty-of-a-job-schedule
+title: Minimum Difficulty of a Job Schedule
+difficulty: hard
+source: classic
+leetcode: {number: 1335, url: "https://leetcode.com/problems/minimum-difficulty-of-a-job-schedule/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Jobs must be done **in order**, and you must work for exactly `d` days,
+  finishing at least one job each day. A day's difficulty is the hardest job
+  done that day, and the schedule's difficulty is the sum over the days.
+  Given `job_difficulty`, return the minimum schedule difficulty, or `-1` if
+  there are fewer jobs than days.
+examples:
+  - input: {job_difficulty: [7, 2, 9, 4, 1], d: 2}
+    output: 10
+    explanation: "Day 1: 7, 2, 9, 4 (max 9). Day 2: 1. Total 10."
+  - input: {job_difficulty: [3, 3], d: 3}
+    output: -1
+constraints:
+  - "1 <= len(job_difficulty) <= 300; 0 <= job_difficulty[i] <= 1000; 1 <= d <= 10"
+signature:
+  function: min_difficulty
+  params:
+    - {name: job_difficulty, type: "list[int]"}
+    - {name: d, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_difficulty(self, job_difficulty: List[int], d: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_difficulty(self, job_difficulty: List[int], d: int) -> int:
+            jobs = job_difficulty
+            n = len(jobs)
+            if n < d:
+                return -1
+            INF = float("inf")
+            # prev[i]: cheapest way to finish jobs[:i] in the days used so far
+            prev = [INF] * (n + 1)
+            prev[0] = 0
+            for day in range(1, d + 1):
+                cur = [INF] * (n + 1)
+                for i in range(day, n - (d - day) + 1):   # leave at least one job per later day
+                    hardest = 0
+                    for j in range(i - 1, day - 2, -1):  # today's jobs are jobs[j:i]
+                        hardest = max(hardest, jobs[j])
+                        if prev[j] + hardest < cur[i]:
+                            cur[i] = prev[j] + hardest
+                prev = cur
+            return prev[n]
+brute_force:
+  python: |
+    from itertools import combinations
+
+    class Solution:
+        def min_difficulty(self, job_difficulty, d):
+            n = len(job_difficulty)
+            if n < d:
+                return -1
+            best = float("inf")
+            for cuts in combinations(range(1, n), d - 1):   # every way to split into d days
+                bounds = (0,) + cuts + (n,)
+                total = sum(max(job_difficulty[a:b]) for a, b in zip(bounds, bounds[1:]))
+                best = min(best, total)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 14), "max": 300}[size]
+      d = {"small": rng.randint(1, 4), "large": rng.randint(1, 6), "max": 10}[size]
+      return {"job_difficulty": [rng.randint(0, 1000) for _ in range(n)], "d": d}
+complexity: {time: "O(d · n²)", space: "O(n)"}
+hints:
+  1: |
+    The last day does some suffix of the jobs. If you knew the cheapest way to
+    do the earlier jobs in one fewer day, how would you finish?
+  2: |
+    `best[day][i]` = cheapest way to do the first i jobs in `day` days.
+    `best[day][i] = min over j of best[day−1][j] + max(jobs[j:i])`. Scan j
+    downwards from i − 1 so the running maximum updates in O(1).
+  3: |
+    [7, 2, 9, 4, 1], d = 2: putting the 9 with the 7 on day 1 costs 9, and the
+    last day does only the 1 → 10. Splitting after 7 costs 7 + 9 = 16.
+  4: |
+    ```
+    if n < d: return -1
+    prev = [0, inf, inf, ...]
+    for each day: cur[i] = min(prev[j] + max(jobs[j:i])) with a running max over j
+    return prev[n]
+    ```
+tests:
+  visible:
+    - input: {job_difficulty: [7, 2, 9, 4, 1], d: 2}
+      expected: 10
+    - input: {job_difficulty: [3, 3], d: 3}
+      expected: -1
+  hidden:
+    - input: {job_difficulty: [5], d: 1}
+      expected: 5
+    - input: {job_difficulty: [0, 0, 0], d: 3}
+      expected: 0
+    - input: {job_difficulty: [4, 1, 8], d: 1}
+      expected: 8
+    - input: {job_difficulty: [4, 1, 8], d: 3}
+      expected: 13
+    - input: {job_difficulty: [10, 1, 1, 1, 10], d: 2}
+      expected: 20
+    - input: {job_difficulty: [3, 7, 2, 8, 1, 6], d: 3}
+      expected: 15
+    - input: {job_difficulty: [1000, 0, 1000, 0, 1000, 0], d: 4}
+      expected: 2000
+    - input: {job_difficulty: [9, 8, 7, 6, 5, 4, 3, 2, 1], d: 5}
+      expected: 19

@@ -1,0 +1,120 @@
+slug: two-sum
+title: Two Sum
+difficulty: easy
+source: classic
+leetcode: {number: 1, url: "https://leetcode.com/problems/two-sum/"}
+lists: [blind75, neetcode150]
+concepts: [hash-maps, arrays]
+description: |
+  You're given a list of integers `nums` (in no particular order) and an
+  integer `target`. Exactly two entries, at different positions, add up to
+  `target`, and there is only one such pair.
+
+  Return the positions (0-based indices) of those two entries. The two indices
+  may be returned in either order.
+examples:
+  - input: {nums: [4, 11, 7, 2], target: 9}
+    output: [2, 3]
+    explanation: "nums[2] + nums[3] = 7 + 2 = 9."
+  - input: {nums: [5, 5, 1], target: 10}
+    output: [0, 1]
+    explanation: Two equal values at different positions count as a pair.
+constraints:
+  - "2 <= len(nums) <= 10000"
+  - "-10^9 <= nums[i], target <= 10^9"
+  - "Exactly one valid pair exists."
+signature:
+  function: two_sum
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: target, type: int}
+  returns: "list[int]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def two_sum(self, nums: List[int], target: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def two_sum(self, nums: List[int], target: int) -> List[int]:
+            seen = {}  # value -> index
+            for i, x in enumerate(nums):
+                j = seen.get(target - x)
+                if j is not None:
+                    return [j, i]
+                seen[x] = i
+            return []
+brute_force:
+  python: |
+    class Solution:
+        def two_sum(self, nums, target):
+            for i in range(len(nums)):
+                for j in range(i + 1, len(nums)):
+                    if nums[i] + nums[j] == target:
+                        return [i, j]
+            return []
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 2000), "max": 10000}[size]
+      span = 20 if size == "small" else 10**9
+      while True:
+          nums = [rng.randint(-span, span) for _ in range(n)]
+          i, j = rng.sample(range(n), 2)
+          target = nums[i] + nums[j]
+          if abs(target) > 10**9:
+              continue
+          # keep only inputs with exactly one valid pair
+          count, seen = 0, {}
+          for x in nums:
+              count += seen.get(target - x, 0)
+              seen[x] = seen.get(x, 0) + 1
+          if count == 1:
+              return {"nums": nums, "target": target}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    For each number, which *other* value would you need to find to reach the
+    target? How quickly can you check whether you've already seen that value?
+  2: |
+    Walk the list once and remember every value you've passed, along with its
+    index, in a **hash map**. Look up `target - x` before storing `x`.
+  3: |
+    nums = [4, 11, 7, 2], target = 9.
+    4: need 5, not seen, store {4: 0}. 11: need -2, store. 7: need 2, store.
+    2: need 7, seen at index 2, so the answer is [2, 3].
+  4: |
+    ```
+    seen = empty map
+    for i, x in nums:
+        if target - x in seen: return [seen[target - x], i]
+        seen[x] = i
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 11, 7, 2], target: 9}
+      expected: [2, 3]
+    - input: {nums: [5, 5, 1], target: 10}
+      expected: [0, 1]
+    - input: {nums: [3, 8], target: 11}
+      expected: [0, 1]
+  hidden:
+    - input: {nums: [-3, 4, 3, 90], target: 0}
+      expected: [0, 2]
+    - input: {nums: [0, 4, 3, 0], target: 0}
+      expected: [0, 3]
+    - input: {nums: [1, 2], target: 3}
+      expected: [0, 1]
+    - input: {nums: [-1000000000, 1000000000], target: 0}
+      expected: [0, 1]
+    - input: {nums: [12, 6, 19, 15, -4], target: 11}
+      expected: [3, 4]
+    - input: {nums: [6, 1, 6], target: 12}
+      expected: [0, 2]
+    - input: {nums: [10, -2, 33, 8, 1, 5], target: 38}
+      expected: [2, 5]
+    - input: {nums: [9, 8, 7, 1], target: 10}
+      expected: [0, 3]
+    - input: {nums: [1, 3, 5, 7, 9, 11, 13], target: 24}
+      expected: [5, 6]

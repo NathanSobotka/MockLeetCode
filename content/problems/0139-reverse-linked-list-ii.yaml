@@ -1,0 +1,117 @@
+slug: reverse-linked-list-ii
+title: Reverse Linked List II
+difficulty: medium
+source: classic
+leetcode: {number: 92, url: "https://leetcode.com/problems/reverse-linked-list-ii/"}
+lists: []
+concepts: [linked-lists]
+description: |
+  Reverse only the part of the linked list from position `left` to position
+  `right` (1-based, inclusive) and return the head. Try to do it in one pass.
+examples:
+  - input: {head: [10, 20, 30, 40, 50, 60], left: 2, right: 5}
+    output: [10, 50, 40, 30, 20, 60]
+  - input: {head: [8, 9], left: 1, right: 2}
+    output: [9, 8]
+constraints:
+  - "1 <= number of nodes n <= 500"
+  - "-500 <= val <= 500"
+  - "1 <= left <= right <= n"
+signature:
+  function: reverse_between
+  params:
+    - {name: head, type: ListNode}
+    - {name: left, type: int}
+    - {name: right, type: int}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def reverse_between(self, head: Optional[ListNode], left: int, right: int) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def reverse_between(self, head: Optional[ListNode], left: int, right: int) -> Optional[ListNode]:
+            dummy = ListNode(0, head)
+            before = dummy
+            for _ in range(left - 1):       # node just before the section
+                before = before.next
+            first = before.next             # will become the section's last node
+            for _ in range(right - left):   # move first.next to the front, repeatedly
+                moved = first.next
+                first.next = moved.next
+                moved.next = before.next
+                before.next = moved
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def reverse_between(self, head, left, right):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            vals[left - 1:right] = vals[left - 1:right][::-1]
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 500}[size]
+      left = rng.randint(1, n)
+      right = rng.randint(left, n)
+      return {"head": [rng.randint(-500, 500) for _ in range(n)], "left": left, "right": right}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    You need a handle on the node just **before** the section, because its
+    `next` will change. What if the section starts at the head?
+  2: |
+    Use a dummy node, walk to `before` (position left−1). Then, `right − left`
+    times, take the node after the section's original first node and move it to
+    the front of the section (right after `before`).
+  3: |
+    [10, 20, 30, 40, 50, 60], 2..5: before = 10, first = 20.
+    Move 30 → [10, 30, 20, 40, …]; move 40 → [10, 40, 30, 20, 50, 60];
+    move 50 → [10, 50, 40, 30, 20, 60].
+  4: |
+    ```
+    dummy = ListNode(0, head); before = dummy (advance left-1 times)
+    first = before.next
+    repeat right-left times:
+        moved = first.next
+        first.next = moved.next
+        moved.next = before.next
+        before.next = moved
+    return dummy.next
+    ```
+tests:
+  visible:
+    - input: {head: [10, 20, 30, 40, 50, 60], left: 2, right: 5}
+      expected: [10, 50, 40, 30, 20, 60]
+    - input: {head: [8, 9], left: 1, right: 2}
+      expected: [9, 8]
+  hidden:
+    - input: {head: [7], left: 1, right: 1}
+      expected: [7]
+    - input: {head: [1, 2, 3], left: 2, right: 2}
+      expected: [1, 2, 3]
+    - input: {head: [1, 2, 3], left: 1, right: 3}
+      expected: [3, 2, 1]
+    - input: {head: [1, 2, 3, 4], left: 1, right: 2}
+      expected: [2, 1, 3, 4]
+    - input: {head: [1, 2, 3, 4], left: 3, right: 4}
+      expected: [1, 2, 4, 3]
+    - input: {head: [-5, 0, 5, 10, 15], left: 2, right: 4}
+      expected: [-5, 10, 5, 0, 15]
+    - input: {head: [6, 6, 1, 6], left: 2, right: 3}
+      expected: [6, 1, 6, 6]
+    - input: {head: [9, 8, 7, 6, 5, 4, 3], left: 3, right: 7}
+      expected: [9, 8, 3, 4, 5, 6, 7]

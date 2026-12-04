@@ -1,0 +1,117 @@
+slug: grumpy-bookstore-owner
+title: Grumpy Bookstore Owner
+difficulty: medium
+source: classic
+leetcode: {number: 1052, url: "https://leetcode.com/problems/grumpy-bookstore-owner/"}
+lists: []
+concepts: [sliding-window, arrays]
+description: |
+  A shop is open for `n` minutes. `customers[i]` people visit during minute
+  `i`, and `grumpy[i]` is `1` if the owner is grumpy that minute (those
+  visitors leave unhappy) or `0` if not (they leave happy).
+
+  The owner knows a trick to stay calm for `minutes` **consecutive** minutes,
+  usable once. Return the largest possible number of happy visitors.
+examples:
+  - input: {customers: [3, 1, 4, 2, 5], grumpy: [0, 1, 1, 0, 1], minutes: 2}
+    output: 10
+    explanation: "Calm during minutes 1..2: 3 + 1 + 4 + 2 = 10 (minute 4 stays grumpy)."
+  - input: {customers: [6], grumpy: [1], minutes: 1}
+    output: 6
+constraints:
+  - "1 <= minutes <= n = len(customers) == len(grumpy) <= 20000"
+  - "0 <= customers[i] <= 1000"
+  - "grumpy[i] is 0 or 1"
+signature:
+  function: max_satisfied
+  params:
+    - {name: customers, type: "list[int]"}
+    - {name: grumpy, type: "list[int]"}
+    - {name: minutes, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_satisfied(self, customers: List[int], grumpy: List[int], minutes: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_satisfied(self, customers: List[int], grumpy: List[int], minutes: int) -> int:
+            base = sum(c for c, g in zip(customers, grumpy) if g == 0)
+            # extra = visitors rescued by the calm window; slide a window of `minutes`
+            extra = best_extra = 0
+            for i, (c, g) in enumerate(zip(customers, grumpy)):
+                extra += c * g
+                if i >= minutes:
+                    extra -= customers[i - minutes] * grumpy[i - minutes]
+                best_extra = max(best_extra, extra)
+            return base + best_extra
+brute_force:
+  python: |
+    class Solution:
+        def max_satisfied(self, customers, grumpy, minutes):
+            best = 0
+            n = len(customers)
+            for s in range(n - minutes + 1):
+                happy = 0
+                for i in range(n):
+                    if grumpy[i] == 0 or s <= i < s + minutes:
+                        happy += customers[i]
+                best = max(best, happy)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 500), "max": 20000}[size]
+      top = 6 if size == "small" else 1000
+      minutes = rng.randint(1, n) if size != "max" else n // 2
+      return {"customers": [rng.randint(0, top) for _ in range(n)],
+              "grumpy": [rng.randint(0, 1) for _ in range(n)],
+              "minutes": minutes}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Split the answer into two parts: visitors who are happy no matter what,
+    and visitors the trick rescues. Which part depends on where the trick is
+    used?
+  2: |
+    Count the always-happy visitors (grumpy = 0) once. Then slide a **window**
+    of length `minutes` and track how many *grumpy-minute* visitors it covers;
+    take the best window.
+  3: |
+    customers [3,1,4,2,5], grumpy [0,1,1,0,1], minutes 2: always happy 3 + 2 = 5.
+    Rescued per window: [0,1] → 1, [1,2] → 5, [2,3] → 4, [3,4] → 5. Best 5 →
+    total 10 (two windows tie).
+  4: |
+    ```
+    base = sum of customers[i] where grumpy[i] == 0
+    extra = best = 0
+    for i:
+        extra += customers[i] * grumpy[i]
+        if i >= minutes: extra -= customers[i-minutes] * grumpy[i-minutes]
+        best = max(best, extra)
+    return base + best
+    ```
+tests:
+  visible:
+    - input: {customers: [3, 1, 4, 2, 5], grumpy: [0, 1, 1, 0, 1], minutes: 2}
+      expected: 10
+    - input: {customers: [6], grumpy: [1], minutes: 1}
+      expected: 6
+  hidden:
+    - input: {customers: [6], grumpy: [0], minutes: 1}
+      expected: 6
+    - input: {customers: [0, 0, 0], grumpy: [1, 1, 1], minutes: 2}
+      expected: 0
+    - input: {customers: [1, 2, 3], grumpy: [1, 1, 1], minutes: 3}
+      expected: 6
+    - input: {customers: [4, 10, 10], grumpy: [1, 1, 0], minutes: 2}
+      expected: 24
+    - input: {customers: [5, 5, 5, 5], grumpy: [0, 0, 0, 0], minutes: 1}
+      expected: 20
+    - input: {customers: [2, 6, 6, 9], grumpy: [0, 0, 1, 1], minutes: 1}
+      expected: 17
+    - input: {customers: [1000, 1, 1, 1000], grumpy: [1, 0, 0, 1], minutes: 1}
+      expected: 1002
+    - input: {customers: [3, 8, 2, 7, 1, 9], grumpy: [1, 0, 1, 1, 0, 1], minutes: 3}
+      expected: 25

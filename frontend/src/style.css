@@ -1,0 +1,267 @@
+/* ===== Bento glass tokens (Phase 6; values copied from docs/design/bento/*.dc.html) ===== */
+:root {
+  --ink-bg: #0A0A0B;
+  --burgundy: #6D001A;
+  --cream: #F1E6CF;
+  --cream-muted: rgba(241,230,207,0.7);
+  --cream-faint: rgba(241,230,207,0.5);
+  --copper: #C8784E;
+  --on-cream: #0A0A0B;
+  --row: rgba(255,255,255,0.06);
+  --track: rgba(241,230,207,0.12);
+  --radius-card: 30px;
+  --radius-pill: 999px;
+
+  /* Old names kept as aliases, so components not yet restyled pick up the new palette. */
+  --bg: var(--ink-bg);
+  --panel: rgba(15,15,15,0.55);
+  --panel-2: rgba(241,230,207,0.08);
+  --border: rgba(241,230,207,0.12);
+  --text: var(--cream);
+  --muted: var(--cream-muted);
+  --accent: var(--cream);
+  --easy: var(--cream-muted);
+  --medium: var(--cream);
+  --hard: var(--copper);
+  --pass: var(--cream);
+  --fail: var(--copper);
+  --warn: var(--copper);
+  --radius: 8px;
+
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cream);
+  background: var(--ink-bg);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0A0A0B;
+  color: #F1E6CF;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+a {
+  color: #F1E6CF;
+  text-decoration: none;
+}
+
+code,
+pre,
+.mono {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 13px;
+}
+
+pre {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 4px 0;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-cream);
+  font-weight: 600;
+}
+
+button.success {
+  background: var(--pass);
+  border-color: var(--pass);
+  color: var(--on-cream);
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* layout */
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* bits */
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.badge-warn {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.diff-easy {
+  color: var(--easy);
+}
+
+.diff-medium {
+  color: var(--medium);
+}
+
+.diff-hard {
+  color: var(--hard);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.chip {
+  display: inline-block;
+  padding: 1px 8px;
+  margin: 2px 4px 2px 0;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chip.primary {
+  color: var(--text);
+}
+
+.markdown :is(h1, h2, h3) {
+  margin: 12px 0 6px;
+}
+
+.markdown p {
+  margin: 6px 0;
+}
+
+.markdown code {
+  background: var(--panel-2);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.markdown pre code {
+  background: none;
+  padding: 0;
+}
+
+/* "AI settings →" inside AI error messages (Phase 8). */
+.error-box .ai-settings {
+  margin-left: 6px;
+  color: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.error-box {
+  border: 1px solid var(--fail);
+  color: var(--fail);
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin: 12px 0;
+}
+
+
+/* ===== Bento glass: shared classes, verbatim from the mockup <helmet> ===== */
+.gd,.gt,.gl,.gi{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border-radius:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 30px 70px rgba(0,0,0,0.45)}
+.gd{background:rgba(15,15,15,0.55);border:1px solid rgba(241,230,207,0.12)}
+.gt{background:rgba(109,0,26,0.5);border:1px solid rgba(200,120,78,0.28)}
+.gl{background:rgba(42,10,18,0.62);border:1px solid rgba(241,230,207,0.38);color:#F1E6CF}
+.gi{background:rgba(241,230,207,0.08);border:1px solid rgba(241,230,207,0.16)}
+.d{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;line-height:0.88}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.05em}
+.mu{color:rgba(241,230,207,0.7)}
+.lm{color:rgba(241,230,207,0.7)}
+
+/* Without blur (or when the user asks for less transparency) glass turns nearly opaque,
+   so text contrast never depends on what happens to be behind a card. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .gd{background:rgba(15,15,15,0.92)} .gt{background:rgba(109,0,26,0.92)}
+  .gl{background:rgba(42,10,18,0.92)} .gi{background:rgba(30,28,26,0.92)}
+}
+@media (prefers-reduced-transparency: reduce) {
+  .gd{background:rgba(15,15,15,0.92)} .gt{background:rgba(109,0,26,0.92)}
+  .gl{background:rgba(42,10,18,0.92)} .gi{background:rgba(30,28,26,0.92)}
+}
+
+/* Page shell: root + per-screen glow layer + 4-column grid. */
+.bento-page{position:relative;min-height:960px;line-height:normal;overflow:hidden;background:#0A0A0B;font-family:Inter,system-ui,sans-serif;color:#F1E6CF}
+.bento-glow{position:absolute;inset:0;pointer-events:none}
+.bento-grid{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:24px}
+
+/* Buttons (links or <button>s). */
+.btn-primary,.btn-secondary{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 28px;border:0;border-radius:999px;font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;box-sizing:border-box}
+.btn-primary{background:#F1E6CF;color:#0A0A0B}
+.btn-secondary{background:rgba(255,255,255,0.08);color:#F1E6CF}
+.btn-sm{height:44px;padding:0 22px;font-size:12px}
+.btn-primary:disabled,.btn-secondary:disabled{opacity:0.5;cursor:default}
+.btn-primary:focus-visible,.btn-secondary:focus-visible,.pill-row:focus-visible{outline:2px solid #C8784E;outline-offset:2px}
+
+/* Pill list row. */
+.pill-row{display:flex;gap:14px;align-items:center;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,0.06)}
+
+/* Progress bar. */
+.bar-track{height:8px;border-radius:999px;background:rgba(241,230,207,0.12);overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:#F1E6CF}
+
+/* Responsive (not in the mockups): 2 columns at <=1100px, 1 column at <=700px. */
+@media (max-width: 1100px) {
+  .bento-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bento-grid > .span-3{grid-column:span 2}
+}
+@media (max-width: 700px) {
+  .bento-grid{grid-template-columns:minmax(0,1fr)}
+  .bento-grid > *{grid-column:auto !important;grid-row:auto !important}
+  .bento-page{min-height:100vh}
+}

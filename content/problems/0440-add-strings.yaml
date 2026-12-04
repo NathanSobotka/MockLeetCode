@@ -1,0 +1,97 @@
+slug: add-strings
+title: Add Strings
+difficulty: easy
+source: classic
+leetcode: {number: 415, url: "https://leetcode.com/problems/add-strings/"}
+lists: []
+concepts: [strings]
+description: |
+  `num1` and `num2` are non-negative integers written as decimal strings.
+  Return their sum as a string, without converting the inputs to integers
+  directly.
+examples:
+  - input: {num1: "999", num2: "1"}
+    output: "1000"
+  - input: {num1: "305", num2: "96"}
+    output: "401"
+constraints:
+  - "1 <= len(num1), len(num2) <= 10^4; digits only; no leading zeros except \"0\" itself"
+signature:
+  function: add_strings
+  params:
+    - {name: num1, type: str}
+    - {name: num2, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def add_strings(self, num1: str, num2: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def add_strings(self, num1: str, num2: str) -> str:
+            i, j, carry = len(num1) - 1, len(num2) - 1, 0
+            out = []
+            while i >= 0 or j >= 0 or carry:
+                total = carry
+                if i >= 0:
+                    total += ord(num1[i]) - 48     # digit value without int() on the whole string
+                    i -= 1
+                if j >= 0:
+                    total += ord(num2[j]) - 48
+                    j -= 1
+                out.append(chr(48 + total % 10))
+                carry = total // 10
+            return "".join(reversed(out))
+brute_force:
+  python: |
+    class Solution:
+        def add_strings(self, num1, num2):
+            return str(int(num1) + int(num2))
+generator: |
+  def generate(rng, size):
+      def num(L):
+          return "0" if L == 0 else str(rng.randint(1, 9)) + "".join(rng.choice("0123456789") for _ in range(L - 1))
+      top = {"small": 5, "large": 100, "max": 10000}[size]
+      a = num(rng.randint(0, top))
+      b = num(rng.randint(0, top))
+      if rng.random() < 0.3:
+          a = "9" * max(1, len(a))         # long carry chains
+      return {"num1": a, "num2": b}
+complexity: {time: "O(max(n, m))", space: "O(max(n, m))"}
+hints:
+  1: |
+    Add column by column from the right, as on paper. When do you stop?
+  2: |
+    Use two indices moving left and a carry. Continue while either number has
+    digits left **or** the carry is non-zero, then reverse the collected digits.
+  3: |
+    999 + 1: 9+1 = 10 → 0 carry 1, twice more, then the final carry gives 1000.
+  4: |
+    ```
+    while i >= 0 or j >= 0 or carry: total = carry + d1 + d2; out.append(total % 10); carry = total // 10
+    ```
+tests:
+  visible:
+    - input: {num1: "999", num2: "1"}
+      expected: "1000"
+    - input: {num1: "305", num2: "96"}
+      expected: "401"
+  hidden:
+    - input: {num1: "0", num2: "0"}
+      expected: "0"
+    - input: {num1: "0", num2: "7"}
+      expected: "7"
+    - input: {num1: "5", num2: "5"}
+      expected: "10"
+    - input: {num1: "1", num2: "99999"}
+      expected: "100000"
+    - input: {num1: "123456789", num2: "987654321"}
+      expected: "1111111110"
+    - input: {num1: "50", num2: "50"}
+      expected: "100"
+    - input: {num1: "1000000", num2: "1"}
+      expected: "1000001"
+    - input: {num1: "9999999999999999999999", num2: "9999999999999999999999"}
+      expected: "19999999999999999999998"

@@ -1,0 +1,118 @@
+slug: non-decreasing-subsequences
+title: Non-decreasing Subsequences
+difficulty: medium
+source: classic
+leetcode: {number: 491, url: "https://leetcode.com/problems/non-decreasing-subsequences/"}
+lists: []
+concepts: [backtracking, hash-maps]
+description: |
+  Return every **distinct** subsequence of `nums` that has at least two
+  elements and never decreases (each element ≥ the one before). A
+  subsequence keeps the original order but may skip elements. List them in
+  any order.
+examples:
+  - input: {nums: [3, 5, 5]}
+    output: [[3, 5], [3, 5, 5], [5, 5]]
+    explanation: "[3, 5] can be picked two ways but counts once."
+  - input: {nums: [9, 1]}
+    output: []
+constraints:
+  - "1 <= len(nums) <= 15; -100 <= nums[i] <= 100"
+signature:
+  function: find_subsequences
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[list[int]]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def find_subsequences(self, nums: List[int]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_subsequences(self, nums: List[int]) -> List[List[int]]:
+            result, current = [], []
+
+            def build(start):
+                if len(current) >= 2:
+                    result.append(current[:])
+                used_here = set()                # values already tried at this depth
+                for i in range(start, len(nums)):
+                    if nums[i] in used_here:
+                        continue                 # same value here ⇒ same subtree as before
+                    if current and nums[i] < current[-1]:
+                        continue
+                    used_here.add(nums[i])
+                    current.append(nums[i])
+                    build(i + 1)
+                    current.pop()
+
+            build(0)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def find_subsequences(self, nums):
+            n, out = len(nums), set()
+            for mask in range(1, 1 << n):
+                sub = [nums[i] for i in range(n) if mask >> i & 1]
+                if len(sub) >= 2 and all(a <= b for a, b in zip(sub, sub[1:])):
+                    out.add(tuple(sub))
+            return [list(t) for t in out]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 10), "max": 15}[size]
+      span = rng.choice([2, 5, 100]) if size != "max" else 100
+      nums = [rng.randint(-span, span) for _ in range(n)]
+      if size == "max":
+          nums.sort()                               # the worst case: every subset qualifies
+      return {"nums": nums}
+complexity: {time: "O(n · 2^n)", space: "O(n) besides the output"}
+hints:
+  1: |
+    It's the subset search again, with two twists: you may only append values
+    ≥ the last one, and equal values create duplicate results. You can't sort
+    the input here. Why not, and how else can you avoid duplicates?
+  2: |
+    Sorting would change which subsequences exist. Instead, at each depth of
+    the backtracking keep a **set of values already tried**: choosing the same
+    value again at the same depth (from a later index) would only produce
+    results you've already listed.
+  3: |
+    [3, 5, 5]: depth 0 tries 3 → [3, 5] (first 5) → [3, 5, 5]; the second 5 at depth
+    1 is skipped (5 already used there). Depth 0 then tries 5 → [5, 5]; the last 5
+    at depth 0 is skipped.
+  4: |
+    ```
+    def build(start):
+        if len(cur) >= 2: save copy
+        used = set()
+        for i in range(start, n):
+            skip if nums[i] in used or nums[i] < cur[-1]
+            used.add(nums[i]); cur.append(nums[i]); build(i + 1); cur.pop()
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 5, 5]}
+      expected: [[5, 5], [3, 5, 5], [3, 5]]
+    - input: {nums: [9, 1]}
+      expected: []
+  hidden:
+    - input: {nums: [4]}
+      expected: []
+    - input: {nums: [2, 2]}
+      expected: [[2, 2]]
+    - input: {nums: [1, 2, 3]}
+      expected: [[2, 3], [1, 2], [1, 3], [1, 2, 3]]
+    - input: {nums: [3, 2, 1]}
+      expected: []
+    - input: {nums: [1, 1, 1, 1]}
+      expected: [[1, 1], [1, 1, 1], [1, 1, 1, 1]]
+    - input: {nums: [-1, 5, -1, 5]}
+      expected: [[-1, 5, 5], [5, 5], [-1, -1, 5], [-1, -1], [-1, 5]]
+    - input: {nums: [7, 3, 7, 3, 7]}
+      expected: [[7, 7], [3, 7, 7], [3, 7], [3, 3, 7], [7, 7, 7], [3, 3]]
+    - input: {nums: [1, 3, 2, 4, 3, 5]}
+      expected: [[3, 4], [1, 3, 3], [1, 2, 5], [3, 3, 5], [1, 3, 3, 5], [1, 4, 5], [2, 5], [1, 3], [2, 4, 5], [4, 5], [3, 3], [1, 2, 4], [1, 2, 4, 5], [2, 4], [1, 2], [1, 3, 4, 5], [1, 5], [1, 3, 5], [2, 3, 5], [3, 5], [1, 2, 3, 5], [1, 2, 3], [1, 3, 4], [1, 4], [2, 3], [3, 4, 5]]

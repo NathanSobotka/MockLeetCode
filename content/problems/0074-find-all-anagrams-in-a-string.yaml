@@ -1,0 +1,104 @@
+slug: find-all-anagrams-in-a-string
+title: Find All Anagrams in a String
+difficulty: medium
+source: classic
+leetcode: {number: 438, url: "https://leetcode.com/problems/find-all-anagrams-in-a-string/"}
+lists: []
+concepts: [sliding-window, hash-maps, strings]
+description: |
+  Return every starting index `i` in `s` such that the piece of `s` beginning
+  at `i` with length `len(p)` is an **anagram** of `p` (the same letters, the
+  same number of times each). Return the indexes in increasing order.
+examples:
+  - input: {s: "stopspot", p: "tops"}
+    output: [0, 1, 4]
+    explanation: '"stop" (0), "tops" (1) and "spot" (4) are anagrams of "tops"; "opsp" and "pspo" are not.'
+  - input: {s: "aaab", p: "ab"}
+    output: [2]
+constraints:
+  - "1 <= len(s), len(p) <= 30000"
+  - "lowercase English letters only"
+signature:
+  function: find_anagrams
+  params:
+    - {name: s, type: str}
+    - {name: p, type: str}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def find_anagrams(self, s: str, p: str) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_anagrams(self, s: str, p: str) -> List[int]:
+            m = len(p)
+            need = [0] * 26
+            have = [0] * 26
+            for ch in p:
+                need[ord(ch) - 97] += 1
+            out = []
+            for i, ch in enumerate(s):
+                have[ord(ch) - 97] += 1
+                if i >= m:
+                    have[ord(s[i - m]) - 97] -= 1
+                if i >= m - 1 and have == need:
+                    out.append(i - m + 1)
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def find_anagrams(self, s, p):
+            target = sorted(p)
+            return [i for i in range(len(s) - len(p) + 1) if sorted(s[i:i + len(p)]) == target]
+generator: |
+  def generate(rng, size):
+      m = {"small": rng.randint(1, 3), "large": rng.randint(1, 30), "max": 3000}[size]
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 1000), "max": 30000}[size]
+      letters = "ab" if size != "large" else "abcd"
+      return {"s": "".join(rng.choice(letters) for _ in range(n)),
+              "p": "".join(rng.choice(letters) for _ in range(m))}
+complexity: {time: "O(26 · len(s))", space: "O(26)"}
+hints:
+  1: |
+    It's the "is there a rearrangement of p inside s" problem, except you
+    report every place it happens instead of stopping at the first.
+  2: |
+    Fixed-size **sliding window** of length `len(p)` with 26 letter counters.
+    Each step, add the entering letter, remove the leaving one, and compare
+    with the counts of `p`.
+  3: |
+    s = "aaab", p = "ab": windows "aa" (0), "aa" (1), "ab" (2) ✓ → [2].
+  4: |
+    ```
+    need = counts of p; have = 26 zeros; out = []
+    for i, ch in s:
+        have[ch]++
+        if i >= m: have[s[i-m]]--
+        if i >= m-1 and have == need: out.append(i - m + 1)
+    return out
+    ```
+tests:
+  visible:
+    - input: {s: "stopspot", p: "tops"}
+      expected: [0, 1, 4]
+    - input: {s: "aaab", p: "ab"}
+      expected: [2]
+  hidden:
+    - input: {s: "a", p: "a"}
+      expected: [0]
+    - input: {s: "a", p: "b"}
+      expected: []
+    - input: {s: "ab", p: "abc"}
+      expected: []
+    - input: {s: "abab", p: "ab"}
+      expected: [0, 1, 2]
+    - input: {s: "aaaa", p: "aa"}
+      expected: [0, 1, 2]
+    - input: {s: "xyzzyx", p: "zyx"}
+      expected: [0, 3]
+    - input: {s: "listensilent", p: "enlist"}
+      expected: [0, 3, 6]
+    - input: {s: "bbbbbbb", p: "a"}
+      expected: []

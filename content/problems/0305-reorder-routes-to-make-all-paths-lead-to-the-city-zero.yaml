@@ -1,0 +1,119 @@
+slug: reorder-routes-to-make-all-paths-lead-to-the-city-zero
+title: Reorder Routes to Make All Paths Lead to the City Zero
+difficulty: medium
+source: classic
+leetcode: {number: 1466, url: "https://leetcode.com/problems/reorder-routes-to-make-all-paths-lead-to-the-city-zero/"}
+lists: []
+concepts: [graphs, trees]
+description: |
+  There are `n` cities `0 … n−1` and `n − 1` one-way roads: `connections[i] =
+  [a, b]` is a road from `a` to `b`. Ignoring direction, the roads form a
+  tree. Return the minimum number of roads to reverse so that **every** city
+  can drive to city `0`.
+examples:
+  - input: {n: 5, connections: [[0, 1], [2, 1], [3, 0], [3, 4]]}
+    output: 2
+    explanation: "Reverse 0→1 and 3→4."
+  - input: {n: 3, connections: [[0, 1], [1, 2]]}
+    output: 2
+constraints:
+  - "2 <= n <= 5 * 10^4"
+signature:
+  function: min_reorder
+  params:
+    - {name: n, type: int}
+    - {name: connections, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_reorder(self, n: int, connections: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_reorder(self, n: int, connections: List[List[int]]) -> int:
+            graph = [[] for _ in range(n)]
+            for a, b in connections:
+                graph[a].append((b, 1))      # original direction a → b: costs 1 if we walk it from a
+                graph[b].append((a, 0))      # walking it backwards (b to a) is free
+            seen = [False] * n
+            seen[0] = True
+            stack, flips = [0], 0
+            while stack:                     # walk outward from 0; every road pointing away must flip
+                v = stack.pop()
+                for w, cost in graph[v]:
+                    if not seen[w]:
+                        seen[w] = True
+                        flips += cost
+                        stack.append(w)
+            return flips
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def min_reorder(self, n, connections):
+            adj = [[] for _ in range(n)]
+            for a, b in connections:
+                adj[a].append(b); adj[b].append(a)
+            depth = [-1] * n
+            depth[0] = 0
+            q = deque([0])
+            while q:
+                v = q.popleft()
+                for w in adj[v]:
+                    if depth[w] < 0:
+                        depth[w] = depth[v] + 1; q.append(w)
+            # a road must be reversed iff it points from the city nearer 0 to the one farther away
+            return sum(1 for a, b in connections if depth[b] > depth[a])
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 6), "large": rng.randint(2, 200), "max": 50000}[size]
+      roads = []
+      for v in range(1, n):
+          u = rng.randrange(v)
+          roads.append([u, v] if rng.random() < 0.5 else [v, u])
+      rng.shuffle(roads)
+      return {"n": n, "connections": roads}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Root the tree at city 0. For everyone to reach 0, which way must every
+    road point?
+  2: |
+    Every road must point **toward** 0 (from child to parent). Traverse the
+    tree from 0 ignoring directions, but remember each road's original
+    direction: a road you walk along in its own direction points away from 0
+    and must be reversed.
+  3: |
+    From 0: road 0→1 points away → flip. Road 3→0 points toward 0 → fine. From
+    1: road 2→1 → fine. From 3: road 3→4 → flip. Total 2.
+  4: |
+    ```
+    graph[a] gets (b, 1); graph[b] gets (a, 0)
+    DFS from 0: when visiting w from v via (w, cost): flips += cost
+    ```
+tests:
+  visible:
+    - input: {n: 5, connections: [[0, 1], [2, 1], [3, 0], [3, 4]]}
+      expected: 2
+    - input: {n: 3, connections: [[0, 1], [1, 2]]}
+      expected: 2
+  hidden:
+    - input: {n: 2, connections: [[0, 1]]}
+      expected: 1
+    - input: {n: 2, connections: [[1, 0]]}
+      expected: 0
+    - input: {n: 4, connections: [[1, 0], [2, 0], [3, 0]]}
+      expected: 0
+    - input: {n: 4, connections: [[0, 1], [0, 2], [0, 3]]}
+      expected: 3
+    - input: {n: 5, connections: [[4, 3], [3, 2], [2, 1], [1, 0]]}
+      expected: 0
+    - input: {n: 5, connections: [[0, 4], [4, 3], [3, 2], [2, 1]]}
+      expected: 4
+    - input: {n: 6, connections: [[2, 0], [2, 1], [3, 2], [4, 3], [3, 5]]}
+      expected: 2
+    - input: {n: 7, connections: [[0, 1], [2, 0], [1, 3], [4, 1], [5, 2], [2, 6]]}
+      expected: 3

@@ -1,0 +1,114 @@
+slug: frog-jump
+title: Frog Jump
+difficulty: hard
+source: classic
+leetcode: {number: 403, url: "https://leetcode.com/problems/frog-jump/"}
+lists: []
+concepts: [dynamic-programming, hash-maps]
+description: |
+  Stones sit in a river at the increasing positions `stones` (the first is
+  always 0). A frog starts on the first stone, and its first jump must be
+  exactly 1 unit. If its previous jump was `k` units, its next jump must be
+  `k − 1`, `k` or `k + 1` units, and always forward. It may land only on
+  stones. Return `true` if the frog can reach the last stone.
+examples:
+  - input: {stones: [0, 1, 3, 6, 10, 15, 16, 21]}
+    output: true
+    explanation: "Jumps 1, 2, 3, 4, 5, then 6 from 15 to 21."
+  - input: {stones: [0, 2]}
+    output: false
+    explanation: "The first jump must be 1 unit."
+constraints:
+  - "2 <= len(stones) <= 2000; 0 = stones[0] < stones[1] < … <= 2^31 − 1"
+signature:
+  function: can_cross
+  params:
+    - {name: stones, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def can_cross(self, stones: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def can_cross(self, stones: List[int]) -> bool:
+            # for every stone, the set of jump lengths that can land the frog on it
+            arrive = {s: set() for s in stones}
+            arrive[0].add(0)                        # "jumped 0" so the first jump is 0 + 1
+            for s in stones:
+                for k in arrive[s]:
+                    for step in (k - 1, k, k + 1):
+                        if step > 0 and s + step in arrive:
+                            arrive[s + step].add(step)
+            return bool(arrive[stones[-1]])
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def can_cross(self, stones):
+            spots = set(stones)
+            last = stones[-1]
+            @lru_cache(maxsize=None)
+            def can(pos, k):                        # DFS from (position, last jump)
+                if pos == last:
+                    return True
+                return any(can(pos + j, j) for j in (k - 1, k, k + 1) if j > 0 and pos + j in spots)
+            return can(0, 0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 100), "max": 2000}[size]
+      stones, pos, k = [0], 0, 0
+      while len(stones) < n:                    # mostly a real frog route...
+          k = max(1, k + rng.choice([-1, 0, 1])) if rng.random() < 0.85 else k + rng.randint(2, 4)
+          pos += k
+          stones.append(pos)
+          if rng.random() < 0.3 and len(stones) < n:   # ...plus decoy stones
+              stones.append(pos + rng.randint(1, 3))
+              pos = stones[-1]
+      return {"stones": sorted(set(stones))[:n]}
+complexity: {time: "O(n²)", space: "O(n²)"}
+hints:
+  1: |
+    The frog's future depends on two things: which stone it's on and how long
+    its last jump was. How many such states can there be?
+  2: |
+    At most n per stone (a jump can't be longer than the number of stones
+    passed). Store, for each stone, the set of jump lengths that reach it, and
+    sweep the stones in order, pushing k − 1, k, k + 1 forward.
+  3: |
+    In example 1 the stones are reached with jumps 1, 2, 3, 4, 5. Stone 16 is a
+    decoy: from 15 the last jump was 5, so the next jump is 4, 5 or 6, and 6 lands
+    on 21.
+  4: |
+    ```
+    arrive = {s: set()}; arrive[0] = {0}
+    for s in stones: for k in arrive[s]: for step in (k-1, k, k+1):
+        if step > 0 and s + step is a stone: arrive[s + step].add(step)
+    return arrive[last] is non-empty
+    ```
+tests:
+  visible:
+    - input: {stones: [0, 1, 3, 6, 10, 15, 16, 21]}
+      expected: true
+    - input: {stones: [0, 2]}
+      expected: false
+  hidden:
+    - input: {stones: [0, 1]}
+      expected: true
+    - input: {stones: [0, 1, 2, 3, 4, 5]}
+      expected: true
+    - input: {stones: [0, 1, 2, 4, 6, 9, 13, 18]}
+      expected: true
+    - input: {stones: [0, 1, 3, 6, 7]}
+      expected: false
+    - input: {stones: [0, 1, 2, 4, 7, 11]}
+      expected: true
+    - input: {stones: [0, 1, 4]}
+      expected: false
+    - input: {stones: [0, 1, 3, 4, 5, 7, 9, 10, 12]}
+      expected: true
+    - input: {stones: [0, 1, 3, 7, 8]}
+      expected: false

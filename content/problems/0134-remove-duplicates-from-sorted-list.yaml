@@ -1,0 +1,104 @@
+slug: remove-duplicates-from-sorted-list
+title: Remove Duplicates from Sorted List
+difficulty: easy
+source: classic
+leetcode: {number: 83, url: "https://leetcode.com/problems/remove-duplicates-from-sorted-list/"}
+lists: []
+concepts: [linked-lists]
+description: |
+  `head` is a sorted linked list. Remove nodes so that each value appears only
+  **once**, keeping the list sorted, and return the head.
+examples:
+  - input: {head: [1, 1, 4, 6, 6, 6, 9]}
+    output: [1, 4, 6, 9]
+  - input: {head: [2, 2]}
+    output: [2]
+constraints:
+  - "0 <= number of nodes <= 300"
+  - "-100 <= val <= 100, sorted"
+signature:
+  function: delete_duplicates
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def delete_duplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def delete_duplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            cur = head
+            while cur and cur.next:
+                if cur.next.val == cur.val:
+                    cur.next = cur.next.next   # skip the copy; stay put to check the next one
+                else:
+                    cur = cur.next
+            return head
+brute_force:
+  python: |
+    class Solution:
+        def delete_duplicates(self, head):
+            vals = []
+            while head:
+                if not vals or vals[-1] != head.val:
+                    vals.append(head.val)
+                head = head.next
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 150), "max": 300}[size]
+      span = 4 if size == "small" else 100
+      return {"head": sorted(rng.randint(-span, span) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    In a sorted list, where are all copies of a value?
+  2: |
+    Copies are **adjacent**. Walk with one pointer: if the next node has the
+    same value, unlink it (`cur.next = cur.next.next`) and check again;
+    otherwise move on.
+  3: |
+    [6, 6, 6]: at the first 6, next is 6 → unlink, next is 6 → unlink, next is
+    None → done. Don't advance after unlinking, or you'd miss a third copy.
+  4: |
+    ```
+    cur = head
+    while cur and cur.next:
+        if cur.next.val == cur.val: cur.next = cur.next.next
+        else: cur = cur.next
+    return head
+    ```
+tests:
+  visible:
+    - input: {head: [1, 1, 4, 6, 6, 6, 9]}
+      expected: [1, 4, 6, 9]
+    - input: {head: [2, 2]}
+      expected: [2]
+  hidden:
+    - input: {head: []}
+      expected: []
+    - input: {head: [5]}
+      expected: [5]
+    - input: {head: [1, 2, 3]}
+      expected: [1, 2, 3]
+    - input: {head: [0, 0, 0, 0]}
+      expected: [0]
+    - input: {head: [-100, -100, 100, 100]}
+      expected: [-100, 100]
+    - input: {head: [1, 2, 2, 3, 3, 3]}
+      expected: [1, 2, 3]
+    - input: {head: [-5, -3, -3, 0, 8, 8]}
+      expected: [-5, -3, 0, 8]
+    - input: {head: [7, 7, 8]}
+      expected: [7, 8]

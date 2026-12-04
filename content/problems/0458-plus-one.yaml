@@ -1,0 +1,90 @@
+slug: plus-one
+title: Plus One
+difficulty: easy
+source: classic
+leetcode: {number: 66, url: "https://leetcode.com/problems/plus-one/"}
+lists: []
+concepts: [arrays]
+description: |
+  `digits` holds a non-negative integer, most significant digit first, with
+  no leading zeros (except the number 0 itself). Add one and return the
+  resulting digits.
+examples:
+  - input: {digits: [4, 9, 9]}
+    output: [5, 0, 0]
+  - input: {digits: [9, 9, 9, 9]}
+    output: [1, 0, 0, 0, 0]
+constraints:
+  - "1 <= len(digits) <= 100; 0 <= digits[i] <= 9"
+signature:
+  function: plus_one
+  params:
+    - {name: digits, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def plus_one(self, digits: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def plus_one(self, digits: List[int]) -> List[int]:
+            out = digits[:]
+            for i in range(len(out) - 1, -1, -1):
+                if out[i] < 9:
+                    out[i] += 1               # no carry: done
+                    return out
+                out[i] = 0                    # 9 + 1 = 10: write 0 and carry on
+            return [1] + out                  # every digit was 9
+brute_force:
+  python: |
+    class Solution:
+        def plus_one(self, digits):
+            return [int(c) for c in str(int("".join(map(str, digits))) + 1)]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 30), "max": 100}[size]
+      d = [rng.randint(1, 9)] + [rng.choice([9, 9, rng.randint(0, 9)]) for _ in range(n - 1)]
+      if rng.random() < 0.15:
+          d = [0]
+      return {"digits": d}
+complexity: {time: "O(n)", space: "O(1) besides the output"}
+hints:
+  1: |
+    Adding one only changes the last digit, unless it's a 9. What happens then?
+  2: |
+    Walk from the right: a 9 becomes 0 and the carry moves left; the first digit
+    below 9 just increases by one and you stop. If every digit was 9, put a 1 in
+    front.
+  3: |
+    [4, 9, 9]: 9 → 0, 9 → 0, 4 → 5 → [5, 0, 0].
+  4: |
+    ```
+    for i from the right: if digits[i] < 9: digits[i] += 1; return digits
+                          digits[i] = 0
+    return [1] + digits
+    ```
+tests:
+  visible:
+    - input: {digits: [4, 9, 9]}
+      expected: [5, 0, 0]
+    - input: {digits: [9, 9, 9, 9]}
+      expected: [1, 0, 0, 0, 0]
+  hidden:
+    - input: {digits: [0]}
+      expected: [1]
+    - input: {digits: [5]}
+      expected: [6]
+    - input: {digits: [3, 1, 7]}
+      expected: [3, 1, 8]
+    - input: {digits: [8, 9]}
+      expected: [9, 0]
+    - input: {digits: [1, 0, 9, 9]}
+      expected: [1, 1, 0, 0]
+    - input: {digits: [2, 9, 0, 9]}
+      expected: [2, 9, 1, 0]
+    - input: {digits: [9, 8, 9, 9, 9]}
+      expected: [9, 9, 0, 0, 0]
+    - input: {digits: [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}
+      expected: [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]

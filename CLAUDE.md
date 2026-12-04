@@ -1,0 +1,61 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+MockLeetCode: a single-user, local interview-practice app (LeetCode-style problems, concept roadmap, Claude-powered help/review planned). Backend: FastAPI + SQLAlchemy/SQLite + a code-execution sandbox + a content pipeline, with routers in `app/api/` (problems, learning). Frontend: Vue 3 + Vite + TypeScript + Monaco in `frontend/` (`npm run dev` on :5173 proxies `/api` to :8000; `npm test` runs vitest; `npm run build` runs vue-tsc and the production build). LLM features (Phase 3) are not built yet. Versions and setup steps are in `README.md`. Development happens on Windows.
+
+## Working style
+
+While coding, write in-depth notes as you go. For each change, explain what you are doing and why: the design choice, the alternatives you considered, how the piece fits into the rest of the system, and any tricky details or edge cases. Don't hold all the explanation for a short summary at the end. The user is a student and uses this project to learn, so detailed reasoning is wanted, not just the diff.
+
+## Commands
+
+All backend commands run from `backend/` with the venv at `backend/.venv` (`backend\.venv\Scripts\python`). Settings come from env vars or a repo-root `.env` (see `app/config.py`): `SANDBOX_MODE` (`docker` default | `local`), `DATABASE_URL` (default `data/app.db`), `ANTHROPIC_API_KEY`, etc.
+
+```powershell
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload            # API on :8000
+alembic upgrade head                     # migrate data/app.db
+alembic revision --autogenerate -m "..." # after changing app/db/models.py
+
+python -m app.content validate [--only SLUG] [--mode local|docker]
+python -m app.content sync     [--only SLUG] [--mode local|docker] [--force]
+
+pytest                                   # all tests
+pytest tests/unit/test_checker.py::test_name
+pytest -m "not content"                  # skip per-problem validation (slow)
+pytest -m "not docker"                   # docker tests also auto-skip if daemon/image missing
+```
+
+Build the Docker runner image from the **repo root** (the `.dockerignore` whitelists only `backend/app/sandbox/languages/`):
+
+```powershell
+docker build -f docker/python.Dockerfile -t mocklc-runner-python:3.12 .
+```
+
+Rebuild it whenever `harness.py` changes, or docker-mode tests will run stale code.
+
+## Architecture
+
+### Sandbox (`app/sandbox/`)
+- `service.execute()` / `execute_sync()` is the only entry point; it picks a runner by mode and limits concurrency with a semaphore (`sandbox_max_concurrent`). Each call gets a fresh sandbox instance.
+- `runners/base.py` `ProcessSandbox.run()` holds the shared loop: it starts a child running the language **harness**, writes one JSON payload to stdin, and reads JSON-line events from stdout. Only lines prefixed with `@@<random nonce> ` count, so user `print`s can't forge results. A host-side watchdog enforces startup time, per-test time (+`GRACE_MS`) and a stream byte cap. Subclasses implement only `start`, `kill` and `post_mortem`.
+- `runners/docker.py`: one locked-down `docker run` per execution (no network, read-only FS, caps dropped, pids/memory limits, code piped via stdin, no mounts). `runners/local.py`: a subprocess with a Windows Job Object (`winjob.py`: memory cap, 1 process, kill on close). **Local mode is not isolated** (it has network and filesystem access); it is the fallback for when Docker isn't available.
+- `languages/python/harness.py` runs *inside* the sandbox: stdlib only, and it must stay compatible with the runner image's Python. It converts inputs per the signature (ListNode/TreeNode etc.) and supports `kind: function` (a `Solution` method) and `kind: class` (a design problem). To add a language: a `LanguageSpec` in `languages/__init__.py`, a `docker/<lang>.Dockerfile`, and a harness that speaks the same protocol.
+- The sandbox only returns raw `RunOutcome`s; **expected outputs never enter the sandbox** (there is a security test for this). `checker.py` `judge()` compares on the host and assigns the `Verdict`. Comparators: `exact` (bool≠int), `unordered`, `unordered_nested`, `float`, `checker` (author Python `check(input, expected, actual)`).
+
+### Content pipeline (`content/` → `app/content/` → DB)
+- Problems are YAML files in `content/problems/NNNN-<slug>.yaml`. The filename slug must match `slug:`, and concepts must exist in `content/concepts.yaml` (a prerequisite graph with tiers and roadmap order). `app/content/schema.py` (`ProblemSpec`, strict pydantic) defines the format; read an existing problem file as a template.
+- `validator.py` actually **executes** each problem: the starter code must load, the reference must pass examples and the visible and hidden tests (≥8 hand-written hidden tests required), and the optional `generator` (`generate(rng, size)` with sizes `small`/`large`/`max`) produces extra hidden tests whose expected value is the reference output. The optional `brute_force` is cross-checked against the reference on small inputs, and a speed check runs at `max` size. RNG seeds are derived from the slug, so results are deterministic.
+- Trust boundary: generators and `checker` comparators are trusted author code and run **on the host** via `exec`. Reference, brute-force and starter code run in the sandbox.
+- `sync.py` writes only problems that validated. It skips files whose sha256 is unchanged (unless `--force`), replaces child rows (tests, hints, concepts, reference solutions) wholesale, and marks problems whose files were removed `is_active=False` instead of deleting them.
+
+### Database (`app/db/`)
+- SQLAlchemy 2.0 models in `models.py`; the schema already covers future phases (progress, submissions, help threads, LLD sessions, spaced-repetition review items, concept stats). SQLite runs with `foreign_keys=ON` and WAL.
+- Alembic uses `render_as_batch=True` (needed for SQLite ALTERs). `tests/integration` builds a temp DB through the real migrations and asserts autogenerate finds **no diff**, so every model change needs a matching migration.
+
+### Tests
+- `tests/conftest.py` `sandbox_modes()` parametrizes tests over `local` and `docker`, and auto-skips docker when the daemon or image is missing. Use it for any behavior that must hold in both runners.
+- `tests/content/test_problems.py` validates every problem file in local mode, so adding a problem adds a test.

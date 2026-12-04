@@ -1,0 +1,108 @@
+slug: house-robber-ii
+title: House Robber II
+difficulty: medium
+source: classic
+leetcode: {number: 213, url: "https://leetcode.com/problems/house-robber-ii/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming]
+description: |
+  Same as House Robber, but the houses stand in a **circle**: the first and
+  the last house are neighbours too. Return the most money the burglar can
+  take without robbing two adjacent houses.
+examples:
+  - input: {nums: [5, 3, 1, 6]}
+    output: 9
+    explanation: "5 and 6 are neighbours around the circle; 3 + 6 = 9 is the best."
+  - input: {nums: [2, 7, 4]}
+    output: 7
+constraints:
+  - "1 <= len(nums) <= 100; 0 <= nums[i] <= 1000"
+signature:
+  function: rob
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def rob(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def rob(self, nums: List[int]) -> int:
+            def line(houses):                    # the straight-row House Robber
+                a = b = 0
+                for x in houses:
+                    a, b = b, max(b, a + x)
+                return b
+
+            if len(nums) == 1:
+                return nums[0]
+            # the first and last can't both be robbed: drop one of them
+            return max(line(nums[1:]), line(nums[:-1]))
+brute_force:
+  python: |
+    class Solution:
+        def rob(self, nums):
+            n = len(nums)
+            if n == 1:
+                return nums[0]
+            if n > 18:
+                def line(h):
+                    a = b = 0
+                    for x in h:
+                        a, b = b, max(b, a + x)
+                    return b
+                # each choice either skips house 0 or skips house n-1; try both explicitly
+                return max(line(nums[1:]), line(nums[:-1]), 0)
+            best = 0
+            for mask in range(1 << n):
+                ok = mask & (mask >> 1) == 0 and not (mask & 1 and mask >> (n - 1) & 1)
+                if ok:
+                    best = max(best, sum(nums[i] for i in range(n) if mask >> i & 1))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 16), "max": 100}[size]
+      return {"nums": [rng.randint(0, 1000) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    The circle only adds one constraint compared with the straight row. Which
+    one, and can you split the problem so it disappears?
+  2: |
+    You can never rob both the first and the last house. So solve the straight
+    version twice, once **without the first house** and once **without the
+    last**, and take the better result. (One house alone is a special case.)
+  3: |
+    [5, 3, 1, 6]: without the first → [3, 1, 6] → 9. Without the last → [5, 3, 1] →
+    6. Answer 9.
+  4: |
+    ```
+    if n == 1: return nums[0]
+    return max(line(nums[1:]), line(nums[:-1]))
+    ```
+tests:
+  visible:
+    - input: {nums: [5, 3, 1, 6]}
+      expected: 9
+    - input: {nums: [2, 7, 4]}
+      expected: 7
+  hidden:
+    - input: {nums: [4]}
+      expected: 4
+    - input: {nums: [0]}
+      expected: 0
+    - input: {nums: [8, 3]}
+      expected: 8
+    - input: {nums: [3, 8]}
+      expected: 8
+    - input: {nums: [9, 1, 1, 9]}
+      expected: 10
+    - input: {nums: [6, 6, 6, 6, 6]}
+      expected: 12
+    - input: {nums: [1000, 0, 0, 1000, 0, 0]}
+      expected: 2000
+    - input: {nums: [4, 10, 3, 1, 5, 8, 2, 7]}
+      expected: 26

@@ -1,0 +1,101 @@
+slug: contiguous-array
+title: Contiguous Array
+difficulty: medium
+source: classic
+leetcode: {number: 525, url: "https://leetcode.com/problems/contiguous-array/"}
+lists: []
+concepts: [hash-maps, arrays]
+description: |
+  `nums` contains only 0s and 1s. Return the length of the longest
+  contiguous subarray with **equally many** 0s and 1s.
+examples:
+  - input: {nums: [0, 1, 1, 0, 1, 1, 0]}
+    output: 4
+    explanation: "[0, 1, 1, 0] (the first four, or the last four) has two of each; no longer stretch is balanced."
+  - input: {nums: [1, 1]}
+    output: 0
+constraints:
+  - "1 <= len(nums) <= 10^5"
+signature:
+  function: find_max_length
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_max_length(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_max_length(self, nums: List[int]) -> int:
+            # count 1 as +1 and 0 as -1: a balanced subarray is one whose running balance returns
+            # to a value it had before
+            first = {0: -1}                    # balance -> earliest index where it occurred
+            balance = best = 0
+            for i, x in enumerate(nums):
+                balance += 1 if x else -1
+                if balance in first:
+                    best = max(best, i - first[balance])
+                else:
+                    first[balance] = i
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def find_max_length(self, nums):
+            best, n = 0, len(nums)
+            for i in range(n):
+                ones = 0
+                for j in range(i, n):
+                    ones += nums[j]
+                    if 2 * ones == j - i + 1:
+                        best = max(best, j - i + 1)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      p = rng.choice([0.2, 0.5, 0.8])
+      return {"nums": [1 if rng.random() < p else 0 for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Replace each 0 by −1. What is the sum of a subarray with equally many 0s and
+    1s?
+  2: |
+    Zero. So you want two positions with the **same running sum**, as far apart
+    as possible. Store the first index where each running sum appears (sum 0 at
+    index −1); each later repeat gives a candidate length.
+  3: |
+    [0, 1, 1, 0, 1, 1, 0] → balances −1, 0, 1, 0, 1, 2, 1. Balance 0 first at −1, again
+    at index 3 → length 4. Balance 1 first at 2, last at 6 → length 4 as well.
+  4: |
+    ```
+    first = {0: -1}; bal = 0
+    for i, x: bal += 1 if x else -1
+        if bal in first: best = max(best, i - first[bal]) else: first[bal] = i
+    ```
+tests:
+  visible:
+    - input: {nums: [0, 1, 1, 0, 1, 1, 0]}
+      expected: 4
+    - input: {nums: [1, 1]}
+      expected: 0
+  hidden:
+    - input: {nums: [0]}
+      expected: 0
+    - input: {nums: [0, 1]}
+      expected: 2
+    - input: {nums: [1, 0, 1]}
+      expected: 2
+    - input: {nums: [0, 0, 0, 1]}
+      expected: 2
+    - input: {nums: [1, 1, 0, 0, 1, 1]}
+      expected: 4
+    - input: {nums: [0, 0, 1, 0, 0, 0, 1, 1]}
+      expected: 6
+    - input: {nums: [1, 0, 1, 0, 1, 0, 1, 0]}
+      expected: 8
+    - input: {nums: [1, 1, 1, 0, 1, 0, 0, 1, 1, 1]}
+      expected: 6

@@ -1,0 +1,110 @@
+slug: longest-substring-without-repeating-characters
+title: Longest Substring Without Repeating Characters
+difficulty: medium
+source: classic
+leetcode: {number: 3, url: "https://leetcode.com/problems/longest-substring-without-repeating-characters/"}
+lists: [blind75, neetcode150]
+concepts: [sliding-window, hash-maps, strings]
+description: |
+  Return the length of the longest **contiguous** piece (substring) of `s`
+  in which no character appears more than once.
+examples:
+  - input: {s: "banana"}
+    output: 3
+    explanation: '"ban" and "nab" are both length 3; every longer piece repeats a letter.'
+  - input: {s: "zzzz"}
+    output: 1
+  - input: {s: ""}
+    output: 0
+constraints:
+  - "0 <= len(s) <= 50000"
+  - "s contains printable ASCII characters (letters, digits, symbols, spaces)"
+signature:
+  function: length_of_longest_substring
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def length_of_longest_substring(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def length_of_longest_substring(self, s: str) -> int:
+            last = {}   # character -> index of its latest occurrence
+            start = 0   # the window is s[start..i]
+            best = 0
+            for i, ch in enumerate(s):
+                if last.get(ch, -1) >= start:
+                    start = last[ch] + 1  # jump past the earlier copy
+                last[ch] = i
+                best = max(best, i - start + 1)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def length_of_longest_substring(self, s):
+            best = 0
+            for i in range(len(s)):
+                for j in range(i + 1, len(s) + 1):
+                    piece = s[i:j]
+                    if len(set(piece)) == len(piece):
+                        best = max(best, len(piece))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 400), "max": 50000}[size]
+      alphabet = {"small": "abc", "large": "abcdefghij ", "max": "".join(chr(c) for c in range(32, 127))}[size]
+      return {"s": "".join(rng.choice(alphabet) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(size of the alphabet)"}
+hints:
+  1: |
+    Checking every substring is O(n³). Suppose the piece s[start..i] has no
+    repeats and you add s[i+1]. What changes, and what can you keep?
+  2: |
+    Use a **sliding window**. Extend the right end one character at a time.
+    When the new character already appears inside the window, move the left
+    end just past that earlier copy. A **hash map** of each character's last
+    index makes that jump O(1).
+  3: |
+    "banana": b, ba, ban (3). Next a: last a at 1 ≥ start 0 → start 2: "na".
+    n: last n at 2 → start 3: "an". a → start 4: "na". Best 3.
+    Only jump if the earlier copy is inside the window (`last[ch] >= start`).
+  4: |
+    ```
+    last = {}; start = 0; best = 0
+    for i, ch in s:
+        if ch in last and last[ch] >= start: start = last[ch] + 1
+        last[ch] = i
+        best = max(best, i - start + 1)
+    return best
+    ```
+tests:
+  visible:
+    - input: {s: "banana"}
+      expected: 3
+    - input: {s: "zzzz"}
+      expected: 1
+    - input: {s: ""}
+      expected: 0
+  hidden:
+    - input: {s: "a"}
+      expected: 1
+    - input: {s: " "}
+      expected: 1
+    - input: {s: "ab"}
+      expected: 2
+    - input: {s: "abba"}
+      expected: 2
+    - input: {s: "mppnqrm"}
+      expected: 5
+    - input: {s: "abcdefg"}
+      expected: 7
+    - input: {s: "a b c a"}
+      expected: 3
+    - input: {s: "xyzxyzw"}
+      expected: 4
+    - input: {s: "12!@12!@#"}
+      expected: 5

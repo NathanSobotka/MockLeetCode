@@ -1,0 +1,101 @@
+slug: letter-case-permutation
+title: Letter Case Permutation
+difficulty: medium
+source: classic
+leetcode: {number: 784, url: "https://leetcode.com/problems/letter-case-permutation/"}
+lists: []
+concepts: [backtracking, strings]
+description: |
+  `s` contains letters and digits. You may switch any letter between lower
+  and upper case. Return every string you can produce this way, in any
+  order. Digits stay as they are.
+examples:
+  - input: {s: "x9y"}
+    output: [X9Y, X9y, x9Y, x9y]
+  - input: {s: "42"}
+    output: ["42"]
+constraints:
+  - "1 <= len(s) <= 12; letters and digits only"
+signature:
+  function: letter_case_permutation
+  params:
+    - {name: s, type: str}
+  returns: "list[str]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def letter_case_permutation(self, s: str) -> List[str]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def letter_case_permutation(self, s: str) -> List[str]:
+            result, chars = [], list(s)
+
+            def build(i):
+                if i == len(chars):
+                    result.append("".join(chars))
+                    return
+                if chars[i].isalpha():
+                    chars[i] = chars[i].lower(); build(i + 1)   # branch 1: lower case
+                    chars[i] = chars[i].upper(); build(i + 1)   # branch 2: upper case
+                else:
+                    build(i + 1)                                # a digit has only one option
+
+            build(0)
+            return result
+brute_force:
+  python: |
+    from itertools import product
+
+    class Solution:
+        def letter_case_permutation(self, s):
+            options = [(c.lower(), c.upper()) if c.isalpha() else (c,) for c in s]
+            return ["".join(p) for p in product(*options)]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 8), "max": 12}[size]
+      pool = "aBcZ019" if size != "max" else "abcdefgXYZ"
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n · 2^letters)", space: "O(n) besides the output"}
+hints:
+  1: |
+    Every letter gives a two-way choice; every digit gives no choice. How many
+    results are there, and how do you walk through them?
+  2: |
+    Backtrack position by position: for a letter, recurse once with its lower
+    case and once with its upper case; for a digit, just move on. Save the
+    string at the end.
+  3: |
+    "x9y": x → x or X; 9 stays; y → y or Y → 4 strings.
+  4: |
+    ```
+    def build(i):
+        if i == n: save
+        elif letter: set lower; build(i+1); set upper; build(i+1)
+        else: build(i+1)
+    ```
+tests:
+  visible:
+    - input: {s: "x9y"}
+      expected: ["x9y", "x9Y", "X9y", "X9Y"]
+    - input: {s: "42"}
+      expected: ["42"]
+  hidden:
+    - input: {s: "a"}
+      expected: ["a", "A"]
+    - input: {s: "Z"}
+      expected: ["z", "Z"]
+    - input: {s: "0"}
+      expected: ["0"]
+    - input: {s: "aB"}
+      expected: ["ab", "aB", "Ab", "AB"]
+    - input: {s: "1q2w"}
+      expected: ["1q2w", "1q2W", "1Q2w", "1Q2W"]
+    - input: {s: "HeLLo"}
+      expected: ["hello", "hellO", "helLo", "helLO", "heLlo", "heLlO", "heLLo", "heLLO", "hEllo", "hEllO", "hElLo", "hElLO", "hELlo", "hELlO", "hELLo", "hELLO", "Hello", "HellO", "HelLo", "HelLO", "HeLlo", "HeLlO", "HeLLo", "HeLLO", "HEllo", "HEllO", "HElLo", "HElLO", "HELlo", "HELlO", "HELLo", "HELLO"]
+    - input: {s: "0r9s8t7"}
+      expected: ["0r9s8t7", "0r9s8T7", "0r9S8t7", "0r9S8T7", "0R9s8t7", "0R9s8T7", "0R9S8t7", "0R9S8T7"]
+    - input: {s: "abcdefgh"}
+      expected: ["abcdefgh", "abcdefgH", "abcdefGh", "abcdefGH", "abcdeFgh", "abcdeFgH", "abcdeFGh", "abcdeFGH", "abcdEfgh", "abcdEfgH", "abcdEfGh", "abcdEfGH", "abcdEFgh", "abcdEFgH", "abcdEFGh", "abcdEFGH", "abcDefgh", "abcDefgH", "abcDefGh", "abcDefGH", "abcDeFgh", "abcDeFgH", "abcDeFGh", "abcDeFGH", "abcDEfgh", "abcDEfgH", "abcDEfGh", "abcDEfGH", "abcDEFgh", "abcDEFgH", "abcDEFGh", "abcDEFGH", "abCdefgh", "abCdefgH", "abCdefGh", "abCdefGH", "abCdeFgh", "abCdeFgH", "abCdeFGh", "abCdeFGH", "abCdEfgh", "abCdEfgH", "abCdEfGh", "abCdEfGH", "abCdEFgh", "abCdEFgH", "abCdEFGh", "abCdEFGH", "abCDefgh", "abCDefgH", "abCDefGh", "abCDefGH", "abCDeFgh", "abCDeFgH", "abCDeFGh", "abCDeFGH", "abCDEfgh", "abCDEfgH", "abCDEfGh", "abCDEfGH", "abCDEFgh", "abCDEFgH", "abCDEFGh", "abCDEFGH", "aBcdefgh", "aBcdefgH", "aBcdefGh", "aBcdefGH", "aBcdeFgh", "aBcdeFgH", "aBcdeFGh", "aBcdeFGH", "aBcdEfgh", "aBcdEfgH", "aBcdEfGh", "aBcdEfGH", "aBcdEFgh", "aBcdEFgH", "aBcdEFGh", "aBcdEFGH", "aBcDefgh", "aBcDefgH", "aBcDefGh", "aBcDefGH", "aBcDeFgh", "aBcDeFgH", "aBcDeFGh", "aBcDeFGH", "aBcDEfgh", "aBcDEfgH", "aBcDEfGh", "aBcDEfGH", "aBcDEFgh", "aBcDEFgH", "aBcDEFGh", "aBcDEFGH", "aBCdefgh", "aBCdefgH", "aBCdefGh", "aBCdefGH", "aBCdeFgh", "aBCdeFgH", "aBCdeFGh", "aBCdeFGH", "aBCdEfgh", "aBCdEfgH", "aBCdEfGh", "aBCdEfGH", "aBCdEFgh", "aBCdEFgH", "aBCdEFGh", "aBCdEFGH", "aBCDefgh", "aBCDefgH", "aBCDefGh", "aBCDefGH", "aBCDeFgh", "aBCDeFgH", "aBCDeFGh", "aBCDeFGH", "aBCDEfgh", "aBCDEfgH", "aBCDEfGh", "aBCDEfGH", "aBCDEFgh", "aBCDEFgH", "aBCDEFGh", "aBCDEFGH", "Abcdefgh", "AbcdefgH", "AbcdefGh", "AbcdefGH", "AbcdeFgh", "AbcdeFgH", "AbcdeFGh", "AbcdeFGH", "AbcdEfgh", "AbcdEfgH", "AbcdEfGh", "AbcdEfGH", "AbcdEFgh", "AbcdEFgH", "AbcdEFGh", "AbcdEFGH", "AbcDefgh", "AbcDefgH", "AbcDefGh", "AbcDefGH", "AbcDeFgh", "AbcDeFgH", "AbcDeFGh", "AbcDeFGH", "AbcDEfgh", "AbcDEfgH", "AbcDEfGh", "AbcDEfGH", "AbcDEFgh", "AbcDEFgH", "AbcDEFGh", "AbcDEFGH", "AbCdefgh", "AbCdefgH", "AbCdefGh", "AbCdefGH", "AbCdeFgh", "AbCdeFgH", "AbCdeFGh", "AbCdeFGH", "AbCdEfgh", "AbCdEfgH", "AbCdEfGh", "AbCdEfGH", "AbCdEFgh", "AbCdEFgH", "AbCdEFGh", "AbCdEFGH", "AbCDefgh", "AbCDefgH", "AbCDefGh", "AbCDefGH", "AbCDeFgh", "AbCDeFgH", "AbCDeFGh", "AbCDeFGH", "AbCDEfgh", "AbCDEfgH", "AbCDEfGh", "AbCDEfGH", "AbCDEFgh", "AbCDEFgH", "AbCDEFGh", "AbCDEFGH", "ABcdefgh", "ABcdefgH", "ABcdefGh", "ABcdefGH", "ABcdeFgh", "ABcdeFgH", "ABcdeFGh", "ABcdeFGH", "ABcdEfgh", "ABcdEfgH", "ABcdEfGh", "ABcdEfGH", "ABcdEFgh", "ABcdEFgH", "ABcdEFGh", "ABcdEFGH", "ABcDefgh", "ABcDefgH", "ABcDefGh", "ABcDefGH", "ABcDeFgh", "ABcDeFgH", "ABcDeFGh", "ABcDeFGH", "ABcDEfgh", "ABcDEfgH", "ABcDEfGh", "ABcDEfGH", "ABcDEFgh", "ABcDEFgH", "ABcDEFGh", "ABcDEFGH", "ABCdefgh", "ABCdefgH", "ABCdefGh", "ABCdefGH", "ABCdeFgh", "ABCdeFgH", "ABCdeFGh", "ABCdeFGH", "ABCdEfgh", "ABCdEfgH", "ABCdEfGh", "ABCdEfGH", "ABCdEFgh", "ABCdEFgH", "ABCdEFGh", "ABCdEFGH", "ABCDefgh", "ABCDefgH", "ABCDefGh", "ABCDefGH", "ABCDeFgh", "ABCDeFgH", "ABCDeFGh", "ABCDeFGH", "ABCDEfgh", "ABCDEfgH", "ABCDEfGh", "ABCDEfGH", "ABCDEFgh", "ABCDEFgH", "ABCDEFGh", "ABCDEFGH"]

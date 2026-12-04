@@ -1,0 +1,108 @@
+slug: palindrome-linked-list
+title: Palindrome Linked List
+difficulty: easy
+source: classic
+leetcode: {number: 234, url: "https://leetcode.com/problems/palindrome-linked-list/"}
+lists: []
+concepts: [linked-lists, two-pointers]
+description: |
+  Return `true` if the values of the linked list read the same forwards and
+  backwards. Can you do it in O(n) time and O(1) extra space?
+examples:
+  - input: {head: [3, 7, 7, 3]}
+    output: true
+  - input: {head: [3, 7, 3, 7]}
+    output: false
+constraints:
+  - "1 <= number of nodes <= 10^5"
+  - "0 <= val <= 9"
+signature:
+  function: is_palindrome
+  params:
+    - {name: head, type: ListNode}
+  returns: bool
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def is_palindrome(self, head: Optional[ListNode]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_palindrome(self, head: Optional[ListNode]) -> bool:
+            slow = fast = head
+            while fast and fast.next:          # slow stops at the middle
+                slow, fast = slow.next, fast.next.next
+            prev = None
+            while slow:                        # reverse the second half
+                slow.next, prev, slow = prev, slow, slow.next
+            left, right = head, prev
+            while right:                       # compare the halves
+                if left.val != right.val:
+                    return False
+                left, right = left.next, right.next
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def is_palindrome(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            return vals == vals[::-1]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      half = [rng.randint(0, 9 if size != "small" else 2) for _ in range(n // 2)]
+      mid = [rng.randint(0, 9)] if n % 2 else []
+      vals = half + mid + half[::-1]
+      if rng.random() < 0.5 and vals:
+          vals[rng.randrange(n)] = rng.randint(0, 9)
+      return {"head": vals}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    With an array you'd compare from both ends. A singly linked list can't walk
+    backwards. Could you make the second half walk backwards?
+  2: |
+    Find the middle with slow/fast pointers, **reverse the second half**, then
+    walk the first half and the reversed second half together comparing values.
+  3: |
+    [3, 7, 7, 3]: middle at the second 7 → reverse [7, 3] → [3, 7]. Compare
+    3=3, 7=7 → true.
+    (Optionally reverse it back afterwards if callers need the list intact.)
+  4: |
+    ```
+    slow/fast → middle
+    prev = reverse(slow)
+    while prev: if head.val != prev.val: return False; advance both
+    return True
+    ```
+tests:
+  visible:
+    - input: {head: [3, 7, 7, 3]}
+      expected: true
+    - input: {head: [3, 7, 3, 7]}
+      expected: false
+  hidden:
+    - input: {head: [5]}
+      expected: true
+    - input: {head: [5, 5]}
+      expected: true
+    - input: {head: [5, 6]}
+      expected: false
+    - input: {head: [1, 2, 1]}
+      expected: true
+    - input: {head: [1, 2, 3, 2, 1]}
+      expected: true
+    - input: {head: [1, 2, 3, 3, 1]}
+      expected: false
+    - input: {head: [0, 0, 0, 1]}
+      expected: false
+    - input: {head: [9, 4, 0, 0, 4, 9]}
+      expected: true

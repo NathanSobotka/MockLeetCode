@@ -1,0 +1,149 @@
+slug: signup-check
+title: 'Refactor: Signup Check'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-guard-clauses
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** validates a signup and returns the FIRST problem found, checked in this order:
+    "username required" (empty), "username too short" (< 3 chars), "invalid email" (no "@"
+    or nothing after it), "too young" (age < 13), "password too short" (< 8), else "ok".
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    username: ada
+    email: ada@x.io
+    age: 30
+    password: longpassword
+  output: ok
+- input: &id002
+    username: ''
+    email: ''
+    age: 1
+    password: ''
+  output: username required
+constraints: []
+signature:
+  function: check
+  params:
+  - name: username
+    type: str
+  - name: email
+    type: str
+  - name: age
+    type: int
+  - name: password
+    type: str
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def check(self, username: str, email: str, age: int, password: str) -> str:
+            if username != "":
+                if len(username) >= 3:
+                    if "@" in email and email.split("@", 1)[1] != "":
+                        if age >= 13:
+                            if len(password) >= 8:
+                                return "ok"
+                            else:
+                                return "password too short"
+                        else:
+                            return "too young"
+                    else:
+                        return "invalid email"
+                else:
+                    return "username too short"
+            else:
+                return "username required"
+reference_solution:
+  python: |
+    MIN_USERNAME, MIN_AGE, MIN_PASSWORD = 3, 13, 8
+
+
+    def valid_email(email: str) -> bool:
+        return "@" in email and email.split("@", 1)[1] != ""
+
+
+    class Solution:
+        def check(self, username: str, email: str, age: int, password: str) -> str:
+            if not username:
+                return "username required"
+            if len(username) < MIN_USERNAME:
+                return "username too short"
+            if not valid_email(email):
+                return "invalid email"
+            if age < MIN_AGE:
+                return "too young"
+            if len(password) < MIN_PASSWORD:
+                return "password too short"
+            return "ok"
+refactor_goals:
+- 'Guard clauses: one flat check per rule, in the same order'
+- The happy path ('ok') at the end
+- Name the email rule
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: Each error message sits far away from the condition that causes it. How could you put them side by side?
+  2: 'Invert each condition and return its error immediately: `if not username: return ''username required''`.'
+  3: 'Keep the order of checks: the FIRST problem must win.'
+  4: 'Five `if ...: return ''...''` lines then `return ''ok''`; extract `valid_email(email)`.'
+tests:
+  visible:
+  - input: *id001
+    expected: ok
+  - input: *id002
+    expected: username required
+  hidden:
+  - input:
+      username: al
+      email: a@b
+      age: 20
+      password: '12345678'
+    expected: username too short
+  - input:
+      username: bob
+      email: bob
+      age: 20
+      password: '12345678'
+    expected: invalid email
+  - input:
+      username: bob
+      email: bob@
+      age: 20
+      password: '12345678'
+    expected: invalid email
+  - input:
+      username: bob
+      email: b@c
+      age: 12
+      password: '12345678'
+    expected: too young
+  - input:
+      username: bob
+      email: b@c
+      age: 13
+      password: '1234567'
+    expected: password too short
+  - input:
+      username: bob
+      email: b@c
+      age: 13
+      password: '12345678'
+    expected: ok
+  - input:
+      username: x
+      email: ''
+      age: 0
+      password: ''
+    expected: username too short
+  - input:
+      username: carol
+      email: '@c'
+      age: 99
+      password: pw
+    expected: password too short

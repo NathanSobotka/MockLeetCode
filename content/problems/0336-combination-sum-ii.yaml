@@ -1,0 +1,116 @@
+slug: combination-sum-ii
+title: Combination Sum II
+difficulty: medium
+source: classic
+leetcode: {number: 40, url: "https://leetcode.com/problems/combination-sum-ii/"}
+lists: [neetcode150]
+concepts: [backtracking, arrays]
+description: |
+  `candidates` holds positive integers, possibly repeated. Return every
+  distinct combination of candidates that adds up to `target`, using each
+  **position** at most once. Combinations are multisets (order inside doesn't
+  matter) and each must appear only once; list them in any order.
+examples:
+  - input: {candidates: [3, 1, 4, 1, 2], target: 5}
+    output: [[1, 4], [2, 3], [1, 1, 3]]
+  - input: {candidates: [4, 4], target: 3}
+    output: []
+constraints:
+  - "1 <= len(candidates) <= 60; 1 <= candidates[i] <= 50; 1 <= target <= 30"
+signature:
+  function: combination_sum2
+  params:
+    - {name: candidates, type: "list[int]"}
+    - {name: target, type: int}
+  returns: "list[list[int]]"
+comparator: unordered_nested
+starter_code:
+  python: |
+    class Solution:
+        def combination_sum2(self, candidates: List[int], target: int) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def combination_sum2(self, candidates: List[int], target: int) -> List[List[int]]:
+            nums = sorted(candidates)
+            result, current = [], []
+
+            def build(start, remaining):
+                if remaining == 0:
+                    result.append(current[:])
+                    return
+                for i in range(start, len(nums)):
+                    if i > start and nums[i] == nums[i - 1]:
+                        continue                    # same value at this depth ⇒ duplicate branch
+                    if nums[i] > remaining:
+                        break                       # sorted: everything after is too big too
+                    current.append(nums[i])
+                    build(i + 1, remaining - nums[i])   # i + 1: each position used once
+                    current.pop()
+
+            build(0, target)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def combination_sum2(self, candidates, target):
+            # DP over multisets: ways[s] = set of sorted tuples summing to s, using each position once
+            ways = {0: {()}}
+            for x in candidates:
+                for s in sorted(ways, reverse=True):
+                    if s + x <= target:
+                        ways.setdefault(s + x, set()).update(tuple(sorted(t + (x,))) for t in ways[s])
+            return [list(t) for t in ways.get(target, set())]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 20), "max": 60}[size]
+      top = {"small": 6, "large": 12, "max": 50}[size]
+      target = rng.randint(1, {"small": 10, "large": 20, "max": 30}[size])
+      return {"candidates": [rng.randint(1, top) for _ in range(n)], "target": target}
+complexity: {time: "O(2^n) worst case", space: "O(n) besides the output"}
+hints:
+  1: |
+    It's the "include or skip" search again, but equal candidates make the
+    same combination appear several times. What preparation helps you skip
+    them?
+  2: |
+    **Sort** the candidates. Pick the next number from index `start` on, and
+    at one depth skip a value equal to the previous one (`i > start and nums[i]
+    == nums[i−1]`). Recurse with `i + 1` since each position is used once. Stop
+    the loop as soon as a number exceeds what's left.
+  3: |
+    Sorted [1, 1, 2, 3, 4], target 5: 1 → 1 → 3 ✓, 1 → 4 ✓. The second 1 at depth 0
+    is skipped (it would repeat those). 2 → 3 ✓. 3 and 4 find nothing new.
+  4: |
+    ```
+    sort
+    def build(start, rem):
+        if rem == 0: save
+        for i in range(start, n):
+            skip duplicate values at this depth; break if nums[i] > rem
+            take nums[i]; build(i + 1, rem - nums[i]); undo
+    ```
+tests:
+  visible:
+    - input: {candidates: [3, 1, 4, 1, 2], target: 5}
+      expected: [[1, 1, 3], [2, 3], [1, 4]]
+    - input: {candidates: [4, 4], target: 3}
+      expected: []
+  hidden:
+    - input: {candidates: [1], target: 1}
+      expected: [[1]]
+    - input: {candidates: [1], target: 2}
+      expected: []
+    - input: {candidates: [1, 1, 1, 1], target: 2}
+      expected: [[1, 1]]
+    - input: {candidates: [3, 3, 3], target: 6}
+      expected: [[3, 3]]
+    - input: {candidates: [5, 4, 3, 2, 1], target: 6}
+      expected: [[2, 4], [1, 2, 3], [1, 5]]
+    - input: {candidates: [7, 1, 6, 2, 5, 3], target: 9}
+      expected: [[1, 2, 6], [1, 3, 5], [2, 7], [3, 6]]
+    - input: {candidates: [2, 2, 2, 4, 4, 6], target: 8}
+      expected: [[4, 4], [2, 2, 4], [2, 6]]
+    - input: {candidates: [9, 8, 1, 1, 2, 3, 4, 5, 6, 7, 10], target: 10}
+      expected: [[1, 2, 7], [3, 7], [4, 6], [2, 3, 5], [1, 1, 2, 6], [1, 2, 3, 4], [10], [1, 1, 8], [1, 1, 3, 5], [1, 3, 6], [1, 4, 5], [1, 9], [2, 8]]

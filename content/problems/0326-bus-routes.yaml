@@ -1,0 +1,129 @@
+slug: bus-routes
+title: Bus Routes
+difficulty: hard
+source: classic
+leetcode: {number: 815, url: "https://leetcode.com/problems/bus-routes/"}
+lists: []
+concepts: [graphs, queues, hash-maps]
+description: |
+  `routes[i]` lists the stops of bus `i`, which loops through them forever.
+  You start at stop `source` (not on a bus) and want to reach stop `target`,
+  travelling only by bus. Return the fewest buses you must board, or `-1` if
+  it can't be done.
+examples:
+  - input: {routes: [[1, 4, 6], [6, 9], [9, 12, 4]], source: 1, target: 12}
+    output: 2
+    explanation: "Bus 0 from 1 to 4, then bus 2 from 4 to 12."
+  - input: {routes: [[2, 3], [5, 8]], source: 2, target: 8}
+    output: -1
+constraints:
+  - "1 <= len(routes) <= 500; total stops across routes <= 10^5"
+  - "stops within one route are distinct; 0 <= stop, source, target < 10^6"
+signature:
+  function: num_buses_to_destination
+  params:
+    - {name: routes, type: "list[list[int]]"}
+    - {name: source, type: int}
+    - {name: target, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_buses_to_destination(self, routes: List[List[int]], source: int, target: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict, deque
+
+    class Solution:
+        def num_buses_to_destination(self, routes: List[List[int]], source: int, target: int) -> int:
+            if source == target:
+                return 0
+            buses_at = defaultdict(list)          # stop -> buses that visit it
+            for bus, stops in enumerate(routes):
+                for stop in stops:
+                    buses_at[stop].append(bus)
+            used_bus = [False] * len(routes)
+            seen_stop = {source}
+            queue = deque([(source, 0)])
+            while queue:                          # BFS where one "step" is riding one bus
+                stop, rides = queue.popleft()
+                for bus in buses_at[stop]:
+                    if used_bus[bus]:
+                        continue                  # each bus's stops only need scanning once
+                    used_bus[bus] = True
+                    for nxt in routes[bus]:
+                        if nxt == target:
+                            return rides + 1
+                        if nxt not in seen_stop:
+                            seen_stop.add(nxt)
+                            queue.append((nxt, rides + 1))
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def num_buses_to_destination(self, routes, source, target):
+            if source == target:
+                return 0
+            n = len(routes)
+            sets = [set(r) for r in routes]
+            INF = float("inf")
+            dist = [1 if source in sets[i] else INF for i in range(n)]
+            for _ in range(n):                    # relax bus-to-bus transfers
+                for i in range(n):
+                    for j in range(n):
+                        if dist[i] + 1 < dist[j] and sets[i] & sets[j]:
+                            dist[j] = dist[i] + 1
+            best = min((dist[i] for i in range(n) if target in sets[i]), default=INF)
+            return -1 if best == INF else best
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 4), "large": rng.randint(1, 30), "max": 500}[size]
+      span = {"small": 8, "large": 60, "max": 10**6}[size]
+      per = {"small": 3, "large": 6, "max": 200}[size]
+      routes = [rng.sample(range(span), rng.randint(1, min(per, span))) for _ in range(k)]
+      stops = [x for r in routes for x in r]
+      source = rng.choice(stops) if rng.random() < 0.9 else rng.randrange(span)
+      target = rng.choice(stops) if rng.random() < 0.9 else rng.randrange(span)
+      return {"routes": routes, "source": source, "target": target}
+complexity: {time: "O(total stops)", space: "O(total stops)"}
+hints:
+  1: |
+    You're counting **buses**, not stops. What should one BFS step be?
+  2: |
+    Map each stop to the buses through it. BFS from `source`: from a stop,
+    board every unused bus there and reach all its stops at cost +1. Mark
+    each bus used the first time you board it, so the total work stays linear.
+  3: |
+    From 1: bus 0 reaches 4 and 6 (1 ride). From 4: bus 2 reaches 9 and 12 → 12
+    is the target after 2 rides. Remember `source == target` needs 0 buses.
+  4: |
+    ```
+    if source == target: return 0
+    buses_at[stop]; BFS over (stop, rides)
+    for each unused bus at stop: mark it; for each of its stops: target → rides + 1; else enqueue
+    return -1
+    ```
+tests:
+  visible:
+    - input: {routes: [[1, 4, 6], [6, 9], [9, 12, 4]], source: 1, target: 12}
+      expected: 2
+    - input: {routes: [[2, 3], [5, 8]], source: 2, target: 8}
+      expected: -1
+  hidden:
+    - input: {routes: [[5]], source: 5, target: 5}
+      expected: 0
+    - input: {routes: [[1, 2]], source: 3, target: 3}
+      expected: 0
+    - input: {routes: [[1, 2]], source: 2, target: 1}
+      expected: 1
+    - input: {routes: [[1, 2], [2, 3], [3, 4], [4, 5]], source: 1, target: 5}
+      expected: 4
+    - input: {routes: [[1, 2], [2, 3], [3, 4], [4, 5], [1, 5]], source: 1, target: 5}
+      expected: 1
+    - input: {routes: [[10, 20], [30, 40]], source: 10, target: 30}
+      expected: -1
+    - input: {routes: [[0, 1, 2, 3], [3, 7], [7, 8, 9], [2, 9]], source: 0, target: 8}
+      expected: 3
+    - input: {routes: [[4, 1], [1, 7, 3], [3, 9], [9, 4]], source: 7, target: 4}
+      expected: 2

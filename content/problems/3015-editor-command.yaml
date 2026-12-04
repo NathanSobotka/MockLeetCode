@@ -1,0 +1,414 @@
+slug: editor-command
+title: 'Pattern: Editor Undo (Command)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-core
+pattern: command
+description: |
+  A text editor with undo and redo, using the **Command** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Editor()` | empty text |
+  | `type(text)` | appends text |
+  | `delete(n)` | removes the last n characters (fewer if the text is shorter) |
+  | `undo()` | undoes the last command; False if there is nothing to undo |
+  | `redo()` | redoes the last undone command; False if there is nothing to redo |
+  | `text()` | the current text |
+  | `history()` | how many commands can be undone |
+
+  A new `type` or `delete` clears the redo history.
+
+  **Design goal:** one command class per action with `execute()` and `undo()`; the editor keeps undo and
+  redo stacks of command objects.
+examples:
+- input: &id001
+    operations:
+    - Editor
+    - type
+    - type
+    - undo
+    - text
+    - redo
+    - text
+    arguments:
+    - []
+    - - hello
+    - - ' world'
+    - []
+    - []
+    - []
+    - []
+  output: &id002
+  - null
+  - null
+  - null
+  - true
+  - hello
+  - true
+  - hello world
+constraints: []
+signature:
+  class_name: Editor
+  returns: list
+starter_code:
+  python: |
+    class Editor:
+        """Command: TypeCommand / DeleteCommand objects with execute() and undo(); the editor
+        keeps an undo stack and a redo stack of them."""
+
+        def type(self, text: str) -> None:
+            raise NotImplementedError
+
+        def delete(self, n: int) -> None:
+            raise NotImplementedError
+
+        def undo(self) -> bool:
+            raise NotImplementedError
+
+        def redo(self) -> bool:
+            raise NotImplementedError
+
+        def text(self) -> str:
+            raise NotImplementedError
+
+        def history(self) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Document:
+        def __init__(self):
+            self.content = ""
+
+
+    class TypeCommand:
+        def __init__(self, doc, text):
+            self.doc, self.text = doc, text
+
+        def execute(self):
+            self.doc.content += self.text
+
+        def undo(self):
+            self.doc.content = self.doc.content[:len(self.doc.content) - len(self.text)]
+
+
+    class DeleteCommand:
+        def __init__(self, doc, count):
+            self.doc, self.count = doc, count
+            self.removed = ""
+
+        def execute(self):
+            keep = max(0, len(self.doc.content) - self.count)
+            self.removed = self.doc.content[keep:]
+            self.doc.content = self.doc.content[:keep]
+
+        def undo(self):
+            self.doc.content += self.removed
+
+
+    class Editor:
+        def __init__(self):
+            self.doc = Document()
+            self.undo_stack, self.redo_stack = [], []
+
+        def _run(self, command):
+            command.execute()
+            self.undo_stack.append(command)
+            self.redo_stack.clear()
+
+        def type(self, text: str) -> None:
+            self._run(TypeCommand(self.doc, text))
+
+        def delete(self, n: int) -> None:
+            self._run(DeleteCommand(self.doc, n))
+
+        def undo(self) -> bool:
+            if not self.undo_stack:
+                return False
+            command = self.undo_stack.pop()
+            command.undo()
+            self.redo_stack.append(command)
+            return True
+
+        def redo(self) -> bool:
+            if not self.redo_stack:
+                return False
+            command = self.redo_stack.pop()
+            command.execute()
+            self.undo_stack.append(command)
+            return True
+
+        def text(self) -> str:
+            return self.doc.content
+
+        def history(self) -> int:
+            return len(self.undo_stack)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      commands = implementers(tree, "execute", "undo")
+      if len(commands) < 2:
+          return [f"Expected a command class per action with execute() and undo() (found {len(commands)}, need 2)."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: What does undo need to know about each action? Make that knowledge live in an object.
+  2: TypeCommand knows its text (undo removes it); DeleteCommand remembers what it removed (undo puts it back).
+  3: The editor executes a command, pushes it on the undo stack and clears the redo stack.
+  4: undo pops from the undo stack, calls command.undo() and pushes it on the redo stack; redo is the mirror image
+    using execute().
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Editor
+      - undo
+      - redo
+      - text
+      arguments:
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - false
+    - false
+    - ''
+  hidden:
+  - input:
+      operations:
+      - Editor
+      - type
+      - delete
+      - text
+      - undo
+      - text
+      arguments:
+      - []
+      - - abc
+      - - 2
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - a
+    - true
+    - abc
+  - input:
+      operations:
+      - Editor
+      - type
+      - delete
+      - text
+      - undo
+      - text
+      arguments:
+      - []
+      - - ab
+      - - 10
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - ''
+    - true
+    - ab
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - undo
+      - type
+      - redo
+      - text
+      arguments:
+      - []
+      - - a
+      - - b
+      - []
+      - - c
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - true
+    - null
+    - false
+    - ac
+  - input:
+      operations:
+      - Editor
+      - type
+      - undo
+      - undo
+      - history
+      arguments:
+      - []
+      - - x
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - true
+    - false
+    - 0
+  - input:
+      operations:
+      - Editor
+      - type
+      - type
+      - undo
+      - undo
+      - redo
+      - redo
+      - redo
+      - text
+      arguments:
+      - []
+      - - one
+      - - two
+      - []
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - true
+    - true
+    - true
+    - true
+    - false
+    - onetwo
+  - input:
+      operations:
+      - Editor
+      - delete
+      - text
+      - undo
+      - text
+      - history
+      arguments:
+      - []
+      - - 3
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - ''
+    - true
+    - ''
+    - 0
+  - input:
+      operations:
+      - Editor
+      - type
+      - delete
+      - delete
+      - undo
+      - text
+      - history
+      arguments:
+      - []
+      - - hello
+      - - 1
+      - - 1
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - true
+    - hell
+    - 2
+  - input:
+      operations:
+      - Editor
+      - type
+      - undo
+      - undo
+      - redo
+      - text
+      - history
+      arguments:
+      - []
+      - - abc
+      - []
+      - []
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - true
+    - false
+    - true
+    - abc
+    - 1

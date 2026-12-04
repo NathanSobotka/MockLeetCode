@@ -1,0 +1,140 @@
+slug: sliding-window-median
+title: Sliding Window Median
+difficulty: hard
+source: classic
+leetcode: {number: 480, url: "https://leetcode.com/problems/sliding-window-median/"}
+lists: []
+concepts: [heaps, sliding-window]
+description: |
+  A window of size `k` slides over `nums` one step at a time, from the left
+  end to the right end. Return the median of each window: the middle value
+  if `k` is odd, or the average of the two middle values if `k` is even.
+  Answers within `10^-5` of the true value are accepted.
+examples:
+  - input: {nums: [4, 1, 7, 3, 8, 2], k: 3}
+    output: [4.0, 3.0, 7.0, 3.0]
+    explanation: "Windows [4,1,7], [1,7,3], [7,3,8], [3,8,2]."
+  - input: {nums: [5, 9, 2], k: 2}
+    output: [7.0, 5.5]
+constraints:
+  - "1 <= k <= len(nums) <= 10^5"
+  - "-2^31 <= nums[i] <= 2^31 - 1"
+signature:
+  function: median_sliding_window
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: "list[float]"
+comparator: "float:1e-5"
+starter_code:
+  python: |
+    class Solution:
+        def median_sliding_window(self, nums: List[int], k: int) -> List[float]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+    from collections import defaultdict
+
+    class Solution:
+        def median_sliding_window(self, nums: List[int], k: int) -> List[float]:
+            # Two heaps with lazy deletion. low: max-heap (negated), high: min-heap.
+            # `balance` tracks the *valid* sizes: low holds ceil(k/2), high floor(k/2).
+            low, high = [], []
+            delayed = defaultdict(int)       # value -> how many stale copies wait to be removed
+
+            def prune(heap, sign):
+                while heap and delayed[sign * heap[0]]:
+                    delayed[sign * heap[0]] -= 1
+                    heapq.heappop(heap)
+
+            for x in nums[:k]:
+                heapq.heappush(low, -x)
+            for _ in range(k // 2):
+                heapq.heappush(high, -heapq.heappop(low))
+
+            def median():
+                return float(-low[0]) if k % 2 else (-low[0] + high[0]) / 2
+
+            out = [median()]
+            for i in range(k, len(nums)):
+                incoming, outgoing = nums[i], nums[i - k]
+                balance = 0                  # (valid in low) - (valid in low before this step)
+                delayed[outgoing] += 1
+                balance += -1 if outgoing <= -low[0] else 1
+                if low and incoming <= -low[0]:
+                    heapq.heappush(low, -incoming); balance += 1
+                else:
+                    heapq.heappush(high, incoming); balance -= 1
+                if balance < 0:              # low lost one: move the smallest of high down
+                    heapq.heappush(low, -heapq.heappop(high))
+                elif balance > 0:            # low gained one: move its largest up
+                    heapq.heappush(high, -heapq.heappop(low))
+                prune(low, -1)
+                prune(high, 1)
+                out.append(median())
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def median_sliding_window(self, nums, k):
+            out = []
+            for i in range(len(nums) - k + 1):
+                w = sorted(nums[i:i + k])
+                out.append(float(w[k // 2]) if k % 2 else (w[k // 2 - 1] + w[k // 2]) / 2)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      span = 5 if size == "small" else 2**31 - 1
+      nums = [rng.randint(-span - (1 if size != "small" else 0), span) for _ in range(n)]
+      k = rng.randint(1, n) if size != "max" else rng.choice([1, 2, 1000, 50001])
+      return {"nums": nums, "k": k}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    You already know how to keep a running median with two heaps. What's new
+    here is that values also **leave**. Heaps can't remove an arbitrary value
+    quickly. How can you delay the removal?
+  2: |
+    **Lazy deletion**: record the outgoing value in a "to delete" counter and
+    only actually pop it when it reaches the top of a heap. Track the sizes
+    of the two halves by counting *valid* elements (a balance variable), and
+    rebalance by moving one top element between heaps.
+  3: |
+    Each step: mark the outgoing value (it sits in low if ≤ low's top, else in
+    high), push the incoming value into the right half, move one element to
+    restore the size balance, then prune stale tops from both heaps.
+    A sorted list with binary insertion (O(k) per step) is a simpler
+    alternative that's fine for moderate k.
+  4: |
+    ```
+    delayed[out] += 1; balance = -1 if out <= top(low) else +1
+    push incoming to low (balance += 1) or high (balance -= 1)
+    if balance < 0: low.push(high.pop())
+    if balance > 0: high.push(low.pop())
+    prune stale tops of both heaps; record median
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 1, 7, 3, 8, 2], k: 3}
+      expected: [4.0, 3.0, 7.0, 3.0]
+    - input: {nums: [5, 9, 2], k: 2}
+      expected: [7.0, 5.5]
+  hidden:
+    - input: {nums: [6], k: 1}
+      expected: [6.0]
+    - input: {nums: [1, 2, 3, 4], k: 1}
+      expected: [1.0, 2.0, 3.0, 4.0]
+    - input: {nums: [1, 2, 3, 4], k: 4}
+      expected: [2.5]
+    - input: {nums: [2, 2, 2, 2, 2], k: 2}
+      expected: [2.0, 2.0, 2.0, 2.0]
+    - input: {nums: [2147483647, 2147483647], k: 2}
+      expected: [2147483647.0]
+    - input: {nums: [-2147483648, -2147483648, 2147483647], k: 2}
+      expected: [-2147483648.0, -0.5]
+    - input: {nums: [5, 3, 5, 3, 5, 3, 5], k: 4}
+      expected: [4.0, 4.0, 4.0, 4.0]
+    - input: {nums: [9, -1, 4, 0, 7, -3, 2, 8], k: 5}
+      expected: [4.0, 0.0, 2.0, 2.0]

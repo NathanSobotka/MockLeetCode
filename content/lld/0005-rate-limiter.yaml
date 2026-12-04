@@ -1,0 +1,154 @@
+slug: rate-limiter
+title: API Rate Limiter
+difficulty: medium
+target_minutes: 45
+prompt: |
+  Design a rate-limiting component for a web API.
+
+  Each client (identified by an API key) may make a limited number of requests in a time
+  window, for example 100 requests per minute. Requests over the limit are rejected with a
+  message telling the client when to retry. Different plans (free, pro) have different
+  limits, and some endpoints are more expensive than others.
+
+  Design it as a library that the API server calls before handling each request.
+  Start by asking clarifying questions.
+
+stages:
+  clarify:
+    goal: "Clarify the limits, how strict the window must be, whether bursts are allowed, and whether there is one server or many."
+    interviewer_focus:
+      - Does the student ask fixed window vs sliding window vs allowing bursts?
+      - Do they ask whether limits are per key, per IP, per endpoint, or combined?
+      - Do they ask about a single process vs many servers sharing limits?
+      - Do they ask what the response should contain (retry-after)?
+  classes:
+    goal: "Identify the classes: the limiter, the algorithm, the rules, and where counters are stored."
+    interviewer_focus:
+      - RateLimiter facade, LimitRule/Plan, an algorithm interface, a counter store
+      - Algorithms separated from rule lookup
+      - Storage behind an interface (in-memory now, shared store later)
+      - A clear result object (allowed, remaining, retry_after)
+  relationships:
+    goal: "Show how a single request flows through the limiter, and how one algorithm works step by step."
+    interviewer_focus:
+      - allow(client, endpoint) -> find rules -> check each -> combined decision
+      - Token bucket (refill rate + capacity) or sliding window log/counter in detail
+      - How the store keys are formed and expired
+      - Cost-weighted requests (expensive endpoints use more tokens)
+  patterns:
+    goal: "Apply patterns that keep algorithms, rules and storage swappable and correct under concurrency."
+    interviewer_focus:
+      - Strategy for algorithms; repository/store interface for counters
+      - Atomic check-and-update (locks, or atomic operations in a shared store)
+      - Clock injected for testability
+      - Decorator or middleware integration with the web framework
+  new_requirement:
+    goal: "Extend the design to the new requirement."
+    interviewer_focus:
+      - Distributed limiting across many servers (shared store, accuracy vs latency trade-off)
+      - Per-tenant overrides and changing limits without restarts
+      - Failure policy if the shared store is down (fail open vs fail closed)
+      - Observability (metrics for rejected requests)
+
+rubric:
+  requirements:
+    strong: Asks about window semantics, burst tolerance, scope of limits, multi-server deployment and response format; states assumptions.
+    weak: Picks "100 per minute" and starts coding a counter without asking about bursts or multiple servers.
+  class_design:
+    strong: RateLimiter facade, rule/plan configuration, algorithm interface, counter store interface, and a result object.
+    weak: A single class with a dictionary of counters and the algorithm hard-coded.
+  solid:
+    strong: Algorithms and stores are interchangeable strategies; the clock is injected; the limiter depends on abstractions.
+    weak: Algorithm, storage and HTTP handling are tangled together.
+  extensibility:
+    strong: New algorithms, storage backends and rule types can be added without touching existing ones; the distributed requirement fits.
+    weak: Moving to multiple servers would need a rewrite.
+  edge_cases:
+    strong: Covers window boundary bursts, clock skew, concurrent requests for the same key, memory growth from many keys, and store outages.
+    weak: Ignores concurrency and the burst at the boundary of fixed windows.
+
+hints:
+  1: If the limit is 100 per minute, could a client send 200 requests in two seconds without breaking a fixed-window rule? Is that acceptable?
+  2: Think of each client having a bucket of tokens that refills at a steady rate; each request spends tokens. Keep that algorithm separate from where the numbers are stored.
+  3: "RateLimiter.allow(key, endpoint) looks up the applicable rules, then asks an Algorithm (e.g. TokenBucket) to consume cost tokens using state from a CounterStore. TokenBucket stores (tokens, last_refill); on each call it adds (now - last_refill) * rate tokens up to capacity, then spends cost if enough remain. The update must be atomic per key."
+  4: |
+    allow(key, cost):
+      with store.lock(key):                       # or an atomic script in a shared store
+        tokens, last = store.get(key, default=(capacity, now))
+        tokens = min(capacity, tokens + (now - last) * refill_rate)
+        if tokens >= cost:
+          store.put(key, (tokens - cost, now)); return Allowed(remaining=tokens - cost)
+        retry = (cost - tokens) / refill_rate
+        store.put(key, (tokens, now)); return Rejected(retry_after=retry)
+
+new_requirement: |
+  The API now runs on **ten servers behind a load balancer**, and limits must be shared:
+  a client must not get 10x its limit by hitting different servers. Large customers also
+  need **custom limits** that support staff can change without a deploy.
+  How does your design change?
+
+reference_design: |
+  **Core idea:** a small facade that combines pluggable rules, a pluggable algorithm and a
+  pluggable counter store, with atomic updates per key.
+
+  ```mermaid
+  classDiagram
+    class RateLimiter {
+      +rules: RuleProvider
+      +algorithm: LimitAlgorithm
+      +store: CounterStore
+      +clock: Clock
+      +allow(client_key, endpoint) Decision
+    }
+    class RuleProvider {
+      <<interface>>
+      +rules_for(client_key, endpoint) List~LimitRule~
+    }
+    class LimitRule {
+      +capacity: int
+      +refill_per_second: float
+      +cost: int
+    }
+    class LimitAlgorithm {
+      <<interface>>
+      +consume(state, rule, now) Result
+    }
+    class CounterStore {
+      <<interface>>
+      +update_atomically(key, fn)
+    }
+    class Decision {
+      +allowed: bool
+      +remaining: int
+      +retry_after_s: float
+    }
+    class Clock {
+      <<interface>>
+      +now() float
+    }
+    RateLimiter --> RuleProvider
+    RateLimiter --> LimitAlgorithm
+    RateLimiter --> CounterStore
+    RateLimiter --> Clock
+    RuleProvider ..> LimitRule
+    LimitAlgorithm <|.. TokenBucket
+    LimitAlgorithm <|.. SlidingWindowCounter
+    CounterStore <|.. InMemoryStore
+    CounterStore <|.. SharedStore
+    RuleProvider <|.. ConfigRules
+    RuleProvider <|.. DatabaseRules
+  ```
+
+  **Key decisions**
+  - Token bucket allows controlled bursts and uses O(1) state per key; the sliding window is an alternative.
+  - `update_atomically` hides the locking or atomic-script detail per store.
+  - An injected `Clock` makes the time logic unit-testable.
+  - The `Decision` carries `retry_after` for a proper 429 response.
+
+  **New requirement:** switch `CounterStore` to a shared store with atomic operations (all
+  servers see the same buckets); optionally keep a small local allowance to cut latency at the cost of accuracy.
+  Custom limits come from a `DatabaseRules` provider with short-lived caching. Decide and document
+  fail-open vs fail-closed when the store is unreachable.
+
+  **Edge cases:** fixed-window boundary bursts, many idle keys (expire state), concurrent
+  requests, clock differences between servers (use the store's clock), negative or zero costs.

@@ -1,0 +1,132 @@
+slug: partition-to-k-equal-sum-subsets
+title: Partition to K Equal Sum Subsets
+difficulty: medium
+source: classic
+leetcode: {number: 698, url: "https://leetcode.com/problems/partition-to-k-equal-sum-subsets/"}
+lists: []
+concepts: [backtracking, dynamic-programming]
+description: |
+  Return `true` if the numbers in `nums` can be split into `k` non-empty
+  groups (every number in exactly one group) whose sums are all equal.
+examples:
+  - input: {nums: [5, 2, 3, 4, 1, 3], k: 3}
+    output: true
+    explanation: "{5, 1}, {2, 4}, {3, 3} each sum to 6."
+  - input: {nums: [2, 2, 2, 3], k: 3}
+    output: false
+constraints:
+  - "1 <= k <= len(nums) <= 16; 1 <= nums[i] <= 10^4"
+signature:
+  function: can_partition_k_subsets
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def can_partition_k_subsets(self, nums: List[int], k: int) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def can_partition_k_subsets(self, nums: List[int], k: int) -> bool:
+            total = sum(nums)
+            if total % k:
+                return False
+            goal = total // k
+            nums = sorted(nums, reverse=True)       # big numbers first: fail early
+            if nums[0] > goal:
+                return False
+            buckets = [0] * k
+
+            def place(i):
+                if i == len(nums):
+                    return True                     # all placed; every bucket must equal goal
+                seen = set()
+                for b in range(k):
+                    if buckets[b] + nums[i] <= goal and buckets[b] not in seen:
+                        seen.add(buckets[b])        # equal bucket sums are interchangeable
+                        buckets[b] += nums[i]
+                        if place(i + 1):
+                            return True
+                        buckets[b] -= nums[i]
+                return False
+
+            return place(0)
+brute_force:
+  python: |
+    class Solution:
+        def can_partition_k_subsets(self, nums, k):
+            total = sum(nums)
+            if total % k:
+                return False
+            goal, n = total // k, len(nums)
+            # dp[mask] = sum of the current (partial) group after using `mask`, or -1 if unreachable
+            dp = [-1] * (1 << n)
+            dp[0] = 0
+            for mask in range(1 << n):
+                if dp[mask] < 0:
+                    continue
+                for i in range(n):
+                    if not mask >> i & 1 and dp[mask] + nums[i] <= goal:
+                        dp[mask | 1 << i] = (dp[mask] + nums[i]) % goal
+            return dp[(1 << n) - 1] == 0
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 10), "max": 16}[size]
+      k = rng.randint(1, n)
+      if rng.random() < 0.5:                       # build a "yes" instance: split k groups of equal sum
+          goal = rng.randint(max(1, n // k), 60)
+          nums = []
+          for g in range(k):
+              size_g = n // k + (1 if g < n % k else 0)
+              cuts = sorted(rng.sample(range(1, goal), min(size_g - 1, goal - 1)))
+              parts = [b - a for a, b in zip([0] + cuts, cuts + [goal])]
+              nums += parts
+          rng.shuffle(nums)
+          return {"nums": nums[:16], "k": k}
+      return {"nums": [rng.randint(1, 20) for _ in range(n)], "k": k}
+complexity: {time: "O(k · 2^n) worst case", space: "O(n)"}
+hints:
+  1: |
+    Each group must sum to `total / k`. Which quick checks rule out a lot of
+    inputs before any search?
+  2: |
+    If `total % k != 0` or the largest number exceeds `total / k`, it's
+    impossible. Otherwise **backtrack**: place numbers (largest first) into
+    one of k buckets without exceeding the goal. Skip trying buckets whose
+    current sum you've already tried for this number: they're interchangeable.
+  3: |
+    [5, 2, 3, 4, 1, 3], k = 3: total 18, goal 6. Sorted 5, 4, 3, 3, 2, 1: 5 → A, 4 → B,
+    3 → C, 3 → C (6), 2 → B (6), 1 → A (6) ✓.
+  4: |
+    ```
+    check total % k and max; goal = total // k; sort descending
+    def place(i): if i == n: return True
+        for each bucket with a new sum value: if fits: add; if place(i + 1): True; remove
+        return False
+    ```
+tests:
+  visible:
+    - input: {nums: [5, 2, 3, 4, 1, 3], k: 3}
+      expected: true
+    - input: {nums: [2, 2, 2, 3], k: 3}
+      expected: false
+  hidden:
+    - input: {nums: [7], k: 1}
+      expected: true
+    - input: {nums: [1, 1], k: 2}
+      expected: true
+    - input: {nums: [1, 2], k: 2}
+      expected: false
+    - input: {nums: [3, 3, 3, 3], k: 4}
+      expected: true
+    - input: {nums: [6, 1, 1, 1, 1, 1, 1], k: 2}
+      expected: true
+    - input: {nums: [10, 10, 10, 7, 7, 7, 7, 7, 7, 6, 6, 6], k: 3}
+      expected: true
+    - input: {nums: [4, 4, 6, 2, 3, 8, 10, 2, 10, 7], k: 4}
+      expected: true
+    - input: {nums: [2, 2, 2, 2, 3, 4, 5], k: 4}
+      expected: false

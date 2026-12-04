@@ -1,0 +1,111 @@
+slug: find-the-town-judge
+title: Find the Town Judge
+difficulty: easy
+source: classic
+leetcode: {number: 997, url: "https://leetcode.com/problems/find-the-town-judge/"}
+lists: []
+concepts: [graphs, arrays]
+description: |
+  A town has `n` people labelled `1 … n`. Each `trust[i] = [a, b]` means
+  person `a` trusts person `b`. The town judge, if there is one, trusts
+  **nobody** and is trusted by **everybody else**. Return the judge's label,
+  or `-1` if there is no judge.
+examples:
+  - input: {n: 4, trust: [[1, 4], [2, 4], [3, 4], [1, 2]]}
+    output: 4
+  - input: {n: 4, trust: [[1, 2], [3, 2], [4, 2], [2, 3]]}
+    output: -1
+    explanation: "2 is trusted by everyone else, but trusts 3, so 2 isn't the judge."
+constraints:
+  - "1 <= n <= 1000; 0 <= len(trust) <= 10^4"
+  - "pairs are distinct and a != b"
+signature:
+  function: find_judge
+  params:
+    - {name: n, type: int}
+    - {name: trust, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_judge(self, n: int, trust: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_judge(self, n: int, trust: List[List[int]]) -> int:
+            score = [0] * (n + 1)          # in-degree minus out-degree
+            for a, b in trust:
+                score[a] -= 1
+                score[b] += 1
+            for person in range(1, n + 1):
+                if score[person] == n - 1:  # only possible with in = n − 1 and out = 0
+                    return person
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def find_judge(self, n, trust):
+            pairs = set(map(tuple, trust))
+            for j in range(1, n + 1):
+                if all((j, x) not in pairs for x in range(1, n + 1)) and \
+                   all((x, j) in pairs for x in range(1, n + 1) if x != j):
+                    return j
+            return -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 60), "max": 1000}[size]
+      m = {"small": rng.randint(0, 10), "large": rng.randint(0, 400), "max": 10000}[size]
+      pairs = set()
+      if n > 1 and rng.random() < 0.6:               # plant a judge (maybe spoil it later)
+          j = rng.randint(1, n)
+          for x in range(1, n + 1):
+              if x != j and (rng.random() < 0.97 or size == "small"):
+                  pairs.add((x, j))
+          if rng.random() < 0.2:
+              pairs.add((j, rng.choice([x for x in range(1, n + 1) if x != j])))
+      while len(pairs) < m and n > 1 and len(pairs) < n * (n - 1):
+          a, b = rng.randint(1, n), rng.randint(1, n)
+          if a != b:
+              pairs.add((a, b))
+      t = [list(p) for p in pairs]
+      rng.shuffle(t)
+      return {"n": n, "trust": t}
+complexity: {time: "O(n + len(trust))", space: "O(n)"}
+hints:
+  1: |
+    Model it as a directed graph. What are the judge's in-degree and
+    out-degree?
+  2: |
+    The judge has in-degree `n − 1` and out-degree `0`. Keep one counter per
+    person, `in − out`; only the judge can reach `n − 1`.
+  3: |
+    Example 1: person 4 gets +3 and gives nothing → 3 = n − 1 → judge 4.
+  4: |
+    ```
+    score[a] -= 1; score[b] += 1 for each trust
+    return the person with score n - 1, else -1
+    ```
+tests:
+  visible:
+    - input: {n: 4, trust: [[1, 4], [2, 4], [3, 4], [1, 2]]}
+      expected: 4
+    - input: {n: 4, trust: [[1, 2], [3, 2], [4, 2], [2, 3]]}
+      expected: -1
+  hidden:
+    - input: {n: 1, trust: []}
+      expected: 1
+    - input: {n: 2, trust: []}
+      expected: -1
+    - input: {n: 3, trust: [[2, 1], [3, 1], [3, 2]]}
+      expected: 1
+    - input: {n: 2, trust: [[1, 2], [2, 1]]}
+      expected: -1
+    - input: {n: 4, trust: [[1, 3], [2, 3], [4, 1]]}
+      expected: -1
+    - input: {n: 3, trust: [[1, 2]]}
+      expected: -1
+    - input: {n: 4, trust: [[1, 3], [2, 3], [4, 3], [3, 4]]}
+      expected: -1
+    - input: {n: 5, trust: [[1, 5], [2, 5], [3, 5], [4, 5], [1, 2], [2, 3], [3, 4]]}
+      expected: 5

@@ -1,0 +1,98 @@
+slug: palindromic-substrings
+title: Palindromic Substrings
+difficulty: medium
+source: classic
+leetcode: {number: 647, url: "https://leetcode.com/problems/palindromic-substrings/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming, strings, two-pointers]
+description: |
+  Count the substrings of `s` that are palindromes. Substrings at different
+  positions count separately, even if they contain the same letters.
+examples:
+  - input: {s: "aba"}
+    output: 4
+    explanation: "a, b, a and aba."
+  - input: {s: "abcb"}
+    output: 5
+    explanation: "Four single letters and bcb."
+constraints:
+  - "1 <= len(s) <= 1000; lowercase letters"
+signature:
+  function: count_substrings
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_substrings(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_substrings(self, s: str) -> int:
+            n, count = len(s), 0
+            for centre in range(2 * n - 1):       # centre/2 is a letter (even) or a gap (odd)
+                lo = centre // 2
+                hi = lo + centre % 2
+                while lo >= 0 and hi < n and s[lo] == s[hi]:
+                    count += 1                    # each successful step is one more palindrome
+                    lo -= 1
+                    hi += 1
+            return count
+brute_force:
+  python: |
+    class Solution:
+        def count_substrings(self, s):
+            n = len(s)
+            dp = [[False] * n for _ in range(n)]
+            total = 0
+            for i in range(n - 1, -1, -1):
+                for j in range(i, n):
+                    dp[i][j] = s[i] == s[j] and (j - i < 2 or dp[i + 1][j - 1])
+                    total += dp[i][j]
+            return total
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 100), "max": 1000}[size]
+      pool = rng.choice(["a", "ab", "abc", "abcdefghij"])
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n²)", space: "O(1)"}
+hints:
+  1: |
+    Checking all O(n²) substrings one by one costs O(n³). Can each check reuse
+    a smaller palindrome inside it?
+  2: |
+    **Expand around each centre** (2n − 1 of them: letters and gaps). Every step
+    outward that still matches is one more palindrome, so add 1 per step.
+  3: |
+    "abcb": centres at letters give a, b, c, b (4). The centre at 'c' also
+    expands to "bcb" (+1). Gaps give nothing. Total 5.
+  4: |
+    ```
+    for centre in range(2n - 1): lo = centre // 2; hi = lo + centre % 2
+        while in range and s[lo] == s[hi]: count += 1; lo -= 1; hi += 1
+    ```
+tests:
+  visible:
+    - input: {s: "aba"}
+      expected: 4
+    - input: {s: "abcb"}
+      expected: 5
+  hidden:
+    - input: {s: "z"}
+      expected: 1
+    - input: {s: "zz"}
+      expected: 3
+    - input: {s: "zy"}
+      expected: 2
+    - input: {s: "zzzz"}
+      expected: 10
+    - input: {s: "abba"}
+      expected: 6
+    - input: {s: "racecar"}
+      expected: 10
+    - input: {s: "abcdefgh"}
+      expected: 8
+    - input: {s: "aabbaabb"}
+      expected: 16

@@ -1,0 +1,105 @@
+slug: frequency-of-the-most-frequent-element
+title: Frequency of the Most Frequent Element
+difficulty: medium
+source: classic
+leetcode: {number: 1838, url: "https://leetcode.com/problems/frequency-of-the-most-frequent-element/"}
+lists: []
+concepts: [sliding-window, greedy, binary-search]
+description: |
+  In one operation you add 1 to any element of `nums`. Using at most `k`
+  operations in total, return the largest number of equal elements you can
+  end up with.
+examples:
+  - input: {nums: [2, 9, 4, 7], k: 5}
+    output: 2
+    explanation: "Raise 4 to 7 (3 operations): two 7s. Three equal values would need more."
+  - input: {nums: [10, 10], k: 0}
+    output: 2
+constraints:
+  - "1 <= len(nums) <= 10^5; 1 <= nums[i] <= 10^5; 0 <= k <= 10^5"
+signature:
+  function: max_frequency
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_frequency(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_frequency(self, nums: List[int], k: int) -> int:
+            nums = sorted(nums)
+            left = window = best = 0
+            for right, target in enumerate(nums):
+                window += target
+                # cost to raise nums[left..right] all to `target`
+                while target * (right - left + 1) - window > k:
+                    window -= nums[left]
+                    left += 1
+                best = max(best, right - left + 1)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def max_frequency(self, nums, k):
+            nums = sorted(nums)
+            best = 1
+            for r in range(len(nums)):         # make the target nums[r]; raise the closest values below it
+                cost, cnt = 0, 1
+                for l in range(r - 1, -1, -1):
+                    cost += nums[r] - nums[l]
+                    if cost > k:
+                        break
+                    cnt += 1
+                best = max(best, cnt)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = rng.choice([5, 50, 100000])
+      return {"nums": [rng.randint(1, top) for _ in range(n)], "k": rng.randint(0, {"small": 10, "large": 200, "max": 100000}[size])}
+complexity: {time: "O(n log n)", space: "O(n) for the sorted copy"}
+hints:
+  1: |
+    You can only increase values. If the final common value is t, which elements
+    are cheapest to raise to t?
+  2: |
+    The largest ones below t. So sort, and for each right end (as the target),
+    the best group is a contiguous window ending there. Its cost is
+    `target · size − window_sum`; shrink from the left while it exceeds k.
+  3: |
+    Sorted [2, 4, 7, 9], k = 5: target 7 with window [4, 7] costs 3 ✓; adding 2 would
+    cost 3 + 5 = 8 ✗. Target 9 with [7, 9] costs 2 ✓, with [4, 7, 9] costs 7 ✗.
+  4: |
+    ```
+    sort; for right: window += nums[right]
+        while nums[right] * size - window > k: drop nums[left]
+        best = max(best, size)
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 9, 4, 7], k: 5}
+      expected: 2
+    - input: {nums: [10, 10], k: 0}
+      expected: 2
+  hidden:
+    - input: {nums: [5], k: 0}
+      expected: 1
+    - input: {nums: [1, 2], k: 0}
+      expected: 1
+    - input: {nums: [1, 2], k: 1}
+      expected: 2
+    - input: {nums: [1, 1, 1, 9], k: 3}
+      expected: 3
+    - input: {nums: [3, 6, 9], k: 100}
+      expected: 3
+    - input: {nums: [1, 5, 5, 5, 6], k: 2}
+      expected: 3
+    - input: {nums: [10, 1, 10, 2, 10, 3], k: 7}
+      expected: 4
+    - input: {nums: [7, 7, 3, 2, 8, 8, 8], k: 4}
+      expected: 5

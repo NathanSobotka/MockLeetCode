@@ -1,0 +1,103 @@
+slug: single-element-in-a-sorted-array
+title: Single Element in a Sorted Array
+difficulty: medium
+source: classic
+leetcode: {number: 540, url: "https://leetcode.com/problems/single-element-in-a-sorted-array/"}
+lists: []
+concepts: [binary-search, arrays]
+description: |
+  `nums` is sorted. Every value appears **exactly twice**, side by side,
+  except one value that appears once. Return that value in O(log n) time and
+  O(1) space.
+examples:
+  - input: {nums: [2, 2, 5, 7, 7]}
+    output: 5
+  - input: {nums: [1, 4, 4]}
+    output: 1
+constraints:
+  - "1 <= len(nums) <= 10^5 (odd)"
+  - "0 <= nums[i] <= 10^5"
+signature:
+  function: single_non_duplicate
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def single_non_duplicate(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def single_non_duplicate(self, nums: List[int]) -> int:
+            lo, hi = 0, len(nums) - 1
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if mid % 2 == 1:
+                    mid -= 1           # look at the even index of a pair
+                if nums[mid] == nums[mid + 1]:
+                    lo = mid + 2       # pairs are intact so far: the single one is further right
+                else:
+                    hi = mid           # a pair is broken at or before mid
+            return nums[lo]
+brute_force:
+  python: |
+    class Solution:
+        def single_non_duplicate(self, nums):
+            for x in nums:
+                if nums.count(x) == 1:
+                    return x
+generator: |
+  def generate(rng, size):
+      pairs = {"small": rng.randint(0, 3), "large": rng.randint(0, 1000), "max": 49999}[size]
+      values = sorted(rng.sample(range(10**5 + 1), pairs + 1))
+      single = rng.choice(values) if size != "max" else values[-1]
+      nums = []
+      for v in values:
+          nums += [v] if v == single else [v, v]
+      return {"nums": nums}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    Before the single element, each pair starts at an **even** index. What
+    happens to that pattern after the single element?
+  2: |
+    After the single value, pairs start at **odd** indexes. So check the pair
+    at an even index `mid`: if `nums[mid] == nums[mid+1]`, everything up to
+    there is intact and the answer is to the right; otherwise it's at mid or
+    to the left. **Binary search** on that.
+  3: |
+    [2, 2, 5, 7, 7]: lo 0, hi 4, mid 2 (even): 5 ≠ 7 → hi 2. mid 1 → make it 0:
+    2 == 2 → lo 2. lo == hi → 5.
+  4: |
+    ```
+    lo, hi = 0, n-1
+    while lo < hi:
+        mid = (lo + hi) // 2; if mid is odd: mid -= 1
+        if nums[mid] == nums[mid+1]: lo = mid + 2 else: hi = mid
+    return nums[lo]
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 2, 5, 7, 7]}
+      expected: 5
+    - input: {nums: [1, 4, 4]}
+      expected: 1
+  hidden:
+    - input: {nums: [8]}
+      expected: 8
+    - input: {nums: [3, 3, 9]}
+      expected: 9
+    - input: {nums: [0, 1, 1, 2, 2, 3, 3]}
+      expected: 0
+    - input: {nums: [1, 1, 2, 2, 3, 3, 4]}
+      expected: 4
+    - input: {nums: [1, 1, 2, 3, 3, 4, 4, 5, 5]}
+      expected: 2
+    - input: {nums: [10, 10, 20, 20, 30, 40, 40]}
+      expected: 30
+    - input: {nums: [0, 0, 100000]}
+      expected: 100000
+    - input: {nums: [5, 6, 6, 7, 7, 8, 8, 9, 9]}
+      expected: 5

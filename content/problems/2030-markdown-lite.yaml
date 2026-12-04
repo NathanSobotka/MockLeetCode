@@ -1,0 +1,212 @@
+slug: markdown-lite
+title: 'Refactor: Markdown Lite'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-duplication
+- refactor-data-driven
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** turns lines of a tiny markup into HTML lines: "# x" -> "<h1>x</h1>", "## x" ->
+    "<h2>x</h2>", "- x" -> "<li>x</li>" with each run of consecutive items wrapped in "<ul>" and
+    "</ul>" lines, blank lines are dropped (and end a list), and any other line becomes
+    "<p>line</p>".
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    lines:
+    - '# Title'
+    - '- one'
+    - '- two'
+    - ''
+    - text
+  output: &id002
+  - <h1>Title</h1>
+  - <ul>
+  - <li>one</li>
+  - <li>two</li>
+  - </ul>
+  - <p>text</p>
+- input: &id003
+    lines: []
+  output: &id004 []
+constraints: []
+signature:
+  function: render
+  params:
+  - name: lines
+    type: list[str]
+  returns: list[str]
+starter_code:
+  python: |
+    class Solution:
+        def render(self, lines: List[str]) -> List[str]:
+            o = []
+            u = False
+            for s in lines:
+                if s.startswith("## "):
+                    if u:
+                        o.append("</ul>")
+                        u = False
+                    o.append("<h2>" + s[3:] + "</h2>")
+                elif s.startswith("# "):
+                    if u:
+                        o.append("</ul>")
+                        u = False
+                    o.append("<h1>" + s[2:] + "</h1>")
+                elif s.startswith("- "):
+                    if not u:
+                        o.append("<ul>")
+                        u = True
+                    o.append("<li>" + s[2:] + "</li>")
+                elif s.strip() == "":
+                    if u:
+                        o.append("</ul>")
+                        u = False
+                else:
+                    if u:
+                        o.append("</ul>")
+                        u = False
+                    o.append("<p>" + s + "</p>")
+            if u:
+                o.append("</ul>")
+            return o
+reference_solution:
+  python: |
+    HEADINGS = [("## ", "h2"), ("# ", "h1")]   # longest prefix first
+    ITEM = "- "
+
+
+    def render_block(line: str) -> str:
+        for prefix, tag in HEADINGS:
+            if line.startswith(prefix):
+                return f"<{tag}>{line[len(prefix):]}</{tag}>"
+        return f"<p>{line}</p>"
+
+
+    class Solution:
+        def render(self, lines: List[str]) -> List[str]:
+            html = []
+            in_list = False
+            for line in lines:
+                is_item = line.startswith(ITEM)
+                if is_item != in_list:
+                    html.append("<ul>" if is_item else "</ul>")
+                    in_list = is_item
+                if is_item:
+                    html.append(f"<li>{line[len(ITEM):]}</li>")
+                elif line.strip():
+                    html.append(render_block(line))
+            if in_list:
+                html.append("</ul>")
+            return html
+refactor_goals:
+- Open/close the list in ONE place
+- Headings driven by a small table
+- f-strings instead of string concatenation
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: '`</ul>` is closed in four different branches. What single condition decides when a list opens or closes?'
+  2: 'A list opens when an item follows a non-item, and closes when a non-item follows an item: `if is_item != in_list:`.'
+  3: 'Headings differ only in prefix and tag: a table of (prefix, tag) checked longest-first, in a helper that falls
+    back to <p>.'
+  4: 'Loop: toggle the list if needed, then emit an <li>, a block (heading/paragraph), or nothing for blank lines;
+    close a trailing list at the end.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      lines:
+      - '- a'
+    expected:
+    - <ul>
+    - <li>a</li>
+    - </ul>
+  - input:
+      lines:
+      - '## Sub'
+      - para
+    expected:
+    - <h2>Sub</h2>
+    - <p>para</p>
+  - input:
+      lines:
+      - '- a'
+      - '- b'
+      - '# H'
+      - '- c'
+    expected:
+    - <ul>
+    - <li>a</li>
+    - <li>b</li>
+    - </ul>
+    - <h1>H</h1>
+    - <ul>
+    - <li>c</li>
+    - </ul>
+  - input:
+      lines:
+      - '   '
+      - ''
+      - x
+    expected:
+    - <p>x</p>
+  - input:
+      lines:
+      - '#nospace'
+      - -nospace
+      - '- '
+    expected:
+    - <p>#nospace</p>
+    - <p>-nospace</p>
+    - <ul>
+    - <li></li>
+    - </ul>
+  - input:
+      lines:
+      - '- a'
+      - ''
+      - '- b'
+    expected:
+    - <ul>
+    - <li>a</li>
+    - </ul>
+    - <ul>
+    - <li>b</li>
+    - </ul>
+  - input:
+      lines:
+      - '## '
+      - '# '
+      - '-'
+    expected:
+    - <h2></h2>
+    - <h1></h1>
+    - <p>-</p>
+  - input:
+      lines:
+      - p1
+      - '- i'
+      - p2
+      - '## h'
+      - '- j'
+      - '- k'
+    expected:
+    - <p>p1</p>
+    - <ul>
+    - <li>i</li>
+    - </ul>
+    - <p>p2</p>
+    - <h2>h</h2>
+    - <ul>
+    - <li>j</li>
+    - <li>k</li>
+    - </ul>

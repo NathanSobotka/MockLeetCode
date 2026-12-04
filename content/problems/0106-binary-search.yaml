@@ -1,0 +1,105 @@
+slug: binary-search
+title: Binary Search
+difficulty: easy
+source: classic
+leetcode: {number: 704, url: "https://leetcode.com/problems/binary-search/"}
+lists: [neetcode150]
+concepts: [binary-search, arrays]
+description: |
+  `nums` is sorted in increasing order and holds **distinct** integers.
+  Return the index of `target` in `nums`, or `-1` if it isn't there.
+
+  Your solution must run in O(log n) time.
+examples:
+  - input: {nums: [-4, 0, 2, 7, 11, 15], target: 7}
+    output: 3
+  - input: {nums: [-4, 0, 2, 7, 11, 15], target: 5}
+    output: -1
+constraints:
+  - "1 <= len(nums) <= 10^5"
+  - "-10^4 < nums[i], target < 10^4, nums sorted and distinct"
+signature:
+  function: search
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: target, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def search(self, nums: List[int], target: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def search(self, nums: List[int], target: int) -> int:
+            lo, hi = 0, len(nums) - 1
+            while lo <= hi:               # the answer, if any, is inside nums[lo..hi]
+                mid = (lo + hi) // 2
+                if nums[mid] == target:
+                    return mid
+                if nums[mid] < target:
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def search(self, nums, target):
+            for i, x in enumerate(nums):
+                if x == target:
+                    return i
+            return -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      span = 10 if size == "small" else 9999
+      nums = sorted(rng.sample(range(-span, span), min(n, 2 * span - 1)))
+      target = rng.choice(nums) if rng.random() < 0.5 else rng.randint(-span, span - 1)
+      return {"nums": nums, "target": target}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    Look at the middle element. Because the list is sorted, what does
+    comparing it with the target tell you about the other half?
+  2: |
+    Keep a range `[lo, hi]` that must contain the target if it exists. Check
+    the middle and throw away the half that can't contain it. Each step halves
+    the range: that's **binary search**.
+  3: |
+    [-4, 0, 2, 7, 11, 15], target 7: lo 0, hi 5, mid 2 (2 < 7) → lo 3.
+    mid 4 (11 > 7) → hi 3. mid 3 → found.
+    Use `while lo <= hi` so a one-element range is still checked.
+  4: |
+    ```
+    lo, hi = 0, n-1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1 else: hi = mid - 1
+    return -1
+    ```
+tests:
+  visible:
+    - input: {nums: [-4, 0, 2, 7, 11, 15], target: 7}
+      expected: 3
+    - input: {nums: [-4, 0, 2, 7, 11, 15], target: 5}
+      expected: -1
+  hidden:
+    - input: {nums: [3], target: 3}
+      expected: 0
+    - input: {nums: [3], target: 4}
+      expected: -1
+    - input: {nums: [1, 2], target: 1}
+      expected: 0
+    - input: {nums: [1, 2], target: 2}
+      expected: 1
+    - input: {nums: [-9999, 9998], target: -9999}
+      expected: 0
+    - input: {nums: [2, 4, 6, 8, 10], target: 1}
+      expected: -1
+    - input: {nums: [2, 4, 6, 8, 10], target: 11}
+      expected: -1
+    - input: {nums: [-7, -3, 0, 5, 6, 13, 21], target: 13}
+      expected: 5

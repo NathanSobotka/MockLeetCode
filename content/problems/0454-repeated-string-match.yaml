@@ -1,0 +1,103 @@
+slug: repeated-string-match
+title: Repeated String Match
+difficulty: medium
+source: classic
+leetcode: {number: 686, url: "https://leetcode.com/problems/repeated-string-match/"}
+lists: []
+concepts: [strings]
+description: |
+  Return the fewest copies of `a` you must write in a row so that `b` is a
+  substring of the result, or `-1` if no number of copies works.
+examples:
+  - input: {a: "xyz", b: "zxyzx"}
+    output: 3
+    explanation: "\"xyzxyzxyz\" contains \"zxyzx\"; two copies are too short."
+  - input: {a: "abc", b: "acb"}
+    output: -1
+constraints:
+  - "1 <= len(a), len(b) <= 10^4; lowercase letters"
+signature:
+  function: repeated_string_match
+  params:
+    - {name: a, type: str}
+    - {name: b, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def repeated_string_match(self, a: str, b: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def repeated_string_match(self, a: str, b: str) -> int:
+            k = -(-len(b) // len(a))         # fewest copies that are at least as long as b
+            # b can start anywhere inside the first copy, so one extra copy is always enough
+            for copies in (k, k + 1):
+                if b in a * copies:
+                    return copies
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def repeated_string_match(self, a, b):
+            text, copies = a, 1
+            while len(text) < len(b) + 2 * len(a):   # keep growing well past any useful length
+                if b in text:
+                    return copies
+                text += a
+                copies += 1
+            return copies if b in text else -1
+generator: |
+  def generate(rng, size):
+      la = {"small": rng.randint(1, 3), "large": rng.randint(1, 20), "max": 100}[size]
+      a = "".join(rng.choice("ab") for _ in range(la))
+      if rng.random() < 0.6:
+          rep = a * rng.randint(1, {"small": 4, "large": 10, "max": 100}[size] + 1)
+          i = rng.randrange(len(a))
+          j = rng.randint(i + 1, len(rep))
+          b = rep[i:j]
+      else:
+          b = "".join(rng.choice("ab") for _ in range(rng.randint(1, {"small": 6, "large": 40, "max": 10000}[size])))
+      return {"a": a, "b": b}
+complexity: {time: "O((n + m) · m) with a naive substring search; O(n + m) with KMP", space: "O(n + m)"}
+hints:
+  1: |
+    You need at least enough copies of `a` to be as long as `b`. How many more
+    can ever help?
+  2: |
+    Let `k = ceil(len(b) / len(a))`. If `b` occurs at all, it starts somewhere
+    inside the first copy of `a`, so `k + 1` copies always cover it. Check k and
+    k + 1; if neither works, return −1.
+  3: |
+    "xyz" and "zxyzx" (length 5): k = 2 → "xyzxyz" doesn't contain it; k + 1 = 3 →
+    "xyzxyzxyz" does.
+  4: |
+    ```
+    k = ceil(len(b) / len(a))
+    for c in (k, k + 1): if b in a * c: return c
+    return -1
+    ```
+tests:
+  visible:
+    - input: {a: "xyz", b: "zxyzx"}
+      expected: 3
+    - input: {a: "abc", b: "acb"}
+      expected: -1
+  hidden:
+    - input: {a: "a", b: "a"}
+      expected: 1
+    - input: {a: "a", b: "aaa"}
+      expected: 3
+    - input: {a: "ab", b: "b"}
+      expected: 1
+    - input: {a: "ab", b: "ba"}
+      expected: 2
+    - input: {a: "abc", b: "cabcabca"}
+      expected: 4
+    - input: {a: "aaab", b: "ba"}
+      expected: 2
+    - input: {a: "abcd", b: "abcdabcdabcd"}
+      expected: 3
+    - input: {a: "xy", b: "xyy"}
+      expected: -1

@@ -1,0 +1,117 @@
+slug: knight-probability-in-chessboard
+title: Knight Probability in Chessboard
+difficulty: medium
+source: classic
+leetcode: {number: 688, url: "https://leetcode.com/problems/knight-probability-in-chessboard/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  A chess knight starts at `(row, column)` on an `n × n` board and makes `k`
+  moves. Each move it picks one of its 8 L-shaped moves uniformly at random,
+  even if that move leaves the board. Once off the board it stops.
+
+  Return the probability that the knight is still on the board after all `k`
+  moves. Answers within `1e-5` are accepted.
+examples:
+  - input: {n: 4, k: 1, row: 0, column: 0}
+    output: 0.25
+    explanation: "From a corner only 2 of the 8 moves stay on the board."
+  - input: {n: 5, k: 2, row: 2, column: 2}
+    output: 0.375
+constraints:
+  - "1 <= n <= 25; 0 <= k <= 100; the start is on the board"
+signature:
+  function: knight_probability
+  params:
+    - {name: n, type: int}
+    - {name: k, type: int}
+    - {name: row, type: int}
+    - {name: column, type: int}
+  returns: float
+comparator: "float:1e-5"
+starter_code:
+  python: |
+    class Solution:
+        def knight_probability(self, n: int, k: int, row: int, column: int) -> float:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def knight_probability(self, n: int, k: int, row: int, column: int) -> float:
+            moves = ((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1))
+            prob = [[0.0] * n for _ in range(n)]     # chance of standing on each square now
+            prob[row][column] = 1.0
+            for _ in range(k):
+                nxt = [[0.0] * n for _ in range(n)]
+                for r in range(n):
+                    for c in range(n):
+                        p = prob[r][c]
+                        if p:
+                            share = p / 8
+                            for dr, dc in moves:
+                                nr, nc = r + dr, c + dc
+                                if 0 <= nr < n and 0 <= nc < n:
+                                    nxt[nr][nc] += share   # probability that falls off is just dropped
+                prob = nxt
+            return sum(map(sum, prob))
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def knight_probability(self, n, k, row, column):
+            moves = ((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1))
+            @lru_cache(maxsize=None)
+            def stay(steps, r, c):       # chance to survive `steps` more moves from (r, c)
+                if not (0 <= r < n and 0 <= c < n):
+                    return 0.0
+                if steps == 0:
+                    return 1.0
+                return sum(stay(steps - 1, r + dr, c + dc) for dr, dc in moves) / 8
+            return stay(k, row, column)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 12), "max": 25}[size]
+      k = {"small": rng.randint(0, 4), "large": rng.randint(0, 30), "max": 100}[size]
+      return {"n": n, "k": k, "row": rng.randrange(n), "column": rng.randrange(n)}
+complexity: {time: "O(k · n²)", space: "O(n²)"}
+hints:
+  1: |
+    You can't list all 8^k move sequences. What single number per square would
+    let you go from "after t moves" to "after t + 1 moves"?
+  2: |
+    The probability of standing on each square. Each move, every square passes
+    1/8 of its probability to each of its 8 targets; shares that land off the
+    board are lost. After k moves, sum the board.
+  3: |
+    Example 1: the corner (0, 0) of a 4 × 4 board can reach only (1, 2) and (2, 1),
+    so 2/8 = 0.25 stays on the board.
+  4: |
+    ```
+    prob[start] = 1
+    repeat k: nxt[target] += prob[sq] / 8 for each on-board target
+    return sum(prob)
+    ```
+tests:
+  visible:
+    - input: {n: 4, k: 1, row: 0, column: 0}
+      expected: 0.25
+    - input: {n: 5, k: 2, row: 2, column: 2}
+      expected: 0.375
+  hidden:
+    - input: {n: 1, k: 0, row: 0, column: 0}
+      expected: 1.0
+    - input: {n: 1, k: 1, row: 0, column: 0}
+      expected: 0.0
+    - input: {n: 2, k: 1, row: 1, column: 1}
+      expected: 0.0
+    - input: {n: 3, k: 3, row: 1, column: 1}
+      expected: 0.0
+    - input: {n: 8, k: 1, row: 3, column: 3}
+      expected: 1.0
+    - input: {n: 8, k: 5, row: 0, column: 7}
+      expected: 0.07177734375
+    - input: {n: 10, k: 12, row: 4, column: 6}
+      expected: 0.14219178978237323
+    - input: {n: 25, k: 40, row: 12, column: 12}
+      expected: 0.3927574308755134

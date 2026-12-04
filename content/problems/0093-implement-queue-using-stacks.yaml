@@ -1,0 +1,152 @@
+slug: implement-queue-using-stacks
+title: Implement Queue using Stacks
+difficulty: easy
+source: classic
+leetcode: {number: 232, url: "https://leetcode.com/problems/implement-queue-using-stacks/"}
+lists: []
+concepts: [stacks, queues]
+kind: class
+description: |
+  Build a first-in, first-out **queue** using only **two stacks**. Treat each
+  stack as supporting only push to top, pop from top, peek at top, size and
+  is-empty. (In Python, a list used only with `append`, `pop()` and `[-1]`.)
+
+  Implement `MyQueue`:
+  - `push(x)` adds `x` to the back.
+  - `pop()` removes and returns the front element.
+  - `peek()` returns the front element.
+  - `empty()` returns whether the queue is empty.
+
+  `pop` and `peek` are only called on a non-empty queue. Aim for **amortized
+  O(1)** per operation.
+examples:
+  - input:
+      operations: [MyQueue, push, push, peek, pop, empty, pop, empty]
+      arguments: [[], [3], [8], [], [], [], [], []]
+    output: [null, null, null, 3, 3, false, 8, true]
+constraints:
+  - "1 <= x <= 9"
+  - "at most 10^5 calls"
+signature:
+  class_name: MyQueue
+  returns: "list"
+starter_code:
+  python: |
+    class MyQueue:
+        def __init__(self):
+            pass
+
+        def push(self, x: int) -> None:
+            pass
+
+        def pop(self) -> int:
+            pass
+
+        def peek(self) -> int:
+            pass
+
+        def empty(self) -> bool:
+            pass
+reference_solution:
+  python: |
+    class MyQueue:
+        def __init__(self):
+            self.inbox = []   # newest on top
+            self.outbox = []  # oldest on top
+
+        def push(self, x: int) -> None:
+            self.inbox.append(x)
+
+        def _refill(self):
+            if not self.outbox:  # only move when the outbox runs dry: each item moves once
+                while self.inbox:
+                    self.outbox.append(self.inbox.pop())
+
+        def pop(self) -> int:
+            self._refill()
+            return self.outbox.pop()
+
+        def peek(self) -> int:
+            self._refill()
+            return self.outbox[-1]
+
+        def empty(self) -> bool:
+            return not self.inbox and not self.outbox
+brute_force:
+  python: |
+    class MyQueue:
+        def __init__(self):
+            self.items = []
+
+        def push(self, x):
+            self.items.append(x)
+
+        def pop(self):
+            return self.items.pop(0)
+
+        def peek(self):
+            return self.items[0]
+
+        def empty(self):
+            return len(self.items) == 0
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 10), "large": rng.randint(1, 3000), "max": 100000}[size]
+      ops, args, depth = ["MyQueue"], [[]], 0
+      for i in range(calls):
+          if size == "max":
+              choice = "push" if i < calls // 2 else rng.choice(["pop", "peek"])
+          elif depth == 0:
+              choice = rng.choice(["push", "push", "empty"])
+          else:
+              choice = rng.choice(["push", "pop", "peek", "empty"])
+          ops.append(choice)
+          if choice == "push":
+              args.append([rng.randint(1, 9)]); depth += 1
+          else:
+              args.append([])
+              if choice == "pop":
+                  depth -= 1
+      return {"operations": ops, "arguments": args}
+complexity: {time: "amortized O(1) per operation", space: "O(n)"}
+hints:
+  1: |
+    Pouring one stack into another reverses its order. How does that help
+    you reach the *oldest* element?
+  2: |
+    Use an **inbox** stack for pushes and an **outbox** stack for pops and
+    peeks. When the outbox is empty, pour the whole inbox into it; the oldest
+    element ends up on top.
+  3: |
+    push 3, push 8 → inbox [3, 8]. peek: outbox empty → pour → outbox [8, 3],
+    top is 3. pop → 3. pop → 8. Each element is poured at most once, so the
+    total work is linear (amortized O(1)).
+  4: |
+    ```
+    push(x): inbox.push(x)
+    refill(): if outbox empty: while inbox: outbox.push(inbox.pop())
+    pop():   refill(); return outbox.pop()
+    peek():  refill(); return outbox.top
+    empty(): both stacks empty
+    ```
+tests:
+  visible:
+    - input: {operations: [MyQueue, push, push, peek, pop, empty, pop, empty], arguments: [[], [3], [8], [], [], [], [], []]}
+      expected: [null, null, null, 3, 3, false, 8, true]
+  hidden:
+    - input: {operations: [MyQueue, empty], arguments: [[], []]}
+      expected: [null, true]
+    - input: {operations: [MyQueue, push, pop, empty], arguments: [[], [5], [], []]}
+      expected: [null, null, 5, true]
+    - input: {operations: [MyQueue, push, push, push, pop, push, pop, pop, pop], arguments: [[], [1], [2], [3], [], [4], [], [], []]}
+      expected: [null, null, null, null, 1, null, 2, 3, 4]
+    - input: {operations: [MyQueue, push, peek, push, peek, pop, peek], arguments: [[], [9], [], [7], [], [], []]}
+      expected: [null, null, 9, null, 9, 9, 7]
+    - input: {operations: [MyQueue, push, push, pop, push, push, pop, pop, empty, pop, empty], arguments: [[], [1], [2], [], [3], [4], [], [], [], [], []]}
+      expected: [null, null, null, 1, null, null, 2, 3, false, 4, true]
+    - input: {operations: [MyQueue, push, push, push, push, peek, empty], arguments: [[], [6], [6], [6], [6], [], []]}
+      expected: [null, null, null, null, null, 6, false]
+    - input: {operations: [MyQueue, push, pop, push, pop, push, pop], arguments: [[], [2], [], [4], [], [8], []]}
+      expected: [null, null, 2, null, 4, null, 8]
+    - input: {operations: [MyQueue, push, push, pop, push, peek, pop, peek], arguments: [[], [5], [1], [], [3], [], [], []]}
+      expected: [null, null, null, 5, null, 1, 1, 3]

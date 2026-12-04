@@ -1,0 +1,101 @@
+slug: triangle
+title: Triangle
+difficulty: medium
+source: classic
+leetcode: {number: 120, url: "https://leetcode.com/problems/triangle/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  `triangle[r]` has `r + 1` numbers. Start at the top and move down one row
+  at a time; from position `i` you may step to position `i` or `i + 1` of the
+  next row. Return the smallest possible sum of a top-to-bottom path.
+examples:
+  - input: {triangle: [[3], [6, 2], [1, 9, 4], [7, 2, 8, 5]]}
+    output: 12
+    explanation: "3 → 6 → 1 → 2."
+  - input: {triangle: [[1], [2, 3]]}
+    output: 3
+constraints:
+  - "1 <= rows <= 200; -10^4 <= triangle[r][i] <= 10^4"
+signature:
+  function: minimum_total
+  params:
+    - {name: triangle, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def minimum_total(self, triangle: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def minimum_total(self, triangle: List[List[int]]) -> int:
+            below = triangle[-1][:]           # best sums starting from each cell of the bottom row
+            for r in range(len(triangle) - 2, -1, -1):   # bottom-up: every cell has exactly 2 children
+                below = [triangle[r][i] + min(below[i], below[i + 1]) for i in range(r + 1)]
+            return below[0]
+brute_force:
+  python: |
+    class Solution:
+        def minimum_total(self, triangle):
+            n = len(triangle)
+            if n > 16:                        # too many paths to list: top-down DP instead
+                best = triangle[0][:]
+                for r in range(1, n):
+                    row = triangle[r]
+                    best = [row[i] + min(best[j] for j in (i - 1, i) if 0 <= j < r) for i in range(r + 1)]
+                return min(best)
+            out = float("inf")
+            for mask in range(1 << (n - 1)):  # each bit: step straight or step right
+                i, total = 0, triangle[0][0]
+                for r in range(1, n):
+                    i += mask >> (r - 1) & 1
+                    total += triangle[r][i]
+                out = min(out, total)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 14), "max": 200}[size]
+      return {"triangle": [[rng.randint(-100, 100) for _ in range(r + 1)] for r in range(n)]}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Going top-down, the bottom row has many ends to compare. What if you work
+    from the **bottom** up?
+  2: |
+    From the bottom, every cell has exactly two children:
+    `best[r][i] = triangle[r][i] + min(best[r+1][i], best[r+1][i+1])`. Keep one
+    row of results and finish at the single top cell.
+  3: |
+    Bottom 7 2 8 5 → row 3: 1 + 2 = 3, 9 + 2 = 11, 4 + 5 = 9 → row 2: 6 + 3 = 9, 2 + 9 =
+    11 → top: 3 + 9 = 12.
+  4: |
+    ```
+    below = last row
+    for r from n-2 down to 0: below = [t[r][i] + min(below[i], below[i+1])]
+    return below[0]
+    ```
+tests:
+  visible:
+    - input: {triangle: [[3], [6, 2], [1, 9, 4], [7, 2, 8, 5]]}
+      expected: 12
+    - input: {triangle: [[1], [2, 3]]}
+      expected: 3
+  hidden:
+    - input: {triangle: [[0]]}
+      expected: 0
+    - input: {triangle: [[-5]]}
+      expected: -5
+    - input: {triangle: [[1], [-1, -2]]}
+      expected: -1
+    - input: {triangle: [[1], [1, 1], [1, 1, 1]]}
+      expected: 3
+    - input: {triangle: [[10], [1, 100], [1, 100, 100], [100, 1, 1, 1]]}
+      expected: 13
+    - input: {triangle: [[-1], [3, 2], [-3, 1, -1]]}
+      expected: -1
+    - input: {triangle: [[5], [9, 6], [4, 6, 8], [0, 7, 1, 5], [3, 2, 8, 4, 1]]}
+      expected: 20
+    - input: {triangle: [[10000], [-10000, -10000], [10000, -10000, 10000]]}
+      expected: -10000

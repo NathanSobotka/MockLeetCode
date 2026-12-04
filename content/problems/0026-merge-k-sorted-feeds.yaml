@@ -1,0 +1,132 @@
+slug: merge-k-sorted-feeds
+title: Merge k Sorted Feeds
+difficulty: hard
+concepts: [heaps, linked-lists]
+description: |
+  A news app pulls stories from `k` sources. Each source delivers its stories
+  as a singly linked list of timestamps, already sorted from oldest to newest.
+
+  Merge all `k` feeds into one linked list sorted from oldest to newest and
+  return its head. Equal timestamps may appear in any relative order (they're
+  just numbers).
+examples:
+  - input: {feeds: [[1, 4, 9], [2, 3, 10], [5]]}
+    output: [1, 2, 3, 4, 5, 9, 10]
+  - input: {feeds: []}
+    output: []
+  - input: {feeds: [[], [7]]}
+    output: [7]
+constraints:
+  - "0 <= k <= 5000"
+  - "0 <= total number of stories <= 100000"
+  - "-1000000000 <= timestamp <= 1000000000"
+  - "each feed is sorted in non-decreasing order"
+signature:
+  function: merge_feeds
+  params:
+    - {name: feeds, type: "list[ListNode]"}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def merge_feeds(self, feeds: List[Optional[ListNode]]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+    class Solution:
+        def merge_feeds(self, feeds: List[Optional[ListNode]]) -> Optional[ListNode]:
+            heap = [(node.val, i, node) for i, node in enumerate(feeds) if node]
+            heapq.heapify(heap)
+            dummy = tail = ListNode()
+            while heap:
+                val, i, node = heapq.heappop(heap)
+                tail.next = node
+                tail = node
+                if node.next:
+                    heapq.heappush(heap, (node.next.val, i, node.next))
+            tail.next = None
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def merge_feeds(self, feeds):
+            vals = []
+            for node in feeds:
+                while node:
+                    vals.append(node.val)
+                    node = node.next
+            vals.sort()
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      if size == "small":
+          k, total = rng.randint(0, 4), rng.randint(0, 10)
+      elif size == "large":
+          k, total = rng.randint(0, 200), rng.randint(0, 3000)
+      else:
+          k, total = 5000, 100000
+      feeds = [[] for _ in range(k)]
+      if k:
+          for _ in range(total):
+              feeds[rng.randrange(k)].append(rng.randint(-10**9, 10**9))
+      return {"feeds": [sorted(f) for f in feeds]}
+cross_check_trials: 300
+complexity: {time: "O(N log k) for N stories in total", space: "O(k)"}
+hints:
+  1: |
+    At any moment, the next story in the merged list must be the front of one
+    of the k feeds. How do you find the smallest of k fronts quickly, over and
+    over?
+  2: |
+    Put the front node of each feed into a **min-heap**. Pop the smallest,
+    append it to the result, and push that feed's next node.
+  3: |
+    feeds: [1,4,9], [2,3,10], [5]. Heap fronts {1, 2, 5}.
+    Pop 1 -> push 4: {2, 4, 5}. Pop 2 -> push 3: {3, 4, 5}. Pop 3 -> push 10.
+    Pop 4 -> push 9. Pop 5 (that feed is empty now). Pop 9, pop 10.
+    Result 1, 2, 3, 4, 5, 9, 10.
+  4: |
+    ```
+    heap = [(head.val, i, head) for each non-empty feed i]
+    dummy = tail = new node
+    while heap:
+        val, i, node = pop smallest
+        tail.next = node; tail = node
+        if node.next: push (node.next.val, i, node.next)
+    return dummy.next
+    ```
+    The index `i` breaks ties so nodes are never compared directly.
+tests:
+  visible:
+    - input: {feeds: [[1, 4, 9], [2, 3, 10], [5]]}
+      expected: [1, 2, 3, 4, 5, 9, 10]
+    - input: {feeds: []}
+      expected: []
+    - input: {feeds: [[], [7]]}
+      expected: [7]
+  hidden:
+    - input: {feeds: [[]]}
+      expected: []
+    - input: {feeds: [[], [], []]}
+      expected: []
+    - input: {feeds: [[1, 2, 3]]}
+      expected: [1, 2, 3]
+    - input: {feeds: [[1, 1], [1, 1]]}
+      expected: [1, 1, 1, 1]
+    - input: {feeds: [[5], [4], [3], [2], [1]]}
+      expected: [1, 2, 3, 4, 5]
+    - input: {feeds: [[-3, 0, 3], [-2, 1], [-1, 2]]}
+      expected: [-3, -2, -1, 0, 1, 2, 3]
+    - input: {feeds: [[1, 100], [2, 3, 4, 5, 6]]}
+      expected: [1, 2, 3, 4, 5, 6, 100]
+    - input: {feeds: [[-1000000000], [1000000000], [0]]}
+      expected: [-1000000000, 0, 1000000000]

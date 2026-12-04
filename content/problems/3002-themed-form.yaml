@@ -1,0 +1,313 @@
+slug: themed-form
+title: 'Pattern: Themed Form (Abstract Factory)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-creational
+pattern: abstract-factory
+description: |
+  Draw form controls for a UI theme, using the **Abstract Factory** pattern so controls from
+  different themes can never be mixed.
+
+  | Call | Returns |
+  |---|---|
+  | `ThemedForm(theme)` | `theme` is `"light"`, `"dark"` or `"contrast"`; anything else means light |
+  | `render(label)` | `[button, checkbox]` as strings |
+  | `theme_name()` | the theme actually used |
+
+  | Theme | Button | Checkbox |
+  |---|---|---|
+  | light | `[ OK ]` | `[x] <label>` |
+  | dark | `< OK >` | `(*) <label>` |
+  | contrast | `## OK ##` | `<X> <label>` |
+
+  **Design goal:** one factory class per theme, each with `create_button()` and `create_checkbox()`
+  returning that theme's product objects. `render` only talks to the factory: no theme names in it.
+examples:
+- input: &id001
+    operations:
+    - ThemedForm
+    - render
+    - theme_name
+    arguments:
+    - - dark
+    - - Remember me
+    - []
+  output: &id002
+  - null
+  - - < OK >
+    - (*) Remember me
+  - dark
+constraints: []
+signature:
+  class_name: ThemedForm
+  returns: list
+starter_code:
+  python: |
+    class ThemedForm:
+        """Abstract Factory: one factory per theme with create_button() and create_checkbox().
+        The form asks its factory for controls and never checks the theme name itself."""
+
+        def __init__(self, theme: str):
+            self.theme = theme
+
+        def render(self, label: str) -> list:
+            raise NotImplementedError
+
+        def theme_name(self) -> str:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class LightButton:
+        def draw(self):
+            return "[ OK ]"
+
+
+    class LightCheckbox:
+        def draw(self, label):
+            return f"[x] {label}"
+
+
+    class DarkButton:
+        def draw(self):
+            return "< OK >"
+
+
+    class DarkCheckbox:
+        def draw(self, label):
+            return f"(*) {label}"
+
+
+    class ContrastButton:
+        def draw(self):
+            return "## OK ##"
+
+
+    class ContrastCheckbox:
+        def draw(self, label):
+            return f"<X> {label}"
+
+
+    class LightTheme:
+        name = "light"
+
+        def create_button(self):
+            return LightButton()
+
+        def create_checkbox(self):
+            return LightCheckbox()
+
+
+    class DarkTheme:
+        name = "dark"
+
+        def create_button(self):
+            return DarkButton()
+
+        def create_checkbox(self):
+            return DarkCheckbox()
+
+
+    class ContrastTheme:
+        name = "contrast"
+
+        def create_button(self):
+            return ContrastButton()
+
+        def create_checkbox(self):
+            return ContrastCheckbox()
+
+
+    THEMES = {"light": LightTheme, "dark": DarkTheme, "contrast": ContrastTheme}
+
+
+    class ThemedForm:
+        def __init__(self, theme: str):
+            self.factory = THEMES.get(theme, LightTheme)()
+
+        def render(self, label: str) -> list:
+            return [self.factory.create_button().draw(), self.factory.create_checkbox().draw(label)]
+
+        def theme_name(self) -> str:
+            return self.factory.name
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      factories = implementers(tree, "create_button", "create_checkbox")
+      if len(factories) < 3:
+          issues.append(f"Expected a factory class per theme with create_button() and create_checkbox() (found {len(factories)}, need 3).")
+      _, ms = entry(tree, "ThemedForm")
+      for name in ("render", "theme_name"):
+          if name in ms:
+              hits = string_compares(ms[name], {"light", "dark", "contrast"})
+              if hits:
+                  issues.append(f"ThemedForm.{name} compares theme names ({', '.join(hits)}): ask the factory instead.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: List the products (button, checkbox) and the families (light, dark, contrast). The factories are the families.
+  2: Each theme factory has create_button() and create_checkbox(); each product has a draw() method.
+  3: Pick the factory once, in __init__, with a dict lookup that falls back to the light theme.
+  4: render() returns `[factory.create_button().draw(), factory.create_checkbox().draw(label)]`.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - ThemedForm
+      - render
+      arguments:
+      - - light
+      - - Subscribe
+    expected:
+    - null
+    - - '[ OK ]'
+      - '[x] Subscribe'
+  hidden:
+  - input:
+      operations:
+      - ThemedForm
+      - render
+      arguments:
+      - - contrast
+      - - Big text
+    expected:
+    - null
+    - - '## OK ##'
+      - <X> Big text
+  - input:
+      operations:
+      - ThemedForm
+      - theme_name
+      - render
+      arguments:
+      - - neon
+      - []
+      - - x
+    expected:
+    - null
+    - light
+    - - '[ OK ]'
+      - '[x] x'
+  - input:
+      operations:
+      - ThemedForm
+      - render
+      - render
+      arguments:
+      - - dark
+      - - ''
+      - - Two
+    expected:
+    - null
+    - - < OK >
+      - '(*) '
+    - - < OK >
+      - (*) Two
+  - input:
+      operations:
+      - ThemedForm
+      - theme_name
+      arguments:
+      - - Light
+      - []
+    expected:
+    - null
+    - light
+  - input:
+      operations:
+      - ThemedForm
+      - theme_name
+      - render
+      arguments:
+      - - contrast
+      - []
+      - - Agree to terms
+    expected:
+    - null
+    - contrast
+    - - '## OK ##'
+      - <X> Agree to terms
+  - input:
+      operations:
+      - ThemedForm
+      - render
+      arguments:
+      - - ''
+      - - Empty theme
+    expected:
+    - null
+    - - '[ OK ]'
+      - '[x] Empty theme'
+  - input:
+      operations:
+      - ThemedForm
+      - theme_name
+      - render
+      - render
+      arguments:
+      - - light
+      - []
+      - - a
+      - - b
+    expected:
+    - null
+    - light
+    - - '[ OK ]'
+      - '[x] a'
+    - - '[ OK ]'
+      - '[x] b'
+  - input:
+      operations:
+      - ThemedForm
+      - theme_name
+      arguments:
+      - - dark
+      - []
+    expected:
+    - null
+    - dark

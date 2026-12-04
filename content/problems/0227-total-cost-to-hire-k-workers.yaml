@@ -1,0 +1,124 @@
+slug: total-cost-to-hire-k-workers
+title: Total Cost to Hire K Workers
+difficulty: medium
+source: classic
+leetcode: {number: 2462, url: "https://leetcode.com/problems/total-cost-to-hire-k-workers/"}
+lists: []
+concepts: [heaps, two-pointers]
+description: |
+  `costs[i]` is the cost of hiring worker `i`. You hire exactly `k` workers in
+  `k` rounds. In each round, look only at the first `candidates` workers and
+  the last `candidates` workers still available (if fewer than
+  `2 · candidates` remain, look at all of them). Hire the cheapest of those,
+  breaking ties by the **smaller index**. Hired workers are removed.
+
+  Return the total cost.
+examples:
+  - input: {costs: [6, 2, 9, 9, 3, 1, 8], k: 3, candidates: 2}
+    output: 6
+    explanation: "Round 1 sees [6, 2] and [1, 8] → hire 1. Round 2 sees [6, 2] and [3, 8] → hire 2. Round 3 sees [6, 9] and [3, 8] → hire 3."
+  - input: {costs: [4, 4, 4], k: 2, candidates: 5}
+    output: 8
+constraints:
+  - "1 <= len(costs) <= 10^5, 1 <= costs[i] <= 10^5"
+  - "1 <= k, candidates <= len(costs)"
+signature:
+  function: total_cost
+  params:
+    - {name: costs, type: "list[int]"}
+    - {name: k, type: int}
+    - {name: candidates, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def total_cost(self, costs: List[int], k: int, candidates: int) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def total_cost(self, costs: List[int], k: int, candidates: int) -> int:
+            heap = []                    # (cost, index) of workers in either window
+            lo, hi = 0, len(costs) - 1   # next unseen worker from the front / back
+            while lo <= hi and lo < candidates:
+                heapq.heappush(heap, (costs[lo], lo)); lo += 1
+            while lo <= hi and len(costs) - 1 - hi < candidates:
+                heapq.heappush(heap, (costs[hi], hi)); hi -= 1
+            total = 0
+            for _ in range(k):
+                cost, i = heapq.heappop(heap)
+                total += cost
+                if lo <= hi:                         # refill the side the hire came from
+                    if i < lo:
+                        heapq.heappush(heap, (costs[lo], lo)); lo += 1
+                    else:
+                        heapq.heappush(heap, (costs[hi], hi)); hi -= 1
+            return total
+brute_force:
+  python: |
+    class Solution:
+        def total_cost(self, costs, k, candidates):
+            left = list(enumerate(costs))
+            total = 0
+            for _ in range(k):
+                if len(left) <= 2 * candidates:
+                    pool = left
+                else:
+                    pool = left[:candidates] + left[-candidates:]
+                pick = min(pool, key=lambda p: (p[1], p[0]))
+                total += pick[1]
+                left.remove(pick)
+            return total
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = 6 if size == "small" else 10**5
+      return {"costs": [rng.randint(1, top) for _ in range(n)], "k": rng.randint(1, n), "candidates": rng.randint(1, n)}
+complexity: {time: "O((k + candidates) log candidates)", space: "O(candidates)"}
+hints:
+  1: |
+    Each round only the two windows matter, and each hire removes one worker
+    from one window. What needs to change after a hire?
+  2: |
+    Put both windows into **one min-heap of (cost, index)**: the index breaks
+    ties correctly. Keep two pointers to the next unseen worker at the front and
+    back. After a hire from the front window, pull in the next front worker
+    (or the back one if the hire came from the back), while the pointers
+    haven't crossed.
+  3: |
+    [6, 2, 9, 9, 3, 1, 8], candidates 2: heap {6, 2, 1, 8}. Hire 1 (back) → add 3.
+    Hire 2 (front) → add 9. Hire 3. Total 6.
+    If the windows overlap at the start, don't add a worker twice: the pointers
+    stop when they cross.
+  4: |
+    ```
+    fill front window (lo) and back window (hi) without overlap
+    repeat k times:
+        cost, i = pop(); total += cost
+        if lo <= hi: push next from the front if i < lo else from the back
+    ```
+tests:
+  visible:
+    - input: {costs: [6, 2, 9, 9, 3, 1, 8], k: 3, candidates: 2}
+      expected: 6
+    - input: {costs: [4, 4, 4], k: 2, candidates: 5}
+      expected: 8
+  hidden:
+    - input: {costs: [7], k: 1, candidates: 1}
+      expected: 7
+    - input: {costs: [5, 1], k: 2, candidates: 1}
+      expected: 6
+    - input: {costs: [1, 9, 9, 9, 1], k: 2, candidates: 1}
+      expected: 2
+    - input: {costs: [9, 9, 1, 9, 9], k: 1, candidates: 2}
+      expected: 9
+    - input: {costs: [9, 9, 1, 9, 9], k: 1, candidates: 3}
+      expected: 1
+    - input: {costs: [3, 3, 3, 3], k: 4, candidates: 1}
+      expected: 12
+    - input: {costs: [10, 20, 5, 30, 1, 40, 2], k: 4, candidates: 2}
+      expected: 18
+    - input: {costs: [8, 2, 7, 1, 6, 3, 5, 4], k: 5, candidates: 3}
+      expected: 15

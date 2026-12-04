@@ -1,0 +1,172 @@
+slug: lru-cache
+title: LRU Cache
+difficulty: medium
+source: classic
+leetcode: {number: 146, url: "https://leetcode.com/problems/lru-cache/"}
+lists: [blind75, neetcode150]
+concepts: [linked-lists, hash-maps]
+kind: class
+description: |
+  Build a fixed-size cache that throws out the **least recently used** entry
+  when it gets full.
+
+  Implement `LRUCache`:
+  - `LRUCache(capacity)` makes an empty cache holding at most `capacity` keys.
+  - `get(key)` returns the value for `key`, or `-1` if it isn't cached.
+    A successful `get` counts as using the key.
+  - `put(key, value)` stores the value (replacing an old one for the same key,
+    which also counts as a use). If this adds a new key beyond `capacity`,
+    first remove the key that was used longest ago.
+
+  Both operations must run in O(1) average time.
+examples:
+  - input:
+      operations: [LRUCache, put, put, get, put, get, get, get]
+      arguments: [[2], [5, 50], [6, 60], [5], [7, 70], [6], [5], [7]]
+    output: [null, null, null, 50, null, -1, 50, 70]
+    explanation: "Reading 5 makes 6 the least recently used, so adding 7 evicts 6."
+constraints:
+  - "1 <= capacity <= 3000"
+  - "0 <= key <= 10^4, 0 <= value <= 10^5"
+  - "at most 2 * 10^5 calls"
+signature:
+  class_name: LRUCache
+  returns: "list"
+starter_code:
+  python: |
+    class LRUCache:
+        def __init__(self, capacity: int):
+            pass
+
+        def get(self, key: int) -> int:
+            pass
+
+        def put(self, key: int, value: int) -> None:
+            pass
+reference_solution:
+  python: |
+    class _Node:
+        __slots__ = ("key", "value", "prev", "next")
+
+        def __init__(self, key=0, value=0):
+            self.key, self.value = key, value
+            self.prev = self.next = None
+
+
+    class LRUCache:
+        """Hash map key -> node, plus a doubly linked list ordered by recency.
+        The node right after `head` is the oldest; the node before `tail` the newest."""
+
+        def __init__(self, capacity: int):
+            self.capacity = capacity
+            self.nodes = {}
+            self.head, self.tail = _Node(), _Node()   # sentinels: no empty-list special cases
+            self.head.next, self.tail.prev = self.tail, self.head
+
+        def _unlink(self, node):
+            node.prev.next, node.next.prev = node.next, node.prev
+
+        def _append(self, node):   # make it the most recent
+            node.prev, node.next = self.tail.prev, self.tail
+            self.tail.prev.next = node
+            self.tail.prev = node
+
+        def get(self, key: int) -> int:
+            node = self.nodes.get(key)
+            if node is None:
+                return -1
+            self._unlink(node)
+            self._append(node)
+            return node.value
+
+        def put(self, key: int, value: int) -> None:
+            node = self.nodes.get(key)
+            if node:
+                node.value = value
+                self._unlink(node)
+                self._append(node)
+                return
+            if len(self.nodes) == self.capacity:
+                oldest = self.head.next
+                self._unlink(oldest)
+                del self.nodes[oldest.key]
+            node = _Node(key, value)
+            self.nodes[key] = node
+            self._append(node)
+brute_force:
+  python: |
+    class LRUCache:
+        def __init__(self, capacity):
+            self.capacity = capacity
+            self.items = []          # (key, value), oldest first
+
+        def get(self, key):
+            for i, (k, v) in enumerate(self.items):
+                if k == key:
+                    self.items.append(self.items.pop(i))
+                    return v
+            return -1
+
+        def put(self, key, value):
+            for i, (k, _) in enumerate(self.items):
+                if k == key:
+                    self.items.pop(i)
+                    break
+            else:
+                if len(self.items) == self.capacity:
+                    self.items.pop(0)
+            self.items.append((key, value))
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 12), "large": rng.randint(1, 2000), "max": 200000}[size]
+      cap = {"small": rng.randint(1, 3), "large": rng.randint(1, 50), "max": 3000}[size]
+      keys = {"small": 5, "large": 100, "max": 10**4}[size]
+      ops, args = ["LRUCache"], [[cap]]
+      for _ in range(calls):
+          if rng.random() < 0.5:
+              ops.append("put"); args.append([rng.randint(0, keys), rng.randint(0, 10**5)])
+          else:
+              ops.append("get"); args.append([rng.randint(0, keys)])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(1) per operation", space: "O(capacity)"}
+hints:
+  1: |
+    A hash map gives O(1) lookup, but how do you know which key is the
+    oldest, and update that order in O(1) when a key is used?
+  2: |
+    Combine a **hash map** (key → node) with a **doubly linked list** ordered by
+    recency. On use, unlink the node and move it to the "newest" end; to evict,
+    remove the node at the "oldest" end. Each node stores its key so eviction
+    can delete it from the map.
+  3: |
+    Two sentinel nodes (head and tail) mean the list is never truly empty, so
+    unlink/append need no special cases.
+    Example: cap 2, put 5, put 6 → [5, 6]. get 5 → [6, 5]. put 7 → evict 6 → [5, 7].
+  4: |
+    ```
+    get(k): if k not in map: return -1; move node to the end; return value
+    put(k, v): if k in map: update value, move to end; return
+               if full: remove head.next from list and map
+               create node, add to map, append at end
+    ```
+tests:
+  visible:
+    - input: {operations: [LRUCache, put, put, get, put, get, get, get], arguments: [[2], [5, 50], [6, 60], [5], [7, 70], [6], [5], [7]]}
+      expected: [null, null, null, 50, null, -1, 50, 70]
+  hidden:
+    - input: {operations: [LRUCache, get], arguments: [[1], [3]]}
+      expected: [null, -1]
+    - input: {operations: [LRUCache, put, get, put, get, get], arguments: [[1], [1, 10], [1], [2, 20], [1], [2]]}
+      expected: [null, null, 10, null, -1, 20]
+    - input: {operations: [LRUCache, put, put, get], arguments: [[1], [4, 1], [4, 2], [4]]}
+      expected: [null, null, null, 2]
+    - input: {operations: [LRUCache, put, put, put, get, put, get, get], arguments: [[2], [1, 1], [2, 2], [1, 9], [2], [3, 3], [1], [3]]}
+      expected: [null, null, null, null, 2, null, -1, 3]
+    - input: {operations: [LRUCache, put, put, put, get, get, get], arguments: [[3], [1, 100], [2, 200], [3, 300], [3], [2], [1]]}
+      expected: [null, null, null, null, 300, 200, 100]
+    - input: {operations: [LRUCache, put, put, put, put, get, get], arguments: [[3], [1, 1], [2, 2], [3, 3], [4, 4], [1], [4]]}
+      expected: [null, null, null, null, null, -1, 4]
+    - input: {operations: [LRUCache, put, get, get, put, put, get, get], arguments: [[2], [0, 0], [0], [0], [8, 8], [9, 9], [0], [8]]}
+      expected: [null, null, 0, 0, null, null, -1, 8]
+    - input: {operations: [LRUCache, put, put, get, put, put, get, get, get], arguments: [[2], [10, 1], [20, 2], [10], [30, 3], [10, 5], [20], [30], [10]]}
+      expected: [null, null, null, 1, null, null, -1, 3, 5]

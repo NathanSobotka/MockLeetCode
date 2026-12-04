@@ -1,0 +1,354 @@
+slug: library-repository
+title: 'Pattern: Library (Repository)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-modern
+pattern: repository
+description: |
+  Keep book storage separate from library logic with the **Repository** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Library()` | |
+  | `add_book(isbn, title, author)` | True, or False if that ISBN already exists |
+  | `find(isbn)` | the title, or `None` |
+  | `by_author(author)` | that author's titles, sorted |
+  | `remove(isbn)` | True if a book was removed |
+  | `count()` | number of books |
+
+  **Design goal:** a repository class with collection-like methods (`add`, `get`, `remove`, `all`) that hides
+  how books are stored; `Library` only talks to the repository.
+examples:
+- input: &id001
+    operations:
+    - Library
+    - add_book
+    - add_book
+    - add_book
+    - find
+    - by_author
+    - count
+    arguments:
+    - []
+    - - '111'
+      - Dune
+      - Herbert
+    - - '222'
+      - Emma
+      - Austen
+    - - '333'
+      - Persuasion
+      - Austen
+    - - '111'
+    - - Austen
+    - []
+  output: &id002
+  - null
+  - true
+  - true
+  - true
+  - Dune
+  - - Emma
+    - Persuasion
+  - 3
+constraints: []
+signature:
+  class_name: Library
+  returns: list
+starter_code:
+  python: |
+    class Library:
+        """Repository: a BookRepository with add/get/remove/all hides HOW books are stored;
+        Library holds one and uses only those methods."""
+
+        def add_book(self, isbn: str, title: str, author: str) -> bool:
+            raise NotImplementedError
+
+        def find(self, isbn: str):
+            raise NotImplementedError
+
+        def by_author(self, author: str) -> list:
+            raise NotImplementedError
+
+        def remove(self, isbn: str) -> bool:
+            raise NotImplementedError
+
+        def count(self) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Book:
+        def __init__(self, isbn, title, author):
+            self.isbn, self.title, self.author = isbn, title, author
+
+
+    class BookRepository:
+        """In-memory storage; a database version would offer the same methods."""
+
+        def __init__(self):
+            self._books = {}
+
+        def add(self, book):
+            self._books[book.isbn] = book
+
+        def get(self, isbn):
+            return self._books.get(isbn)
+
+        def remove(self, isbn):
+            return self._books.pop(isbn, None) is not None
+
+        def all(self):
+            return list(self._books.values())
+
+
+    class Library:
+        def __init__(self, repository=None):
+            self.books = repository or BookRepository()
+
+        def add_book(self, isbn: str, title: str, author: str) -> bool:
+            if self.books.get(isbn) is not None:
+                return False
+            self.books.add(Book(isbn, title, author))
+            return True
+
+        def find(self, isbn: str):
+            book = self.books.get(isbn)
+            return book.title if book else None
+
+        def by_author(self, author: str) -> list:
+            return sorted(book.title for book in self.books.all() if book.author == author)
+
+        def remove(self, isbn: str) -> bool:
+            return self.books.remove(isbn)
+
+        def count(self) -> int:
+            return len(self.books.all())
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      repos = [c for c in classes(tree).values() if c.name != "Library"
+               and {"add", "remove"} <= set(methods(c)) and ({"get", "find"} & set(methods(c)))]
+      if not repos:
+          return ["Expected a repository class (not Library) with add(), get() or find(), and remove() that hides the storage."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Which code knows that books are kept in a dict? Ideally only one class.
+  2: A BookRepository with add(book), get(isbn), remove(isbn) and all(); Library holds one.
+  3: Library's methods contain the rules (no duplicate ISBNs, sorting by title) and call the repository for storage.
+  4: A tiny Book class (isbn, title, author) keeps the data together.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Library
+      - find
+      - remove
+      arguments:
+      - []
+      - - '999'
+      - - '999'
+    expected:
+    - null
+    - null
+    - false
+  hidden:
+  - input:
+      operations:
+      - Library
+      - count
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - 0
+  - input:
+      operations:
+      - Library
+      - add_book
+      - add_book
+      - find
+      - count
+      arguments:
+      - []
+      - - '1'
+        - A
+        - X
+      - - '1'
+        - B
+        - Y
+      - - '1'
+      - []
+    expected:
+    - null
+    - true
+    - false
+    - A
+    - 1
+  - input:
+      operations:
+      - Library
+      - add_book
+      - remove
+      - find
+      - count
+      arguments:
+      - []
+      - - '1'
+        - A
+        - X
+      - - '1'
+      - - '1'
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - null
+    - 0
+  - input:
+      operations:
+      - Library
+      - add_book
+      - add_book
+      - by_author
+      arguments:
+      - []
+      - - '1'
+        - Zed
+        - Q
+      - - '2'
+        - Alpha
+        - Q
+      - - Q
+    expected:
+    - null
+    - true
+    - true
+    - - Alpha
+      - Zed
+  - input:
+      operations:
+      - Library
+      - add_book
+      - by_author
+      arguments:
+      - []
+      - - '1'
+        - A
+        - X
+      - - x
+    expected:
+    - null
+    - true
+    - []
+  - input:
+      operations:
+      - Library
+      - add_book
+      - remove
+      - add_book
+      - find
+      arguments:
+      - []
+      - - '1'
+        - A
+        - X
+      - - '1'
+      - - '1'
+        - B
+        - Y
+      - - '1'
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - B
+  - input:
+      operations:
+      - Library
+      - add_book
+      - add_book
+      - add_book
+      - remove
+      - by_author
+      - count
+      arguments:
+      - []
+      - - a
+        - T1
+        - P
+      - - b
+        - T2
+        - P
+      - - c
+        - T3
+        - R
+      - - b
+      - - P
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - true
+    - - T1
+    - 2
+  - input:
+      operations:
+      - Library
+      - by_author
+      arguments:
+      - []
+      - - Nobody
+    expected:
+    - null
+    - []

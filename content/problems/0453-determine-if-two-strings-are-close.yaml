@@ -1,0 +1,116 @@
+slug: determine-if-two-strings-are-close
+title: Determine if Two Strings Are Close
+difficulty: medium
+source: classic
+leetcode: {number: 1657, url: "https://leetcode.com/problems/determine-if-two-strings-are-close/"}
+lists: []
+concepts: [strings, hash-maps]
+description: |
+  Two strings are **close** if you can turn one into the other using these
+  operations any number of times:
+
+  1. Swap any two characters (so the order doesn't matter).
+  2. Pick two letters that both appear and swap **all** their occurrences
+     (every `a` becomes `b` and every `b` becomes `a`).
+
+  Return `true` if `word1` and `word2` are close.
+examples:
+  - input: {word1: "aabbbc", word2: "bccaaa"}
+    output: true
+    explanation: "Counts {a 2, b 3, c 1} vs {a 3, b 1, c 2}: the same letters and the same multiset of counts."
+  - input: {word1: "abc", word2: "abd"}
+    output: false
+    explanation: "d never appears in word1, and no operation creates a new letter."
+constraints:
+  - "1 <= len(word1), len(word2) <= 10^5; lowercase letters"
+signature:
+  function: close_strings
+  params:
+    - {name: word1, type: str}
+    - {name: word2, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def close_strings(self, word1: str, word2: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def close_strings(self, word1: str, word2: str) -> bool:
+            c1, c2 = Counter(word1), Counter(word2)
+            # operation 1 frees the order; operation 2 lets the counts move between letters,
+            # but never introduces a letter or changes the multiset of counts
+            return set(c1) == set(c2) and sorted(c1.values()) == sorted(c2.values())
+brute_force:
+  python: |
+    from itertools import permutations
+
+    class Solution:
+        def close_strings(self, word1, word2):
+            if len(word1) != len(word2) or set(word1) != set(word2):
+                return False
+            letters = sorted(set(word1))
+            target = sorted(word2)
+            for perm in permutations(letters):      # every relabelling of the letters
+                mapping = dict(zip(letters, perm))
+                if sorted(mapping[ch] for ch in word1) == target:
+                    return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 100), "max": 100000}[size]
+      pool = "abcdef" if size != "max" else "abcdefghijklmnopqrstuvwxyz"
+      if size == "small":
+          pool = "abcd"
+      w1 = [rng.choice(pool) for _ in range(n)]
+      letters = sorted(set(w1))
+      shuffled = letters[:]
+      rng.shuffle(shuffled)
+      w2 = [dict(zip(letters, shuffled))[ch] for ch in w1]
+      rng.shuffle(w2)
+      if rng.random() < 0.4:
+          w2[rng.randrange(n)] = rng.choice(pool)
+      return {"word1": "".join(w1), "word2": "".join(w2)}
+complexity: {time: "O(n + m)", space: "O(alphabet)"}
+hints:
+  1: |
+    What can't the operations change? Think about which letters appear, and
+    about the list of letter counts.
+  2: |
+    Neither operation adds a new letter, and operation 2 only swaps counts
+    between letters. So the strings are close exactly when they use the **same
+    set of letters** and have the **same sorted list of counts**.
+  3: |
+    "aabbbc" → counts 2, 3, 1; "bccaaa" → 3, 1, 2. Sorted, both are 1, 2, 3, and both
+    use {a, b, c} → true.
+  4: |
+    ```
+    c1, c2 = Counter(word1), Counter(word2)
+    return set(c1) == set(c2) and sorted(c1.values()) == sorted(c2.values())
+    ```
+tests:
+  visible:
+    - input: {word1: "aabbbc", word2: "bccaaa"}
+      expected: true
+    - input: {word1: "abc", word2: "abd"}
+      expected: false
+  hidden:
+    - input: {word1: "a", word2: "a"}
+      expected: true
+    - input: {word1: "a", word2: "b"}
+      expected: false
+    - input: {word1: "ab", word2: "aab"}
+      expected: false
+    - input: {word1: "aab", word2: "bba"}
+      expected: true
+    - input: {word1: "aabb", word2: "abab"}
+      expected: true
+    - input: {word1: "aaab", word2: "bbba"}
+      expected: true
+    - input: {word1: "uuvvvw", word2: "wwwuuv"}
+      expected: true
+    - input: {word1: "abbccc", word2: "aabbbcc"}
+      expected: false

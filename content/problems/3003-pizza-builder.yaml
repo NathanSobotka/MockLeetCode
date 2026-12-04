@@ -1,0 +1,308 @@
+slug: pizza-builder
+title: 'Pattern: Pizza Order (Builder)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-creational
+pattern: builder
+description: |
+  Take pizza orders, building each pizza with the **Builder** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Kitchen()` | |
+  | `order(size, toppings, extra_cheese)` | a description string |
+  | `orders_count()` | how many orders were taken |
+
+  Description format: `"<size> pizza with <toppings joined by ', ' or 'no toppings'>[ + extra cheese] ($<price>)"`
+  with the price to 2 decimals. Prices: small 8, medium 10, large 12 (unknown sizes count as medium and are
+  described as "medium"), each topping 1.50, extra cheese 2.
+
+  **Design goal:** a `PizzaBuilder` with chainable steps (each returns `self`) and a `build()` that
+  returns the finished pizza. `Kitchen.order` uses the builder.
+examples:
+- input: &id001
+    operations:
+    - Kitchen
+    - order
+    - orders_count
+    arguments:
+    - []
+    - - large
+      - - olives
+        - basil
+      - true
+    - []
+  output: &id002
+  - null
+  - large pizza with olives, basil + extra cheese ($17.00)
+  - 1
+constraints: []
+signature:
+  class_name: Kitchen
+  returns: list
+starter_code:
+  python: |
+    class Kitchen:
+        """Builder: create a PizzaBuilder with chainable steps (methods that `return self`)
+        such as size(), add(topping), extra_cheese(), and a build() that returns the pizza."""
+
+        def order(self, size: str, toppings: list, extra_cheese: bool) -> str:
+            raise NotImplementedError
+
+        def orders_count(self) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    BASE_PRICES = {"small": 8.0, "medium": 10.0, "large": 12.0}
+    TOPPING_PRICE = 1.5
+    CHEESE_PRICE = 2.0
+
+
+    class Pizza:
+        def __init__(self, size, toppings, extra_cheese):
+            self.size, self.toppings, self.extra_cheese = size, tuple(toppings), extra_cheese
+
+        def price(self):
+            return BASE_PRICES[self.size] + TOPPING_PRICE * len(self.toppings) + (CHEESE_PRICE if self.extra_cheese else 0)
+
+        def describe(self):
+            toppings = ", ".join(self.toppings) if self.toppings else "no toppings"
+            cheese = " + extra cheese" if self.extra_cheese else ""
+            return f"{self.size} pizza with {toppings}{cheese} (${self.price():.2f})"
+
+
+    class PizzaBuilder:
+        def __init__(self):
+            self._size, self._toppings, self._cheese = "medium", [], False
+
+        def size(self, size):
+            self._size = size if size in BASE_PRICES else "medium"
+            return self
+
+        def add(self, topping):
+            self._toppings.append(topping)
+            return self
+
+        def extra_cheese(self, wanted=True):
+            self._cheese = wanted
+            return self
+
+        def build(self):
+            return Pizza(self._size, self._toppings, self._cheese)
+
+
+    class Kitchen:
+        def __init__(self):
+            self._orders = 0
+
+        def order(self, size: str, toppings: list, extra_cheese: bool) -> str:
+            builder = PizzaBuilder().size(size).extra_cheese(extra_cheese)
+            for topping in toppings:
+                builder.add(topping)
+            self._orders += 1
+            return builder.build().describe()
+
+        def orders_count(self) -> int:
+            return self._orders
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def returns_self(fn):
+      return any(isinstance(n, ast.Return) and isinstance(n.value, ast.Name) and n.value.id == "self"
+                 for n in ast.walk(fn))
+
+
+  def check(tree, source):
+      issues = []
+      builders = [c for c in classes(tree).values()
+                  if "build" in methods(c) and sum(returns_self(f) for f in methods(c).values()) >= 2]
+      if not builders:
+          issues.append("Expected a builder class with at least two chainable steps (methods that `return self`) and a build() method.")
+      _, ms = entry(tree, "Kitchen")
+      if "order" in ms and not calls_attr(ms["order"], "build"):
+          issues.append("Kitchen.order should make the pizza through the builder's build().")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Separate the product (a Pizza that can describe and price itself) from the step-by-step construction.
+  2: Each builder step stores one choice and returns `self`, so calls can be chained.
+  3: build() hands everything to the Pizza; the builder is the place to apply defaults (unknown size -> medium).
+  4: 'Kitchen.order: `PizzaBuilder().size(size).extra_cheese(flag)`, add each topping, then `.build().describe()`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Kitchen
+      - order
+      arguments:
+      - []
+      - - small
+        - []
+        - false
+    expected:
+    - null
+    - small pizza with no toppings ($8.00)
+  hidden:
+  - input:
+      operations:
+      - Kitchen
+      - orders_count
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - 0
+  - input:
+      operations:
+      - Kitchen
+      - order
+      - order
+      - orders_count
+      arguments:
+      - []
+      - - medium
+        - - ham
+        - false
+      - - small
+        - - ham
+        - true
+      - []
+    expected:
+    - null
+    - medium pizza with ham ($11.50)
+    - small pizza with ham + extra cheese ($11.50)
+    - 2
+  - input:
+      operations:
+      - Kitchen
+      - order
+      arguments:
+      - []
+      - - huge
+        - - corn
+        - false
+    expected:
+    - null
+    - medium pizza with corn ($11.50)
+  - input:
+      operations:
+      - Kitchen
+      - order
+      arguments:
+      - []
+      - - large
+        - []
+        - true
+    expected:
+    - null
+    - large pizza with no toppings + extra cheese ($14.00)
+  - input:
+      operations:
+      - Kitchen
+      - order
+      arguments:
+      - []
+      - - small
+        - - a
+          - b
+          - c
+          - d
+        - false
+    expected:
+    - null
+    - small pizza with a, b, c, d ($14.00)
+  - input:
+      operations:
+      - Kitchen
+      - order
+      arguments:
+      - []
+      - - medium
+        - - mushroom
+          - mushroom
+        - true
+    expected:
+    - null
+    - medium pizza with mushroom, mushroom + extra cheese ($15.00)
+  - input:
+      operations:
+      - Kitchen
+      - order
+      arguments:
+      - []
+      - - Large
+        - - x
+        - false
+    expected:
+    - null
+    - medium pizza with x ($11.50)
+  - input:
+      operations:
+      - Kitchen
+      - order
+      - order
+      - order
+      - orders_count
+      arguments:
+      - []
+      - - small
+        - - pepper
+        - true
+      - - large
+        - - pepper
+        - true
+      - - medium
+        - []
+        - false
+      - []
+    expected:
+    - null
+    - small pizza with pepper + extra cheese ($11.50)
+    - large pizza with pepper + extra cheese ($15.50)
+    - medium pizza with no toppings ($10.00)
+    - 3

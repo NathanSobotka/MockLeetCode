@@ -1,0 +1,107 @@
+slug: maximal-square
+title: Maximal Square
+difficulty: medium
+source: classic
+leetcode: {number: 221, url: "https://leetcode.com/problems/maximal-square/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  `matrix` is a grid of `"0"` and `"1"` strings. Return the **area** of the
+  largest square made only of `"1"` cells.
+examples:
+  - input: {matrix: [["1", "1", "0", "1"], ["1", "1", "1", "1"], ["0", "1", "1", "1"], ["1", "1", "1", "0"]]}
+    output: 4
+  - input: {matrix: [["1", "0"], ["1", "1"]]}
+    output: 1
+constraints:
+  - "1 <= rows, cols <= 300"
+signature:
+  function: maximal_square
+  params:
+    - {name: matrix, type: "list[list[str]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def maximal_square(self, matrix: List[List[str]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def maximal_square(self, matrix: List[List[str]]) -> int:
+            cols = len(matrix[0])
+            side = [0] * (cols + 1)          # side[c+1]: largest square with bottom-right at (r, c)
+            best = 0
+            for row in matrix:
+                diag = 0                     # side[c] from the previous row (top-left neighbour)
+                for c in range(cols):
+                    above = side[c + 1]
+                    if row[c] == "1":
+                        # a square here is limited by the squares ending above, left and top-left
+                        side[c + 1] = 1 + min(above, side[c], diag)
+                        best = max(best, side[c + 1])
+                    else:
+                        side[c + 1] = 0
+                    diag = above
+            return best * best
+brute_force:
+  python: |
+    class Solution:
+        def maximal_square(self, matrix):
+            R, C = len(matrix), len(matrix[0])
+            best = 0
+            for r in range(R):
+                for c in range(C):
+                    k = best + 1             # only try squares bigger than the best so far
+                    while r + k <= R and c + k <= C and all(matrix[i][j] == "1"
+                                                            for i in range(r, r + k) for j in range(c, c + k)):
+                        best = k
+                        k += 1
+            return best * best
+generator: |
+  def generate(rng, size):
+      R = {"small": rng.randint(1, 5), "large": rng.randint(1, 30), "max": 300}[size]
+      C = {"small": rng.randint(1, 5), "large": rng.randint(1, 30), "max": 300}[size]
+      p = rng.choice([0.3, 0.7, 0.95])
+      return {"matrix": [["1" if rng.random() < p else "0" for _ in range(C)] for _ in range(R)]}
+complexity: {time: "O(rows · cols)", space: "O(cols)"}
+hints:
+  1: |
+    Let `side[r][c]` be the largest all-"1" square whose **bottom-right** corner
+    is (r, c). How does it relate to the squares ending just above, to the
+    left and diagonally up-left?
+  2: |
+    `side[r][c] = 1 + min(side[r−1][c], side[r][c−1], side[r−1][c−1])` if the
+    cell is "1", else 0. The smallest neighbour limits how far the square can
+    grow. Return the largest side squared.
+  3: |
+    In example 1, cell (1, 1) gets 1 + min(1, 1, 1) = 2, a 2 × 2 square (area 4).
+    No cell reaches 3.
+  4: |
+    ```
+    for each cell: side = 1 + min(up, left, diag) if "1" else 0; best = max(best, side)
+    return best * best
+    ```
+tests:
+  visible:
+    - input: {matrix: [["1", "1", "0", "1"], ["1", "1", "1", "1"], ["0", "1", "1", "1"], ["1", "1", "1", "0"]]}
+      expected: 4
+    - input: {matrix: [["1", "0"], ["1", "1"]]}
+      expected: 1
+  hidden:
+    - input: {matrix: [["0"]]}
+      expected: 0
+    - input: {matrix: [["1"]]}
+      expected: 1
+    - input: {matrix: [["1", "1"], ["1", "1"]]}
+      expected: 4
+    - input: {matrix: [["1", "1", "1", "1", "1"]]}
+      expected: 1
+    - input: {matrix: [["1", "1", "1"], ["1", "0", "1"], ["1", "1", "1"]]}
+      expected: 1
+    - input: {matrix: [["1", "1", "1"], ["1", "1", "1"], ["1", "1", "1"]]}
+      expected: 9
+    - input: {matrix: [["0", "1", "1", "1", "0"], ["1", "1", "1", "1", "0"], ["0", "1", "1", "1", "1"], ["0", "1", "1", "1", "1"]]}
+      expected: 9
+    - input: {matrix: [["1", "0", "1", "1"], ["0", "1", "1", "1"], ["1", "1", "1", "1"], ["1", "1", "1", "0"]]}
+      expected: 4

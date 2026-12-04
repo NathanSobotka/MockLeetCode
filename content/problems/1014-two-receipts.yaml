@@ -1,0 +1,157 @@
+slug: two-receipts
+title: 'Debug: Two Receipts'
+difficulty: medium
+mode: debug
+concepts:
+- debug-conditions
+- hash-maps
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `two_receipts` returns the indexes `[i, j]` (i < j) of two **different** receipts whose
+    amounts add up to `target`. Exactly one such pair exists.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    amounts:
+    - 3
+    - 5
+    - 4
+    target: 8
+  output: &id002
+  - 0
+  - 1
+- input: &id003
+    amounts:
+    - 1
+    - 6
+    - 9
+    target: 15
+  output: &id004
+  - 1
+  - 2
+constraints: []
+signature:
+  function: two_receipts
+  params:
+  - name: amounts
+    type: list[int]
+  - name: target
+    type: int
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def two_receipts(self, amounts: List[int], target: int) -> List[int]:
+            seen = {}
+            for i, a in enumerate(amounts):
+                seen[a] = i
+                if target - a in seen:
+                    return [seen[target - a], i]
+            return []
+reference_solution:
+  python: |
+    class Solution:
+        def two_receipts(self, amounts: List[int], target: int) -> List[int]:
+            seen = {}
+            for i, a in enumerate(amounts):
+                if target - a in seen:
+                    return [seen[target - a], i]
+                seen[a] = i
+            return []
+bug:
+  lines:
+  - 5
+  - 6
+  - 7
+  summary: The current amount is stored before the lookup, so an amount equal to target/2 pairs with itself.
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Failing cases have an amount that is exactly half of the target. What pair is returned?
+  2: 'It returns [i, i]: the same receipt twice. When does `seen` already contain the current amount?'
+  3: 'Lines 5-7: the order of ''remember'' and ''look up'' matters.'
+  4: 'Look up first, then store: move `seen[a] = i` below the `if`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      amounts:
+      - 2
+      - 7
+      target: 9
+    expected:
+    - 0
+    - 1
+  - input:
+      amounts:
+      - 5
+      - 1
+      - 5
+      target: 10
+    expected:
+    - 0
+    - 2
+  - input:
+      amounts:
+      - 4
+      - 8
+      - 4
+      target: 8
+    expected:
+    - 0
+    - 2
+  - input:
+      amounts:
+      - 0
+      - 3
+      - 0
+      target: 0
+    expected:
+    - 0
+    - 2
+  - input:
+      amounts:
+      - -1
+      - 6
+      - 3
+      target: 2
+    expected:
+    - 0
+    - 2
+  - input:
+      amounts:
+      - 10
+      - 20
+      - 30
+      - 40
+      target: 70
+    expected:
+    - 2
+    - 3
+  - input:
+      amounts:
+      - 6
+      - 2
+      - 3
+      target: 5
+    expected:
+    - 1
+    - 2
+  - input:
+      amounts:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      target: 9
+    expected:
+    - 3
+    - 4

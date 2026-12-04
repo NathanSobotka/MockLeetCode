@@ -1,0 +1,104 @@
+slug: constrained-subsequence-sum
+title: Constrained Subsequence Sum
+difficulty: hard
+source: classic
+leetcode: {number: 1425, url: "https://leetcode.com/problems/constrained-subsequence-sum/"}
+lists: []
+concepts: [queues, dynamic-programming]
+description: |
+  Choose a **non-empty** subsequence of `nums` such that any two
+  consecutive chosen indices `i < j` satisfy `j − i <= k`. Return the largest
+  possible sum.
+examples:
+  - input: {nums: [5, -3, -4, 8, 1], k: 2}
+    output: 11
+    explanation: "5, −3, 8, 1: the gap from index 1 to 3 is 2."
+  - input: {nums: [-5, -2, -7], k: 2}
+    output: -2
+constraints:
+  - "1 <= k <= len(nums) <= 10^5; -10^4 <= nums[i] <= 10^4"
+signature:
+  function: constrained_subset_sum
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def constrained_subset_sum(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def constrained_subset_sum(self, nums: List[int], k: int) -> int:
+            best = [0] * len(nums)            # best sum of a valid subsequence ending at i
+            window = deque()                  # indices with decreasing best[]: front = max of last k
+            for i, x in enumerate(nums):
+                if window and window[0] < i - k:
+                    window.popleft()
+                # extend the best earlier subsequence within reach, or start fresh at i
+                best[i] = x + max(0, best[window[0]] if window else 0)
+                while window and best[window[-1]] <= best[i]:
+                    window.pop()
+                window.append(i)
+            return max(best)
+brute_force:
+  python: |
+    class Solution:
+        def constrained_subset_sum(self, nums, k):
+            best = []
+            for i, x in enumerate(nums):      # O(n · k) DP
+                prev = max(best[max(0, i - k):i], default=0)
+                best.append(x + max(0, prev))
+            return max(best)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      k = rng.randint(1, n) if size != "max" else 30000
+      return {"nums": [rng.randint(-10000, 10000) for _ in range(n)], "k": k}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Let `best[i]` be the best sum of a valid subsequence that ends at index i.
+    Which earlier values can it build on?
+  2: |
+    `best[i] = nums[i] + max(0, max(best[i−k .. i−1]))`: either extend the best
+    subsequence ending within the last k indices, or start fresh. The answer is
+    `max(best)`.
+  3: |
+    The window maximum is the same trick as a sliding-window maximum: a deque of
+    indices with decreasing `best` values. [5, −3, −4, 8, 1], k = 2: best = 5, 2, 1,
+    10, 11.
+  4: |
+    ```
+    for i: drop dq front if < i - k
+        best[i] = nums[i] + max(0, best[dq[0]] if dq else 0)
+        pop back while best[back] <= best[i]; append i
+    return max(best)
+    ```
+tests:
+  visible:
+    - input: {nums: [5, -3, -4, 8, 1], k: 2}
+      expected: 11
+    - input: {nums: [-5, -2, -7], k: 2}
+      expected: -2
+  hidden:
+    - input: {nums: [7], k: 1}
+      expected: 7
+    - input: {nums: [-7], k: 1}
+      expected: -7
+    - input: {nums: [3, -1, 3], k: 1}
+      expected: 5
+    - input: {nums: [3, -1, 3], k: 2}
+      expected: 6
+    - input: {nums: [-1, -2, -3, -4], k: 4}
+      expected: -1
+    - input: {nums: [4, -10, -10, -10, 4], k: 3}
+      expected: 4
+    - input: {nums: [4, -10, -10, -10, 4], k: 4}
+      expected: 8
+    - input: {nums: [1, -2, 3, -4, 5, -6, 7], k: 2}
+      expected: 16

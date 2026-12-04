@@ -1,0 +1,112 @@
+slug: knight-dialer
+title: Knight Dialer
+difficulty: medium
+source: classic
+leetcode: {number: 935, url: "https://leetcode.com/problems/knight-dialer/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  A chess knight stands on a phone keypad:
+
+  ```
+  1 2 3
+  4 5 6
+  7 8 9
+    0
+  ```
+
+  It may start on any digit and then makes `n − 1` knight moves (an L shape:
+  two cells one way and one cell sideways), landing only on digits. Each
+  sequence of `n` digits it visits is a phone number. Count the distinct
+  numbers of length `n`, modulo `10^9 + 7`.
+examples:
+  - input: {n: 3}
+    output: 46
+  - input: {n: 4}
+    output: 104
+constraints:
+  - "1 <= n <= 5000"
+signature:
+  function: knight_dialer
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def knight_dialer(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def knight_dialer(self, n: int) -> int:
+            MOD = 10**9 + 7
+            # where a knight can jump FROM each digit (5 has no moves at all)
+            moves = [[4, 6], [6, 8], [7, 9], [4, 8], [0, 3, 9], [], [0, 1, 7], [2, 6], [1, 3], [2, 4]]
+            ways = [1] * 10                 # numbers of the current length ending at each digit
+            for _ in range(n - 1):
+                ways = [sum(ways[j] for j in moves[d]) % MOD for d in range(10)]
+            return sum(ways) % MOD
+brute_force:
+  python: |
+    class Solution:
+        def knight_dialer(self, n):
+            MOD = 10**9 + 7
+            pad = {(0, 0): 1, (0, 1): 2, (0, 2): 3, (1, 0): 4, (1, 1): 5, (1, 2): 6,
+                   (2, 0): 7, (2, 1): 8, (2, 2): 9, (3, 1): 0}
+            where = {d: rc for rc, d in pad.items()}
+            jumps = [(1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1)]
+            count = {d: 1 for d in range(10)}
+            for _ in range(n - 1):          # push counts forwards, finding moves from coordinates
+                nxt = {d: 0 for d in range(10)}
+                for d, c in count.items():
+                    r, col = where[d]
+                    for dr, dc in jumps:
+                        if (r + dr, col + dc) in pad:
+                            t = pad[(r + dr, col + dc)]
+                            nxt[t] = (nxt[t] + c) % MOD
+                count = nxt
+            return sum(count.values()) % MOD
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(1, 8), "large": rng.randint(1, 500), "max": 5000}[size]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Whether a number can be extended depends only on its last digit. What do you
+    need to remember for each length?
+  2: |
+    Ten counters: how many numbers of the current length end on each digit.
+    Each step, a digit's new count is the sum of the counts of the digits that
+    can jump to it. Work out the jump table once (5 has none; 4 and 6 have three).
+  3: |
+    Length 1: 10. Length 2: 20 (2 + 2 + 2 + 2 + 3 + 0 + 3 + 2 + 2 + 2). Length 3: 46.
+  4: |
+    ```
+    ways = [1] * 10
+    repeat n - 1 times: ways = [sum(ways[j] for j in moves[d]) % M for d in 0..9]
+    return sum(ways) % M
+    ```
+tests:
+  visible:
+    - input: {n: 3}
+      expected: 46
+    - input: {n: 4}
+      expected: 104
+  hidden:
+    - input: {n: 1}
+      expected: 10
+    - input: {n: 2}
+      expected: 20
+    - input: {n: 5}
+      expected: 240
+    - input: {n: 10}
+      expected: 14912
+    - input: {n: 50}
+      expected: 267287516
+    - input: {n: 1000}
+      expected: 88106097
+    - input: {n: 4999}
+      expected: 659158877
+    - input: {n: 5000}
+      expected: 406880451

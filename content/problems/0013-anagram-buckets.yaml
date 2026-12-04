@@ -1,0 +1,117 @@
+slug: anagram-buckets
+title: Anagram Buckets
+difficulty: medium
+concepts: [hash-maps, strings]
+description: |
+  A crossword tool wants to group words that use exactly the same letters
+  (each letter the same number of times), like `"listen"` and `"silent"`.
+
+  Given a list of lowercase words, put every word into a bucket with all of
+  its anagrams and return the list of buckets. Duplicate words stay in the
+  list as separate entries.
+
+  Buckets may be returned in any order, and words inside a bucket may be in
+  any order.
+examples:
+  - input: {words: ["stop", "pots", "meat", "team", "tops", "go"]}
+    output: [["stop", "pots", "tops"], ["meat", "team"], ["go"]]
+  - input: {words: ["a", "a"]}
+    output: [["a", "a"]]
+constraints:
+  - "0 <= len(words) <= 20000"
+  - "0 <= len(words[i]) <= 50"
+  - "words[i] contains only lowercase English letters"
+signature:
+  function: group_anagrams
+  params:
+    - {name: words, type: "list[str]"}
+  returns: "list[list[str]]"
+comparator: unordered_nested
+starter_code:
+  python: |
+    class Solution:
+        def group_anagrams(self, words: List[str]) -> List[List[str]]:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+    class Solution:
+        def group_anagrams(self, words: List[str]) -> List[List[str]]:
+            buckets = defaultdict(list)
+            for w in words:
+                counts = [0] * 26
+                for ch in w:
+                    counts[ord(ch) - 97] += 1
+                buckets[tuple(counts)].append(w)
+            return list(buckets.values())
+brute_force:
+  python: |
+    class Solution:
+        def group_anagrams(self, words):
+            groups = []
+            for w in words:
+                for g in groups:
+                    if sorted(g[0]) == sorted(w):
+                        g.append(w)
+                        break
+                else:
+                    groups.append([w])
+            return groups
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 7), "large": rng.randint(0, 1500), "max": 20000}[size]
+      letters = "abc" if size == "small" else "abcdefghij"
+      base = ["".join(rng.choice(letters) for _ in range(rng.randint(0, 4 if size == "small" else 12)))
+              for _ in range(max(1, n // 3))]
+      words = []
+      for _ in range(n):
+          w = list(rng.choice(base))
+          rng.shuffle(w)
+          words.append("".join(w))
+      return {"words": words}
+complexity: {time: "O(n * L) where L is the word length", space: "O(n * L)"}
+hints:
+  1: |
+    How could you tell, just by looking at one word, which bucket it belongs
+    in? What do "stop" and "pots" have in common that "spot" also has?
+  2: |
+    Give every word a **key** that's identical for all anagrams (its sorted
+    letters, or its letter counts) and use a **hash map** from key to bucket.
+  3: |
+    words = ["stop", "pots", "go"].
+    "stop" sorted is "opst" -> map {"opst": ["stop"]}.
+    "pots" sorted is "opst" -> {"opst": ["stop", "pots"]}.
+    "go" sorted is "go" -> new bucket. Answer: the map's values.
+  4: |
+    ```
+    buckets = map from key to list
+    for word in words:
+        key = sorted letters of word (or a 26-count tuple)
+        buckets[key].append(word)
+    return all lists in buckets
+    ```
+tests:
+  visible:
+    - input: {words: ["stop", "pots", "meat", "team", "tops", "go"]}
+      expected: [["stop", "pots", "tops"], ["meat", "team"], ["go"]]
+    - input: {words: ["a", "a"]}
+      expected: [["a", "a"]]
+    - input: {words: []}
+      expected: []
+  hidden:
+    - input: {words: [""]}
+      expected: [[""]]
+    - input: {words: ["", ""]}
+      expected: [["", ""]]
+    - input: {words: ["ab", "ba", "abc"]}
+      expected: [["ab", "ba"], ["abc"]]
+    - input: {words: ["aab", "abb"]}
+      expected: [["aab"], ["abb"]]
+    - input: {words: ["x"]}
+      expected: [["x"]]
+    - input: {words: ["night", "thing", "night"]}
+      expected: [["night", "thing", "night"]]
+    - input: {words: ["abc", "bca", "cab", "cba", "bac", "acb"]}
+      expected: [["abc", "bca", "cab", "cba", "bac", "acb"]]
+    - input: {words: ["dog", "god", "odg", "cat", "act", "tac", "z"]}
+      expected: [["dog", "god", "odg"], ["cat", "act", "tac"], ["z"]]

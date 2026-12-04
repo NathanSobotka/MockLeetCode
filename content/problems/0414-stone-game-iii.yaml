@@ -1,0 +1,111 @@
+slug: stone-game-iii
+title: Stone Game III
+difficulty: hard
+source: classic
+leetcode: {number: 1406, url: "https://leetcode.com/problems/stone-game-iii/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Stones in a row carry values `values[i]` (which can be negative). Alice
+  and Bob alternate, Alice first; on a turn a player takes the next 1, 2 or
+  3 stones from the front and adds their values to their score. Both play
+  perfectly. Return `"Alice"`, `"Bob"` or `"Tie"` for the final result.
+examples:
+  - input: {values: [3, -2, 5, 1]}
+    output: "Alice"
+    explanation: "Taking all of 3, −2, 5 (6) leaves Bob only 1."
+  - input: {values: [2, -1, -1, 5]}
+    output: "Bob"
+constraints:
+  - "1 <= len(values) <= 5 * 10^4; -1000 <= values[i] <= 1000"
+signature:
+  function: stone_game_iii
+  params:
+    - {name: values, type: "list[int]"}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def stone_game_iii(self, values: List[int]) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def stone_game_iii(self, values: List[int]) -> str:
+            n = len(values)
+            # lead[i]: best (mover's score − other's score) on values[i:]
+            lead = [0] * (n + 3)
+            for i in range(n - 1, -1, -1):
+                take, best = 0, float("-inf")
+                for x in range(3):
+                    if i + x < n:
+                        take += values[i + x]
+                        best = max(best, take - lead[i + x + 1])
+                lead[i] = best
+            return "Alice" if lead[0] > 0 else "Bob" if lead[0] < 0 else "Tie"
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def stone_game_iii(self, values):
+            n = len(values)
+            @lru_cache(maxsize=None)
+            def scores(i):                  # (mover's total, other's total) from values[i:]
+                if i >= n:
+                    return (0, 0)
+                best = None
+                for x in range(1, 4):
+                    if i + x <= n:
+                        other, me_later = scores(i + x)
+                        cand = (sum(values[i:i + x]) + me_later, other)
+                        if best is None or cand[0] - cand[1] > best[0] - best[1]:
+                            best = cand
+                return best
+            a, b = scores(0)
+            return "Alice" if a > b else "Bob" if a < b else "Tie"
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 50000}[size]
+      top = 5 if size == "small" else 1000
+      return {"values": [rng.randint(-top, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Track one number per position: how far ahead the player to move can finish
+    on the remaining stones.
+  2: |
+    `lead[i] = max over x ∈ {1, 2, 3} of (values[i] + … + values[i+x−1]) − lead[i+x]`,
+    computed from the back with `lead[n] = 0`. The sign of `lead[0]` decides it.
+  3: |
+    [2, −1, −1, 5]: if Alice takes 1 stone (2), Bob takes −1, −1, 5 (3) and wins by 1;
+    taking 2 or 3 stones lets Bob grab the 5 and win by more. So "Bob".
+  4: |
+    ```
+    lead = [0] * (n + 3)
+    for i from n-1 down: lead[i] = max(sum(values[i:i+x]) - lead[i+x] for x in 1..3 within range)
+    return by sign of lead[0]
+    ```
+tests:
+  visible:
+    - input: {values: [3, -2, 5, 1]}
+      expected: "Alice"
+    - input: {values: [2, -1, -1, 5]}
+      expected: "Bob"
+  hidden:
+    - input: {values: [0]}
+      expected: "Tie"
+    - input: {values: [-4]}
+      expected: "Bob"
+    - input: {values: [1, 1]}
+      expected: "Alice"
+    - input: {values: [2, 3, 1, 6]}
+      expected: "Tie"
+    - input: {values: [-1, -2, -3]}
+      expected: "Tie"
+    - input: {values: [5, -10, 5, -10, 5]}
+      expected: "Alice"
+    - input: {values: [4, 4, 4, 4, 4, 4, 4, 4]}
+      expected: "Alice"
+    - input: {values: [-2, 8, -3, 1, 7, -6, 2, 0, 4]}
+      expected: "Alice"

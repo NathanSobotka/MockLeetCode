@@ -1,0 +1,101 @@
+slug: letter-tile-possibilities
+title: Letter Tile Possibilities
+difficulty: medium
+source: classic
+leetcode: {number: 1079, url: "https://leetcode.com/problems/letter-tile-possibilities/"}
+lists: []
+concepts: [backtracking, hash-maps]
+description: |
+  Each character of `tiles` is a tile with an uppercase letter. Return how
+  many different **non-empty** strings you can spell by arranging some of the
+  tiles (each tile used at most once). Strings that look the same count once.
+examples:
+  - input: {tiles: "ABC"}
+    output: 15
+    explanation: "3 one-letter, 6 two-letter and 6 three-letter strings."
+  - input: {tiles: "AAA"}
+    output: 3
+    explanation: "A, AA and AAA."
+constraints:
+  - "1 <= len(tiles) <= 7"
+signature:
+  function: num_tile_possibilities
+  params:
+    - {name: tiles, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_tile_possibilities(self, tiles: str) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def num_tile_possibilities(self, tiles: str) -> int:
+            left = Counter(tiles)
+
+            def count():
+                total = 0
+                for letter in left:                  # each distinct letter once per position
+                    if left[letter]:
+                        left[letter] -= 1
+                        total += 1 + count()         # this string, plus all its extensions
+                        left[letter] += 1
+                return total
+
+            return count()
+brute_force:
+  python: |
+    from itertools import permutations
+
+    class Solution:
+        def num_tile_possibilities(self, tiles):
+            return len({p for k in range(1, len(tiles) + 1) for p in permutations(tiles, k)})
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 6), "max": 7}[size]
+      pool = rng.choice(["A", "AB", "ABC", "ABCDEFG"])
+      return {"tiles": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n · n!) worst case", space: "O(n)"}
+hints:
+  1: |
+    Build strings one letter at a time. Two tiles with the same letter must
+    not create two branches. How do you avoid that?
+  2: |
+    Keep a **count per letter**. At each position, try each distinct letter
+    that has tiles left: that string counts 1, plus everything you can build
+    by extending it. Give the tile back afterwards.
+  3: |
+    "AAA": counts {A: 3}. Take A (1) → take A (1) → take A (1) → nothing left. 3.
+  4: |
+    ```
+    def count():
+        total = 0
+        for letter with tiles left: use one; total += 1 + count(); return it
+        return total
+    ```
+tests:
+  visible:
+    - input: {tiles: "ABC"}
+      expected: 15
+    - input: {tiles: "AAA"}
+      expected: 3
+  hidden:
+    - input: {tiles: "Z"}
+      expected: 1
+    - input: {tiles: "ZZ"}
+      expected: 2
+    - input: {tiles: "ZY"}
+      expected: 4
+    - input: {tiles: "ABAB"}
+      expected: 18
+    - input: {tiles: "QQQQQ"}
+      expected: 5
+    - input: {tiles: "ABCDE"}
+      expected: 325
+    - input: {tiles: "AABBCC"}
+      expected: 270
+    - input: {tiles: "ABCDEFG"}
+      expected: 13699

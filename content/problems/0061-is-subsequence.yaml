@@ -1,0 +1,118 @@
+slug: is-subsequence
+title: Is Subsequence
+difficulty: easy
+source: classic
+leetcode: {number: 392, url: "https://leetcode.com/problems/is-subsequence/"}
+lists: []
+concepts: [two-pointers, strings]
+description: |
+  A **subsequence** of a string is what's left after deleting zero or more of
+  its characters without reordering the rest. For example, "pat" is a
+  subsequence of "pirate", but "tap" is not.
+
+  Return `true` if `s` is a subsequence of `t`.
+examples:
+  - input: {s: "pat", t: "pirate"}
+    output: true
+  - input: {s: "tap", t: "pirate"}
+    output: false
+  - input: {s: "", t: "abc"}
+    output: true
+    explanation: The empty string is a subsequence of every string.
+constraints:
+  - "0 <= len(s) <= 100"
+  - "0 <= len(t) <= 10^4"
+  - "lowercase English letters only"
+signature:
+  function: is_subsequence
+  params:
+    - {name: s, type: str}
+    - {name: t, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_subsequence(self, s: str, t: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_subsequence(self, s: str, t: str) -> bool:
+            i = 0  # next character of s still to match
+            for ch in t:
+                if i < len(s) and s[i] == ch:
+                    i += 1
+            return i == len(s)
+brute_force:
+  python: |
+    class Solution:
+        def is_subsequence(self, s, t):
+            # longest common subsequence; s is a subsequence iff the LCS is all of s
+            dp = [[0] * (len(t) + 1) for _ in range(len(s) + 1)]
+            for i in range(1, len(s) + 1):
+                for j in range(1, len(t) + 1):
+                    if s[i - 1] == t[j - 1]:
+                        dp[i][j] = dp[i - 1][j - 1] + 1
+                    else:
+                        dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+            return dp[len(s)][len(t)] == len(s)
+generator: |
+  def generate(rng, size):
+      m = {"small": rng.randint(0, 8), "large": rng.randint(0, 2000), "max": 10**4}[size]
+      letters = "ab" if size == "small" else "abcdefghij"
+      t = "".join(rng.choice(letters) for _ in range(m))
+      n = rng.randint(0, min(100, max(m, 1))) if size != "max" else 100
+      if rng.random() < 0.5 and m:
+          idx = sorted(rng.sample(range(m), min(n, m)))
+          s = "".join(t[i] for i in idx)
+          if rng.random() < 0.3 and s:
+              k = rng.randrange(len(s))
+              s = s[:k] + rng.choice(letters) + s[k + 1:]
+      else:
+          s = "".join(rng.choice(letters) for _ in range(n))
+      return {"s": s, "t": t}
+complexity: {time: "O(len(t))", space: "O(1)"}
+hints:
+  1: |
+    Walk through `t` once. When is it safe to "use up" a character of `s`?
+  2: |
+    **Greedy two pointers**: match each character of `s` at its **earliest**
+    possible position in `t`. Matching early never hurts, because it leaves the
+    most of `t` for the remaining characters.
+  3: |
+    s = "pat", t = "pirate": p matches t[0]. i, r skip; a matches t[3];
+    t matches t[4]. All 3 matched → true.
+  4: |
+    ```
+    i = 0
+    for ch in t:
+        if i < len(s) and s[i] == ch: i++
+    return i == len(s)
+    ```
+tests:
+  visible:
+    - input: {s: "pat", t: "pirate"}
+      expected: true
+    - input: {s: "tap", t: "pirate"}
+      expected: false
+    - input: {s: "", t: "abc"}
+      expected: true
+  hidden:
+    - input: {s: "", t: ""}
+      expected: true
+    - input: {s: "a", t: ""}
+      expected: false
+    - input: {s: "a", t: "a"}
+      expected: true
+    - input: {s: "aa", t: "a"}
+      expected: false
+    - input: {s: "aa", t: "bab"}
+      expected: false
+    - input: {s: "abc", t: "abc"}
+      expected: true
+    - input: {s: "ace", t: "xaxcxex"}
+      expected: true
+    - input: {s: "zz", t: "zyxwz"}
+      expected: true
+    - input: {s: "bca", t: "abcabc"}
+      expected: true

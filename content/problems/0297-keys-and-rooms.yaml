@@ -1,0 +1,102 @@
+slug: keys-and-rooms
+title: Keys and Rooms
+difficulty: medium
+source: classic
+leetcode: {number: 841, url: "https://leetcode.com/problems/keys-and-rooms/"}
+lists: []
+concepts: [graphs]
+description: |
+  There are `n` locked rooms; room `0` is open. `rooms[i]` lists the keys
+  found inside room `i` (a key with number `k` opens room `k`). Return `true`
+  if you can enter every room.
+examples:
+  - input: {rooms: [[2], [], [1, 3], []]}
+    output: true
+    explanation: "Room 0 gives key 2; room 2 gives keys 1 and 3."
+  - input: {rooms: [[1], [0], [3], []]}
+    output: false
+    explanation: Nothing leads to room 2.
+constraints:
+  - "2 <= n <= 1000; at most 3000 keys in total"
+signature:
+  function: can_visit_all_rooms
+  params:
+    - {name: rooms, type: "list[list[int]]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def can_visit_all_rooms(self, rooms: List[List[int]]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def can_visit_all_rooms(self, rooms: List[List[int]]) -> bool:
+            opened = [False] * len(rooms)
+            opened[0] = True
+            stack = [0]
+            while stack:                      # DFS over the "key opens room" edges
+                for key in rooms[stack.pop()]:
+                    if not opened[key]:
+                        opened[key] = True
+                        stack.append(key)
+            return all(opened)
+brute_force:
+  python: |
+    class Solution:
+        def can_visit_all_rooms(self, rooms):
+            opened = {0}
+            while True:                       # keep collecting keys until nothing new opens
+                keys = {k for r in opened for k in rooms[r]}
+                if keys <= opened:
+                    break
+                opened |= keys
+            return len(opened) == len(rooms)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 6), "large": rng.randint(2, 100), "max": 1000}[size]
+      total = {"small": rng.randint(0, 8), "large": rng.randint(0, 200), "max": 3000}[size]
+      rooms = [[] for _ in range(n)]
+      for _ in range(total):
+          rooms[rng.randrange(n)].append(rng.randrange(n))
+      return {"rooms": rooms}
+complexity: {time: "O(n + keys)", space: "O(n)"}
+hints:
+  1: |
+    Think of room `i` as a node with an edge to every room its keys open.
+    "Can I enter every room?" is then a question about reachability.
+  2: |
+    DFS or BFS from room 0: whenever you find a key to a room you haven't
+    opened, open it and explore it. At the end, check that every room was
+    opened.
+  3: |
+    [[2], [], [1, 3], []]: open 0 → key 2 → open 2 → keys 1, 3 → open both. All 4 → true.
+  4: |
+    ```
+    opened = {0}; stack = [0]
+    while stack: for key in rooms[pop()]: if key not opened: open it, push it
+    return len(opened) == n
+    ```
+tests:
+  visible:
+    - input: {rooms: [[2], [], [1, 3], []]}
+      expected: true
+    - input: {rooms: [[1], [0], [3], []]}
+      expected: false
+  hidden:
+    - input: {rooms: [[1], []]}
+      expected: true
+    - input: {rooms: [[], [0]]}
+      expected: false
+    - input: {rooms: [[0], [1]]}
+      expected: false
+    - input: {rooms: [[1, 1, 1], [2], [0]]}
+      expected: true
+    - input: {rooms: [[3], [], [1], [2]]}
+      expected: true
+    - input: {rooms: [[1, 2], [], [], [4], []]}
+      expected: false
+    - input: {rooms: [[4], [3], [1], [2], [0, 1]]}
+      expected: true
+    - input: {rooms: [[3], [5], [1], [4], [2], []]}
+      expected: true

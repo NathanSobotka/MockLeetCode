@@ -1,0 +1,112 @@
+slug: non-clashing-bookings
+title: Non-Clashing Bookings
+difficulty: easy
+concepts: [intervals]
+description: |
+  A meeting room has a list of bookings. Booking `[start, end]` uses the room
+  from time `start` up to, but not including, time `end`, so a booking ending
+  at 10 and another starting at 10 do **not** clash.
+
+  The bookings are in no particular order. Return `true` if no two bookings
+  overlap, and `false` otherwise.
+examples:
+  - input: {bookings: [[9, 10], [13, 15], [10, 12]]}
+    output: true
+  - input: {bookings: [[9, 11], [10, 12]]}
+    output: false
+    explanation: "Both bookings use the room between 10 and 11."
+constraints:
+  - "0 <= len(bookings) <= 100000"
+  - "0 <= start < end <= 1000000000"
+signature:
+  function: can_book_all
+  params:
+    - {name: bookings, type: "list[list[int]]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def can_book_all(self, bookings: List[List[int]]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def can_book_all(self, bookings: List[List[int]]) -> bool:
+            ordered = sorted(bookings)
+            for i in range(1, len(ordered)):
+                if ordered[i][0] < ordered[i - 1][1]:
+                    return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def can_book_all(self, bookings):
+            for i in range(len(bookings)):
+                for j in range(i + 1, len(bookings)):
+                    a, b = bookings[i], bookings[j]
+                    if a[0] < b[1] and b[0] < a[1]:
+                        return False
+            return True
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 6), "large": rng.randint(0, 2000), "max": 100000}[size]
+      if size == "max" or rng.random() < 0.5:
+          # Non-overlapping set, shuffled.
+          t, out = 0, []
+          for _ in range(n):
+              t += rng.randint(0, 5)
+              length = rng.randint(1, 5)
+              out.append([t, t + length])
+              t += length
+          rng.shuffle(out)
+          return {"bookings": out}
+      span = 40 if size == "small" else 10**6
+      out = []
+      for _ in range(n):
+          s = rng.randint(0, span)
+          out.append([s, s + rng.randint(1, max(1, span // max(1, n)))])
+      return {"bookings": out}
+complexity: {time: "O(n log n)", space: "O(n) for the sorted copy"}
+hints:
+  1: |
+    If the bookings were sorted by start time, which bookings could a given
+    booking possibly clash with?
+  2: |
+    **Sort by start time**, then each booking only needs to be compared with
+    the one right before it.
+  3: |
+    bookings = [[9, 10], [13, 15], [10, 12]]. Sorted: [9,10], [10,12], [13,15].
+    [10,12] starts at 10, previous ends at 10: 10 < 10 is false, no clash.
+    [13,15] starts at 13, previous ends at 12: no clash. Answer true.
+  4: |
+    ```
+    sort bookings by start
+    for i from 1 to n - 1:
+        if bookings[i].start < bookings[i - 1].end: return false
+    return true
+    ```
+tests:
+  visible:
+    - input: {bookings: [[9, 10], [13, 15], [10, 12]]}
+      expected: true
+    - input: {bookings: [[9, 11], [10, 12]]}
+      expected: false
+    - input: {bookings: []}
+      expected: true
+  hidden:
+    - input: {bookings: [[1, 2]]}
+      expected: true
+    - input: {bookings: [[5, 8], [1, 5]]}
+      expected: true
+    - input: {bookings: [[1, 10], [2, 3]]}
+      expected: false
+    - input: {bookings: [[1, 3], [1, 3]]}
+      expected: false
+    - input: {bookings: [[0, 1], [1, 2], [2, 3], [3, 4]]}
+      expected: true
+    - input: {bookings: [[7, 9], [1, 4], [4, 7], [8, 10]]}
+      expected: false
+    - input: {bookings: [[0, 1000000000], [999999999, 1000000000]]}
+      expected: false
+    - input: {bookings: [[3, 4], [1, 2], [5, 6]]}
+      expected: true

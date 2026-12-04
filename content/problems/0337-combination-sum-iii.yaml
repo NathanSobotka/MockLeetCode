@@ -1,0 +1,103 @@
+slug: combination-sum-iii
+title: Combination Sum III
+difficulty: medium
+source: classic
+leetcode: {number: 216, url: "https://leetcode.com/problems/combination-sum-iii/"}
+lists: []
+concepts: [backtracking]
+description: |
+  Return every set of exactly `k` **different** digits from `1 … 9` whose sum
+  is `n`. List the sets in any order (order inside a set doesn't matter).
+examples:
+  - input: {k: 2, n: 5}
+    output: [[1, 4], [2, 3]]
+  - input: {k: 3, n: 4}
+    output: []
+    explanation: "The smallest sum of 3 different digits is 1 + 2 + 3 = 6."
+constraints:
+  - "2 <= k <= 9; 1 <= n <= 60"
+signature:
+  function: combination_sum3
+  params:
+    - {name: k, type: int}
+    - {name: n, type: int}
+  returns: "list[list[int]]"
+comparator: unordered_nested
+starter_code:
+  python: |
+    class Solution:
+        def combination_sum3(self, k: int, n: int) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def combination_sum3(self, k: int, n: int) -> List[List[int]]:
+            result, current = [], []
+
+            def build(start, remaining):
+                if len(current) == k:
+                    if remaining == 0:
+                        result.append(current[:])
+                    return
+                for d in range(start, 10):
+                    if d > remaining:
+                        break                       # digits only get bigger from here
+                    current.append(d)
+                    build(d + 1, remaining - d)
+                    current.pop()
+
+            build(1, n)
+            return result
+brute_force:
+  python: |
+    from itertools import combinations
+
+    class Solution:
+        def combination_sum3(self, k, n):
+            return [list(c) for c in combinations(range(1, 10), k) if sum(c) == n]
+generator: |
+  def generate(rng, size):
+      k = rng.randint(2, 9)
+      lo, hi = k * (k + 1) // 2, sum(range(10 - k, 10))
+      n = rng.randint(max(1, lo - 3), min(60, hi + 3))
+      return {"k": k, "n": n}
+complexity: {time: "O(C(9, k) · k)", space: "O(k)"}
+hints:
+  1: |
+    You choose k distinct digits, so choose them in increasing order to avoid
+    repeats. When can a branch stop early?
+  2: |
+    Backtrack over digits `start … 9` in increasing order, subtracting from the
+    remaining sum. Stop a branch when it has k digits (save it if the sum hit
+    0) or when the next digit exceeds what's left.
+  3: |
+    k = 2, n = 5: 1 → needs 4 → [1, 4]. 2 → needs 3 → [2, 3]. 3 → needs 2 < 3 → none.
+  4: |
+    ```
+    def build(start, rem):
+        if len(cur) == k: save if rem == 0; return
+        for d in range(start, 10): break if d > rem; take d; build(d + 1, rem - d); undo
+    ```
+tests:
+  visible:
+    - input: {k: 2, n: 5}
+      expected: [[1, 4], [2, 3]]
+    - input: {k: 3, n: 4}
+      expected: []
+  hidden:
+    - input: {k: 2, n: 17}
+      expected: [[8, 9]]
+    - input: {k: 2, n: 18}
+      expected: []
+    - input: {k: 3, n: 6}
+      expected: [[1, 2, 3]]
+    - input: {k: 3, n: 15}
+      expected: [[1, 5, 9], [1, 6, 8], [2, 4, 9], [2, 5, 8], [2, 6, 7], [3, 4, 8], [3, 5, 7], [4, 5, 6]]
+    - input: {k: 4, n: 20}
+      expected: [[1, 2, 8, 9], [1, 3, 7, 9], [1, 4, 6, 9], [1, 4, 7, 8], [1, 5, 6, 8], [2, 3, 6, 9], [2, 3, 7, 8], [2, 4, 5, 9], [2, 4, 6, 8], [2, 5, 6, 7], [3, 4, 5, 8], [3, 4, 6, 7]]
+    - input: {k: 5, n: 25}
+      expected: [[1, 2, 5, 8, 9], [1, 2, 6, 7, 9], [1, 3, 4, 8, 9], [1, 3, 5, 7, 9], [1, 3, 6, 7, 8], [1, 4, 5, 6, 9], [1, 4, 5, 7, 8], [2, 3, 4, 7, 9], [2, 3, 5, 6, 9], [2, 3, 5, 7, 8], [2, 4, 5, 6, 8], [3, 4, 5, 6, 7]]
+    - input: {k: 8, n: 40}
+      expected: [[1, 2, 3, 4, 6, 7, 8, 9]]
+    - input: {k: 9, n: 45}
+      expected: [[1, 2, 3, 4, 5, 6, 7, 8, 9]]

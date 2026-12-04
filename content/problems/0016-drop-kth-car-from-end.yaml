@@ -1,0 +1,122 @@
+slug: drop-kth-car-from-end
+title: Drop the k-th Car from the End
+difficulty: medium
+concepts: [linked-lists, two-pointers]
+description: |
+  A freight train is a singly linked list of cars, from the engine (`head`)
+  to the last car. At the next station the crew must uncouple the car that is
+  `k`-th from the **end** of the train (the last car is 1st from the end) and
+  reconnect the rest.
+
+  Remove that car and return the head of the train. Try to do it in a single
+  pass along the train.
+examples:
+  - input: {head: [10, 20, 30, 40, 50], k: 2}
+    output: [10, 20, 30, 50]
+  - input: {head: [8], k: 1}
+    output: []
+  - input: {head: [1, 2], k: 2}
+    output: [2]
+    explanation: "Removing the first car makes the second car the new head."
+constraints:
+  - "1 <= number of cars <= 10000"
+  - "1 <= k <= number of cars"
+  - "-100000 <= val <= 100000"
+signature:
+  function: remove_from_end
+  params:
+    - {name: head, type: ListNode}
+    - {name: k, type: int}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def remove_from_end(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_from_end(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
+            dummy = ListNode(0, head)
+            fast = slow = dummy
+            for _ in range(k):
+                fast = fast.next
+            while fast.next:
+                fast = fast.next
+                slow = slow.next
+            slow.next = slow.next.next
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def remove_from_end(self, head, k):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            del vals[len(vals) - k]
+            dummy = ListNode()
+            cur = dummy
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 10000}[size]
+      return {"head": [rng.randint(-100000, 100000) for _ in range(n)], "k": rng.randint(1, n)}
+generated_tests: 15
+cross_check_trials: 300
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Counting the cars first and then walking again works (two passes). For one
+    pass: if two people walk along the train with a fixed gap between them,
+    where is the back person when the front one reaches the end?
+  2: |
+    Use **two pointers** k apart, plus a **dummy node** in front of the head
+    so removing the first car needs no special case.
+  3: |
+    head = 10 -> 20 -> 30 -> 40 -> 50, k = 2. dummy -> 10 ...
+    Move fast 2 steps: fast = 20, slow = dummy.
+    Move both until fast.next is null: fast 30/slow 10, fast 40/slow 20,
+    fast 50/slow 30. slow.next is 40, the car to remove: 30.next = 50.
+  4: |
+    ```
+    dummy = new node pointing to head
+    fast = slow = dummy
+    move fast forward k times
+    while fast.next is not null:
+        fast = fast.next; slow = slow.next
+    slow.next = slow.next.next
+    return dummy.next
+    ```
+tests:
+  visible:
+    - input: {head: [10, 20, 30, 40, 50], k: 2}
+      expected: [10, 20, 30, 50]
+    - input: {head: [8], k: 1}
+      expected: []
+    - input: {head: [1, 2], k: 2}
+      expected: [2]
+  hidden:
+    - input: {head: [1, 2], k: 1}
+      expected: [1]
+    - input: {head: [1, 2, 3], k: 3}
+      expected: [2, 3]
+    - input: {head: [1, 2, 3], k: 1}
+      expected: [1, 2]
+    - input: {head: [1, 2, 3], k: 2}
+      expected: [1, 3]
+    - input: {head: [5, 5, 5, 5], k: 4}
+      expected: [5, 5, 5]
+    - input: {head: [-1, 0, 1, 2, 3, 4], k: 5}
+      expected: [-1, 1, 2, 3, 4]
+    - input: {head: [9, 8, 7, 6, 5, 4, 3, 2, 1], k: 9}
+      expected: [8, 7, 6, 5, 4, 3, 2, 1]
+    - input: {head: [100000, -100000], k: 1}
+      expected: [100000]

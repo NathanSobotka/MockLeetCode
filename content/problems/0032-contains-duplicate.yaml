@@ -1,0 +1,100 @@
+slug: contains-duplicate
+title: Contains Duplicate
+difficulty: easy
+source: classic
+leetcode: {number: 217, url: "https://leetcode.com/problems/contains-duplicate/"}
+lists: [blind75, neetcode150]
+concepts: [hash-maps, arrays]
+description: |
+  Given a list of integers `nums`, return `true` if some value appears **at
+  least twice**, and `false` if every value is distinct.
+examples:
+  - input: {nums: [7, 3, 9, 3]}
+    output: true
+    explanation: 3 appears twice.
+  - input: {nums: [8, -1, 4]}
+    output: false
+constraints:
+  - "0 <= len(nums) <= 100000"
+  - "-10^9 <= nums[i] <= 10^9"
+signature:
+  function: contains_duplicate
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def contains_duplicate(self, nums: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def contains_duplicate(self, nums: List[int]) -> bool:
+            seen = set()
+            for x in nums:
+                if x in seen:
+                    return True
+                seen.add(x)
+            return False
+brute_force:
+  python: |
+    class Solution:
+        def contains_duplicate(self, nums):
+            for i in range(len(nums)):
+                for j in range(i + 1, len(nums)):
+                    if nums[i] == nums[j]:
+                        return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 5000), "max": 100000}[size]
+      if size == "max":
+          nums = rng.sample(range(-10**9, 10**9), n)  # all distinct: the slowest case
+          return {"nums": nums}
+      span = 10 if size == "small" else 10**6
+      return {"nums": [rng.randint(-span, span) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Comparing every pair works, but it's slow. What could you remember as you
+    walk through the list so a repeat is noticed immediately?
+  2: |
+    Keep a **set** of values you've already seen. Set lookups take constant
+    time on average.
+  3: |
+    nums = [7, 3, 9, 3]: seen = {} → {7} → {7, 3} → {7, 3, 9} → 3 is already
+    in the set, so return true.
+  4: |
+    ```
+    seen = empty set
+    for x in nums:
+        if x in seen: return true
+        add x to seen
+    return false
+    ```
+tests:
+  visible:
+    - input: {nums: [7, 3, 9, 3]}
+      expected: true
+    - input: {nums: [8, -1, 4]}
+      expected: false
+    - input: {nums: []}
+      expected: false
+  hidden:
+    - input: {nums: [5]}
+      expected: false
+    - input: {nums: [0, 0]}
+      expected: true
+    - input: {nums: [-1, 1]}
+      expected: false
+    - input: {nums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 1]}
+      expected: true
+    - input: {nums: [1000000000, -1000000000, 1000000000]}
+      expected: true
+    - input: {nums: [2, 2, 2, 2]}
+      expected: true
+    - input: {nums: [10, 20, 30, 40]}
+      expected: false
+    - input: {nums: [-5, -4, -3, -4]}
+      expected: true

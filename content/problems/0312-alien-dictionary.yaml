@@ -1,0 +1,163 @@
+slug: alien-dictionary
+title: Alien Dictionary
+difficulty: hard
+source: classic
+leetcode: {number: 269, url: "https://leetcode.com/problems/alien-dictionary/"}
+lists: [blind75, neetcode150]
+concepts: [graphs, strings]
+description: |
+  An alien language uses lowercase English letters in an unknown order.
+  `words` is a list of words claimed to be **sorted** in that language's
+  dictionary order (compare letter by letter; at the first differing letter
+  the earlier letter wins; if one word is a prefix of the other, the shorter
+  comes first).
+
+  Return a string containing every letter that appears in `words`, each once,
+  in an order consistent with the list. If several orders work, return any.
+  If no order works, return `""`.
+examples:
+  - input: {words: [bca, bcd, ad, ac]}
+    output: "badc"
+    explanation: "bca < bcd puts a before d; bcd < ad puts b before a; ad < ac puts d before c. So b, a, d, c."
+  - input: {words: [xyz, xy]}
+    output: ""
+    explanation: "A longer word can't come before its own prefix."
+constraints:
+  - "1 <= len(words) <= 100; 1 <= len(words[i]) <= 100"
+signature:
+  function: alien_order
+  params:
+    - {name: words, type: "list[str]"}
+  returns: str
+comparator:
+  type: checker
+  code: |
+    def check(input, expected, actual):
+        words = input["words"]
+        if expected == "":
+            return actual == ""
+        letters = set("".join(words))
+        if not isinstance(actual, str) or len(actual) != len(letters) or set(actual) != letters:
+            return False
+        pos = {c: i for i, c in enumerate(actual)}
+        for w1, w2 in zip(words, words[1:]):
+            for a, b in zip(w1, w2):
+                if a != b:
+                    if pos[a] > pos[b]:
+                        return False
+                    break
+        return True
+starter_code:
+  python: |
+    class Solution:
+        def alien_order(self, words: List[str]) -> str:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def alien_order(self, words: List[str]) -> str:
+            after = {c: set() for w in words for c in w}   # c -> letters that must come after c
+            indeg = {c: 0 for c in after}
+            for w1, w2 in zip(words, words[1:]):
+                for a, b in zip(w1, w2):
+                    if a != b:                              # only the first difference tells us anything
+                        if b not in after[a]:
+                            after[a].add(b)
+                            indeg[b] += 1
+                        break
+                else:
+                    if len(w1) > len(w2):                   # "abc" before "ab" is impossible
+                        return ""
+            ready = deque(sorted(c for c in indeg if indeg[c] == 0))
+            order = []
+            while ready:                                    # topological sort (Kahn)
+                c = ready.popleft()
+                order.append(c)
+                for d in sorted(after[c]):
+                    indeg[d] -= 1
+                    if indeg[d] == 0:
+                        ready.append(d)
+            return "".join(order) if len(order) == len(indeg) else ""   # leftovers ⇒ cycle
+brute_force:
+  python: |
+    class Solution:
+        def alien_order(self, words):
+            letters = sorted(set("".join(words)))
+            rules = set()
+            for w1, w2 in zip(words, words[1:]):
+                for a, b in zip(w1, w2):
+                    if a != b:
+                        rules.add((a, b)); break
+                else:
+                    if len(w1) > len(w2):
+                        return ""
+            order = []
+            remaining = set(letters)
+            while remaining:                                # repeatedly take a letter nobody must precede
+                free = [c for c in sorted(remaining) if not any(b == c and a in remaining for a, b in rules)]
+                if not free:
+                    return ""
+                order.append(free[0]); remaining.remove(free[0])
+            return "".join(order)
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 4), "large": rng.randint(2, 10), "max": 26}[size]
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 40), "max": 100}[size]
+      L = {"small": 3, "large": 6, "max": 100}[size]
+      alphabet = rng.sample("abcdefghijklmnopqrstuvwxyz", k)
+      rank = {c: i for i, c in enumerate(alphabet)}
+      words = ["".join(rng.choice(alphabet) for _ in range(rng.randint(1, L))) for _ in range(n)]
+      words.sort(key=lambda w: [rank[c] for c in w])          # sorted in the alien order
+      r = rng.random()
+      if r < 0.2 and n >= 2:                                   # break it: swap two words
+          i, j = rng.sample(range(n), 2)
+          words[i], words[j] = words[j], words[i]
+      elif r < 0.3 and n >= 2:                                 # break it: a word before its own prefix
+          i = rng.randrange(n - 1)
+          words[i] = words[i + 1] + rng.choice(alphabet)
+      return {"words": words}
+complexity: {time: "O(total letters)", space: "O(alphabet²)"}
+hints:
+  1: |
+    Comparing two **neighbouring** words tells you something about letter
+    order. Exactly what, and from which position?
+  2: |
+    The first position where two adjacent words differ gives one rule
+    "a comes before b". Collect these rules as a directed graph and
+    **topologically sort** it. A cycle means no valid order. Also return ""
+    if a word comes before its own proper prefix.
+  3: |
+    Rules from the example: a→d (bca/bcd), b→a (bcd/ad), d→c (ad/ac). The only
+    order satisfying the chain b → a → d → c is "badc". When the rules leave
+    some letters unordered, any consistent order is accepted.
+  4: |
+    ```
+    for adjacent w1, w2: first differing a, b → edge a → b
+                         no difference and len(w1) > len(w2) → return ""
+    Kahn's topological sort over all letters; if not all placed → ""
+    ```
+tests:
+  visible:
+    - input: {words: [bca, bcd, ad, ac]}
+      expected: "badc"
+    - input: {words: [xyz, xy]}
+      expected: ""
+  hidden:
+    - input: {words: [q]}
+      expected: "q"
+    - input: {words: [ab, ab]}
+      expected: "ab"
+    - input: {words: [cb, a]}
+      expected: "bca"
+    - input: {words: [ba, bc, ac, cab]}
+      expected: "bac"
+    - input: {words: [pq, q, pr]}
+      expected: ""
+    - input: {words: [ab, abc, abd, b]}
+      expected: "abcd"
+    - input: {words: [zz, zy, yx, xw]}
+      expected: "wzyx"
+    - input: {words: [mno, mnp, mq, r, rs]}
+      expected: "mnopqrs"

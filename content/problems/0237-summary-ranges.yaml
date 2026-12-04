@@ -1,0 +1,103 @@
+slug: summary-ranges
+title: Summary Ranges
+difficulty: easy
+source: classic
+leetcode: {number: 228, url: "https://leetcode.com/problems/summary-ranges/"}
+lists: []
+concepts: [intervals, arrays]
+description: |
+  `nums` is sorted and has no duplicates. Describe it as the fewest ranges of
+  consecutive integers, in order. Write a range as `"a->b"`, or `"a"` if it
+  holds a single number.
+examples:
+  - input: {nums: [0, 1, 2, 5, 7, 8]}
+    output: ["0->2", "5", "7->8"]
+  - input: {nums: []}
+    output: []
+constraints:
+  - "0 <= len(nums) <= 20"
+  - "-2^31 <= nums[i] <= 2^31 - 1; sorted, distinct"
+signature:
+  function: summary_ranges
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[str]"
+starter_code:
+  python: |
+    class Solution:
+        def summary_ranges(self, nums: List[int]) -> List[str]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def summary_ranges(self, nums: List[int]) -> List[str]:
+            out, i = [], 0
+            while i < len(nums):
+                j = i
+                while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:   # extend the run
+                    j += 1
+                out.append(str(nums[i]) if i == j else f"{nums[i]}->{nums[j]}")
+                i = j + 1
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def summary_ranges(self, nums):
+            present = set(nums)
+            out = []
+            for x in nums:
+                if x - 1 in present:
+                    continue                 # not the start of a run
+                y = x
+                while y + 1 in present:
+                    y += 1
+                out.append(str(x) if x == y else str(x) + "->" + str(y))
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 20), "max": 20}[size]
+      if size == "small":
+          return {"nums": sorted(rng.sample(range(-5, 15), n))}
+      start = rng.randint(-2**31, 2**31 - 1 - 60)
+      return {"nums": sorted(rng.sample(range(start, start + 60), n))}
+complexity: {time: "O(n)", space: "O(1) besides the output"}
+hints:
+  1: |
+    A range ends where the next number isn't exactly one more than the
+    current one.
+  2: |
+    Walk with a start index; extend an end index while `nums[j+1] == nums[j] + 1`.
+    Emit the range, then start again after it.
+  3: |
+    [0, 1, 2, 5, 7, 8]: 0,1,2 consecutive → "0->2". 5 alone → "5". 7,8 → "7->8".
+  4: |
+    ```
+    i = 0
+    while i < n:
+        j = i; while j+1 < n and nums[j+1] == nums[j]+1: j++
+        out.append(str(nums[i]) if i == j else f"{nums[i]}->{nums[j]}")
+        i = j + 1
+    ```
+tests:
+  visible:
+    - input: {nums: [0, 1, 2, 5, 7, 8]}
+      expected: ["0->2", "5", "7->8"]
+    - input: {nums: []}
+      expected: []
+  hidden:
+    - input: {nums: [4]}
+      expected: ["4"]
+    - input: {nums: [-3, -2, -1]}
+      expected: ["-3->-1"]
+    - input: {nums: [1, 3, 5]}
+      expected: ["1", "3", "5"]
+    - input: {nums: [-1, 0, 1, 3]}
+      expected: ["-1->1", "3"]
+    - input: {nums: [2147483646, 2147483647]}
+      expected: ["2147483646->2147483647"]
+    - input: {nums: [-2147483648, 0, 2147483647]}
+      expected: ["-2147483648", "0", "2147483647"]
+    - input: {nums: [10, 11, 13, 14, 15, 20]}
+      expected: ["10->11", "13->15", "20"]
+    - input: {nums: [6, 8, 9]}
+      expected: ["6", "8->9"]

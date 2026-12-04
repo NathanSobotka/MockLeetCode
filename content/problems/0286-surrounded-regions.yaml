@@ -1,0 +1,121 @@
+slug: surrounded-regions
+title: Surrounded Regions
+difficulty: medium
+source: classic
+leetcode: {number: 130, url: "https://leetcode.com/problems/surrounded-regions/"}
+lists: [neetcode150]
+concepts: [graphs, arrays]
+description: |
+  `board` contains `"X"` and `"O"`. A region of `"O"` cells (connected up,
+  down, left, right) is **captured** if none of its cells is on the border of
+  the board. Modify the board **in place**, turning every captured `"O"` into
+  `"X"`.
+examples:
+  - input: {board: [["X", "X", "X", "X", "O"], ["X", "O", "X", "O", "X"], ["X", "O", "O", "X", "X"], ["O", "X", "X", "X", "X"], ["X", "X", "O", "O", "X"]]}
+    output: [["X", "X", "X", "X", "O"], ["X", "X", "X", "X", "X"], ["X", "X", "X", "X", "X"], ["O", "X", "X", "X", "X"], ["X", "X", "O", "O", "X"]]
+    explanation: "The inner regions are captured; the O cells touching the border stay."
+  - input: {board: [["O"]]}
+    output: [["O"]]
+constraints:
+  - "1 <= rows, cols <= 200"
+signature:
+  function: solve
+  params:
+    - {name: board, type: "list[list[str]]"}
+  returns: "list[list[str]]"
+  mutates: board
+starter_code:
+  python: |
+    class Solution:
+        def solve(self, board: List[List[str]]) -> None:
+            """Modify board in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def solve(self, board: List[List[str]]) -> None:
+            rows, cols = len(board), len(board[0])
+            # 1. mark every "O" reachable from the border as safe ("S")
+            stack = [(r, c) for r in range(rows) for c in range(cols)
+                     if (r in (0, rows - 1) or c in (0, cols - 1)) and board[r][c] == "O"]
+            for r, c in stack:
+                board[r][c] = "S"
+            while stack:
+                r, c = stack.pop()
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < cols and board[nr][nc] == "O":
+                        board[nr][nc] = "S"
+                        stack.append((nr, nc))
+            # 2. anything still "O" is captured; restore the safe cells
+            for r in range(rows):
+                for c in range(cols):
+                    board[r][c] = "X" if board[r][c] == "O" else ("O" if board[r][c] == "S" else board[r][c])
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def solve(self, board):
+            rows, cols = len(board), len(board[0])
+            original = [row[:] for row in board]
+            for r in range(rows):
+                for c in range(cols):
+                    if original[r][c] != "O":
+                        continue
+                    seen, q, escapes = {(r, c)}, deque([(r, c)]), False
+                    while q:                          # can this cell's region reach the border?
+                        y, x = q.popleft()
+                        if y in (0, rows - 1) or x in (0, cols - 1):
+                            escapes = True
+                            break
+                        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                            if original[ny][nx] == "O" and (ny, nx) not in seen:
+                                seen.add((ny, nx)); q.append((ny, nx))
+                    if not escapes:
+                        board[r][c] = "X"
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 5), "large": rng.randint(1, 15), "max": 200}[size]
+      cols = {"small": rng.randint(1, 5), "large": rng.randint(1, 15), "max": 200}[size]
+      p = rng.choice([0.3, 0.5, 0.6])
+      return {"board": [["O" if rng.random() < p else "X" for _ in range(cols)] for _ in range(rows)]}
+complexity: {time: "O(rows · cols)", space: "O(rows · cols)"}
+hints:
+  1: |
+    Deciding "captured" region by region is awkward. Flip the question: which
+    `"O"` cells are **safe**?
+  2: |
+    Exactly those connected to an `"O"` on the border. Start a DFS/BFS from
+    every border `"O"` and mark what it reaches as safe. Then every `"O"` that
+    isn't safe is captured.
+  3: |
+    In the example, the border O cells are (0,4), (3,0), (4,2), (4,3); none of
+    them connects inward. So (1,1), (2,1), (2,2) and (1,3) are all captured.
+  4: |
+    ```
+    mark border-connected O cells as 'S' (DFS from each border O)
+    for every cell: 'O' → 'X', 'S' → 'O'
+    ```
+tests:
+  visible:
+    - input: {board: [["X", "X", "X", "X", "O"], ["X", "O", "X", "O", "X"], ["X", "O", "O", "X", "X"], ["O", "X", "X", "X", "X"], ["X", "X", "O", "O", "X"]]}
+      expected: [["X", "X", "X", "X", "O"], ["X", "X", "X", "X", "X"], ["X", "X", "X", "X", "X"], ["O", "X", "X", "X", "X"], ["X", "X", "O", "O", "X"]]
+    - input: {board: [["O"]]}
+      expected: [["O"]]
+  hidden:
+    - input: {board: [["X"]]}
+      expected: [["X"]]
+    - input: {board: [["O", "O"], ["O", "O"]]}
+      expected: [["O", "O"], ["O", "O"]]
+    - input: {board: [["X", "X", "X"], ["X", "O", "X"], ["X", "X", "X"]]}
+      expected: [["X", "X", "X"], ["X", "X", "X"], ["X", "X", "X"]]
+    - input: {board: [["X", "X", "X"], ["X", "O", "O"], ["X", "X", "X"]]}
+      expected: [["X", "X", "X"], ["X", "O", "O"], ["X", "X", "X"]]
+    - input: {board: [["O", "X", "O", "X", "O"]]}
+      expected: [["O", "X", "O", "X", "O"]]
+    - input: {board: [["X", "O", "X", "X"], ["X", "O", "O", "X"], ["X", "X", "O", "X"], ["X", "X", "X", "X"]]}
+      expected: [["X", "O", "X", "X"], ["X", "O", "O", "X"], ["X", "X", "O", "X"], ["X", "X", "X", "X"]]
+    - input: {board: [["X", "X", "X", "X", "X"], ["X", "O", "X", "O", "X"], ["X", "X", "O", "X", "X"], ["X", "X", "X", "X", "X"]]}
+      expected: [["X", "X", "X", "X", "X"], ["X", "X", "X", "X", "X"], ["X", "X", "X", "X", "X"], ["X", "X", "X", "X", "X"]]
+    - input: {board: [["O", "O", "O"], ["O", "X", "O"], ["O", "O", "O"]]}
+      expected: [["O", "O", "O"], ["O", "X", "O"], ["O", "O", "O"]]

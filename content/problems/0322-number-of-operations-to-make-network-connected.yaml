@@ -1,0 +1,125 @@
+slug: number-of-operations-to-make-network-connected
+title: Number of Operations to Make Network Connected
+difficulty: medium
+source: classic
+leetcode: {number: 1319, url: "https://leetcode.com/problems/number-of-operations-to-make-network-connected/"}
+lists: []
+concepts: [graphs]
+description: |
+  `n` computers `0 … n−1` are joined by the cables in `connections`. In one
+  operation you may unplug any cable and plug it between any two computers.
+  Return the fewest operations needed so that every computer can reach every
+  other, or `-1` if it's impossible.
+examples:
+  - input: {n: 5, connections: [[0, 1], [1, 2], [2, 0], [3, 4]]}
+    output: 1
+    explanation: "Move the spare cable of the triangle to join it with the pair 3–4."
+  - input: {n: 5, connections: [[0, 1], [2, 3]]}
+    output: -1
+    explanation: "5 computers need at least 4 cables."
+constraints:
+  - "1 <= n <= 10^5; 1 <= len(connections) <= min(n(n−1)/2, 10^5)"
+  - "no repeated connections"
+signature:
+  function: make_connected
+  params:
+    - {name: n, type: int}
+    - {name: connections, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def make_connected(self, n: int, connections: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def make_connected(self, n: int, connections: List[List[int]]) -> int:
+            if len(connections) < n - 1:      # a connected graph on n nodes needs n − 1 edges
+                return -1
+            parent = list(range(n))
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+            components = n
+            for a, b in connections:
+                ra, rb = find(a), find(b)
+                if ra != rb:
+                    parent[ra] = rb
+                    components -= 1
+            return components - 1             # one moved cable joins two components
+brute_force:
+  python: |
+    class Solution:
+        def make_connected(self, n, connections):
+            adj = [[] for _ in range(n)]
+            for a, b in connections:
+                adj[a].append(b); adj[b].append(a)
+            seen, comps = set(), 0
+            for s in range(n):
+                if s not in seen:
+                    comps += 1
+                    stack = [s]; seen.add(s)
+                    while stack:
+                        v = stack.pop()
+                        for w in adj[v]:
+                            if w not in seen:
+                                seen.add(w); stack.append(w)
+            spare = len(connections) - (n - comps)     # cables beyond a spanning forest
+            return comps - 1 if spare >= comps - 1 else -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 200), "max": 100000}[size]
+      cap = n * (n - 1) // 2
+      m = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      m = max(1, min(m, cap)) if cap else 0
+      es = set()
+      while len(es) < m:
+          a, b = rng.randrange(n), rng.randrange(n)
+          if a != b:
+              es.add((min(a, b), max(a, b)))
+      if not es:                                  # n == 1: the constraint needs a cable; use n = 2
+          return {"n": 2, "connections": [[0, 1]]}
+      return {"n": n, "connections": [list(e) for e in es]}
+complexity: {time: "O((n + m) · α(n))", space: "O(n)"}
+hints:
+  1: |
+    When is it impossible no matter how you move cables? And if it's possible,
+    what does each operation achieve?
+  2: |
+    You need at least `n − 1` cables; with fewer, return −1. Otherwise there
+    are always enough spare cables, and each move joins two components, so the
+    answer is `components − 1`. Count components with union-find or DFS.
+  3: |
+    Example 1: 4 cables ≥ 4 needed; components {0, 1, 2} and {3, 4} → 1 move.
+  4: |
+    ```
+    if len(connections) < n - 1: return -1
+    count components c (union-find)
+    return c - 1
+    ```
+tests:
+  visible:
+    - input: {n: 5, connections: [[0, 1], [1, 2], [2, 0], [3, 4]]}
+      expected: 1
+    - input: {n: 5, connections: [[0, 1], [2, 3]]}
+      expected: -1
+  hidden:
+    - input: {n: 2, connections: [[0, 1]]}
+      expected: 0
+    - input: {n: 3, connections: [[0, 1]]}
+      expected: -1
+    - input: {n: 3, connections: [[0, 1], [1, 2], [0, 2]]}
+      expected: 0
+    - input: {n: 4, connections: [[1, 3], [3, 2], [2, 1]]}
+      expected: 1
+    - input: {n: 6, connections: [[0, 1], [0, 2], [1, 2], [3, 4], [3, 5], [4, 5]]}
+      expected: 1
+    - input: {n: 6, connections: [[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]]}
+      expected: 2
+    - input: {n: 7, connections: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]]}
+      expected: 3
+    - input: {n: 8, connections: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [6, 7]]}
+      expected: 2

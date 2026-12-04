@@ -1,0 +1,106 @@
+slug: permutations-ii
+title: Permutations II
+difficulty: medium
+source: classic
+leetcode: {number: 47, url: "https://leetcode.com/problems/permutations-ii/"}
+lists: []
+concepts: [backtracking, arrays]
+description: |
+  `nums` may contain duplicates. Return every **distinct** ordering of
+  `nums`, in any order.
+examples:
+  - input: {nums: [2, 2, 7]}
+    output: [[2, 2, 7], [2, 7, 2], [7, 2, 2]]
+  - input: {nums: [4, 1]}
+    output: [[4, 1], [1, 4]]
+constraints:
+  - "1 <= len(nums) <= 8; -10 <= nums[i] <= 10"
+signature:
+  function: permute_unique
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[list[int]]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def permute_unique(self, nums: List[int]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def permute_unique(self, nums: List[int]) -> List[List[int]]:
+            left = Counter(nums)                    # value -> copies still available
+            result, current = [], []
+
+            def build():
+                if len(current) == len(nums):
+                    result.append(current[:])
+                    return
+                for value in left:                  # each distinct value once per position
+                    if left[value]:
+                        left[value] -= 1
+                        current.append(value)
+                        build()
+                        current.pop()
+                        left[value] += 1
+
+            build()
+            return result
+brute_force:
+  python: |
+    from itertools import permutations
+
+    class Solution:
+        def permute_unique(self, nums):
+            return [list(p) for p in set(permutations(nums))]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 6), "max": 8}[size]
+      span = rng.choice([1, 2, 5]) if size != "max" else 3
+      return {"nums": [rng.randint(-span, span) for _ in range(n)]}
+complexity: {time: "O(n · n!)", space: "O(n) besides the output"}
+hints:
+  1: |
+    The plain permutation recursion produces [2, 2, 7] twice, because the two
+    2s are swapped. How can a position avoid trying the same **value** twice?
+  2: |
+    Count each value with a hash map. At each position, loop over the
+    **distinct values** that still have copies left, use one copy, recurse,
+    then give it back. Equal values can no longer produce duplicate branches.
+    (Alternative: sort, and skip `nums[i]` if it equals an unused `nums[i−1]`.)
+  3: |
+    Counts {2: 2, 7: 1}. Position 0: 2 or 7. After 2: {2: 1, 7: 1} → 2 then 7, or
+    7 then 2. After 7: only 2, 2. Three results.
+  4: |
+    ```
+    left = Counter(nums)
+    def build():
+        if full: save copy
+        for v in left: if left[v]: use v; build(); give v back
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 2, 7]}
+      expected: [[7, 2, 2], [2, 7, 2], [2, 2, 7]]
+    - input: {nums: [4, 1]}
+      expected: [[4, 1], [1, 4]]
+  hidden:
+    - input: {nums: [0]}
+      expected: [[0]]
+    - input: {nums: [3, 3]}
+      expected: [[3, 3]]
+    - input: {nums: [5, 5, 5, 5]}
+      expected: [[5, 5, 5, 5]]
+    - input: {nums: [1, 2, 1, 2]}
+      expected: [[1, 2, 1, 2], [1, 2, 2, 1], [2, 2, 1, 1], [2, 1, 1, 2], [2, 1, 2, 1], [1, 1, 2, 2]]
+    - input: {nums: [-1, 0, 1]}
+      expected: [[-1, 0, 1], [0, -1, 1], [1, 0, -1], [-1, 1, 0], [1, -1, 0], [0, 1, -1]]
+    - input: {nums: [9, 9, 8, 8, 7]}
+      expected: [[8, 9, 7, 8, 9], [7, 9, 8, 9, 8], [9, 9, 8, 8, 7], [8, 9, 8, 9, 7], [8, 8, 9, 9, 7], [9, 7, 9, 8, 8], [9, 9, 8, 7, 8], [8, 9, 9, 7, 8], [8, 9, 9, 8, 7], [7, 9, 8, 8, 9], [9, 8, 8, 9, 7], [7, 8, 9, 9, 8], [8, 9, 8, 7, 9], [8, 8, 9, 7, 9], [9, 8, 9, 7, 8], [8, 7, 9, 9, 8], [9, 8, 9, 8, 7], [8, 7, 8, 9, 9], [9, 8, 7, 9, 8], [7, 9, 9, 8, 8], [7, 8, 9, 8, 9], [8, 7, 9, 8, 9], [9, 8, 7, 8, 9], [9, 9, 7, 8, 8], [9, 8, 8, 7, 9], [8, 8, 7, 9, 9], [9, 7, 8, 9, 8], [8, 9, 7, 9, 8], [7, 8, 8, 9, 9], [9, 7, 8, 8, 9]]
+    - input: {nums: [0, 0, 0, 1, 0, 0]}
+      expected: [[0, 0, 1, 0, 0, 0], [0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0], [0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 1]]
+    - input: {nums: [4, -4, 4, -4, 4, -4, 0]}
+      expected: [[4, -4, 0, 4, 4, -4, -4], [-4, 4, 4, 0, -4, -4, 4], [-4, 4, 4, -4, -4, 4, 0], [4, 0, -4, -4, -4, 4, 4], [-4, -4, 4, 0, 4, 4, -4], [-4, -4, -4, 0, 4, 4, 4], [0, -4, -4, -4, 4, 4, 4], [4, -4, -4, 4, -4, 0, 4], [-4, -4, 0, 4, 4, 4, -4], [-4, 0, 4, -4, -4, 4, 4], [0, -4, -4, 4, -4, 4, 4], [-4, 4, -4, -4, 0, 4, 4], [0, 4, -4, 4, -4, 4, -4], [4, 0, -4, 4, -4, -4, 4], [4, 0, 4, 4, -4, -4, -4], [4, -4, 4, 4, -4, 0, -4], [4, 0, -4, 4, -4, 4, -4], [4, -4, 4, -4, 4, 0, -4], [4, -4, 4, 0, -4, 4, -4], [4, 4, 0, -4, -4, -4, 4], [-4, 4, -4, 4, -4, 4, 0], [4, 4, -4, 0, -4, -4, 4], [4, 4, -4, -4, -4, 4, 0], [-4, 0, 4, 4, 4, -4, -4], [0, -4, -4, 4, 4, 4, -4], [4, -4, 0, -4, -4, 4, 4], [-4, 0, 4, 4, -4, 4, -4], [-4, 0, -4, 4, -4, 4, 4], [0, 4, 4, -4, -4, -4, 4], [-4, 0, -4, -4, 4, 4, 4], [4, 4, 4, -4, -4, -4, 0], [-4, 4, 4, -4, 0, -4, 4], [4, 4, 4, 0, -4, -4, -4], [-4, 4, -4, -4, 4, 0, 4], [4, -4, 0, -4, 4, -4, 4], [4, -4, -4, 4, 4, 0, -4], [-4, 4, -4, 4, 4, -4, 0], [-4, 4, 4, -4, 4, -4, 0], [-4, 4, -4, 0, 4, 4, -4], [-4, 4, 0, 4, -4, -4, 4], [0, 4, -4, -4, 4, 4, -4], [-4, 4, 0, 4, -4, 4, -4], [-4, -4, 4, 4, 4, 0, -4], [-4, 4, 4, 0, -4, 4, -4], [4, 4, -4, -4, 0, -4, 4], [0, 4, 4, 4, -4, -4, -4], [0, -4, 4, 4, 4, -4, -4], [4, 4, -4, -4, 0, 4, -4], [4, 4, -4, -4, 4, -4, 0], [-4, -4, 0, 4, -4, 4, 4], [4, 4, -4, 0, 4, -4, -4], [4, 0, -4, -4, 4, 4, -4], [4, 4, -4, 4, -4, -4, 0], [4, 4, -4, 0, -4, 4, -4], [-4, 4, 0, -4, 4, -4, 4], [-4, 4, 4, 4, -4, -4, 0], [0, 4, 4, -4, -4, 4, -4], [4, 0, 4, -4, -4, -4, 4], [-4, 4, 4, -4, -4, 0, 4], [-4, -4, 4, -4, 4, 0, 4], [-4, 4, -4, 4, 0, 4, -4], [-4, 4, 4, -4, 0, 4, -4], [-4, 4, 4, 4, 0, -4, -4], [-4, 4, 0, 4, 4, -4, -4], [4, -4, 4, -4, 0, -4, 4], [4, 4, 0, -4, 4, -4, -4], [-4, 4, 4, 0, 4, -4, -4], [4, -4, 4, -4, 0, 4, -4], [4, 0, 4, -4, 4, -4, -4], [4, -4, 4, -4, 4, -4, 0], [4, -4, 0, -4, 4, 4, -4], [4, -4, -4, -4, 4, 0, 4], [4, 4, -4, -4, -4, 0, 4], [4, 4, 0, 4, -4, -4, -4], [0, -4, 4, -4, 4, -4, 4], [4, -4, 4, 4, -4, -4, 0], [4, -4, 4, -4, -4, 4, 0], [4, 4, -4, 4, 0, -4, -4], [0, -4, 4, -4, 4, 4, -4], [-4, 0, 4, -4, 4, -4, 4], [-4, 0, 4, -4, 4, 4, -4], [-4, -4, -4, 4, 0, 4, 4], [0, -4, 4, 4, -4, -4, 4], [0, -4, 4, -4, -4, 4, 4], [4, 0, -4, 4, 4, -4, -4], [-4, -4, 0, 4, 4, -4, 4], [-4, -4, -4, 4, 4, 4, 0], [-4, -4, 4, 0, -4, 4, 4], [-4, -4, 4, 4, -4, 4, 0], [4, -4, 4, 4, 0, -4, -4], [4, -4, -4, -4, 0, 4, 4], [-4, -4, 4, 4, 0, -4, 4], [-4, -4, 4, 4, 0, 4, -4], [4, 4, 0, -4, -4, 4, -4], [4, -4, 4, 0, 4, -4, -4], [4, -4, -4, 0, 4, -4, 4], [4, 0, 4, -4, -4, 4, -4], [4, -4, -4, 4, 4, -4, 0], [4, -4, -4, -4, 4, 4, 0], [4, -4, -4, 0, 4, 4, -4], [-4, -4, 4, 4, 4, -4, 0], [-4, 4, 0, -4, 4, 4, -4], [4, -4, 4, -4, -4, 0, 4], [4, -4, 0, 4, -4, -4, 4], [4, -4, -4, 4, -4, 4, 0], [-4, 0, -4, 4, 4, -4, 4], [4, -4, -4, 4, 0, 4, -4], [0, 4, -4, -4, -4, 4, 4], [4, 4, -4, 4, -4, 0, -4], [-4, 4, -4, 4, -4, 0, 4], [-4, -4, 4, -4, 0, 4, 4], [0, 4, -4, -4, 4, -4, 4], [-4, 4, 4, 4, -4, 0, -4], [0, -4, 4, 4, -4, 4, -4], [-4, -4, 4, 0, 4, -4, 4], [-4, -4, 4, -4, 4, 4, 0], [-4, 4, -4, 4, 4, 0, -4], [-4, -4, 0, -4, 4, 4, 4], [4, 4, 4, -4, -4, 0, -4], [-4, 4, -4, -4, 4, 4, 0], [4, 0, -4, -4, 4, -4, 4], [-4, 4, 4, -4, 4, 0, -4], [0, 4, -4, 4, -4, -4, 4], [4, -4, 4, 0, -4, -4, 4], [4, -4, -4, 0, -4, 4, 4], [4, 4, 4, -4, 0, -4, -4], [-4, 4, -4, 0, -4, 4, 4], [0, -4, -4, 4, 4, -4, 4], [-4, 0, -4, 4, 4, 4, -4], [-4, 4, 0, -4, -4, 4, 4], [0, 4, 4, -4, 4, -4, -4], [4, -4, -4, 4, 0, -4, 4], [0, 4, -4, 4, 4, -4, -4], [-4, 4, -4, 4, 0, -4, 4], [4, -4, 0, 4, -4, 4, -4], [-4, -4, -4, 4, 4, 0, 4], [-4, 0, 4, 4, -4, -4, 4], [-4, -4, 4, 4, -4, 0, 4], [4, 4, -4, -4, 4, 0, -4], [-4, 4, -4, 0, 4, -4, 4]]

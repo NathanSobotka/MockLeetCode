@@ -1,0 +1,183 @@
+slug: report-card
+title: 'Refactor: Report Card'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-duplication
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** takes scores for math, science and art (0-100 each). It returns
+    `[math_letter, science_letter, art_letter, average_rounded]`: a letter is A for 90+, B for
+    80+, C for 70+, D for 60+, else F; the average of the three is rounded to the nearest
+    whole number with Python's round().
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    math: 95
+    science: 82
+    art: 59
+  output: &id002
+  - A
+  - B
+  - F
+  - 79
+- input: &id003
+    math: 70
+    science: 70
+    art: 71
+  output: &id004
+  - C
+  - C
+  - C
+  - 70
+constraints: []
+signature:
+  function: card
+  params:
+  - name: math
+    type: int
+  - name: science
+    type: int
+  - name: art
+    type: int
+  returns: list
+starter_code:
+  python: |
+    class Solution:
+        def card(self, math: int, science: int, art: int) -> list:
+            if math >= 90:
+                ml = "A"
+            elif math >= 80:
+                ml = "B"
+            elif math >= 70:
+                ml = "C"
+            elif math >= 60:
+                ml = "D"
+            else:
+                ml = "F"
+            if science >= 90:
+                sl = "A"
+            elif science >= 80:
+                sl = "B"
+            elif science >= 70:
+                sl = "C"
+            elif science >= 60:
+                sl = "D"
+            else:
+                sl = "F"
+            if art >= 90:
+                al = "A"
+            elif art >= 80:
+                al = "B"
+            elif art >= 70:
+                al = "C"
+            elif art >= 60:
+                al = "D"
+            else:
+                al = "F"
+            return [ml, sl, al, round((math + science + art) / 3)]
+reference_solution:
+  python: |
+    BANDS = [(90, "A"), (80, "B"), (70, "C"), (60, "D")]
+
+
+    def letter(score: int) -> str:
+        return next((grade for floor, grade in BANDS if score >= floor), "F")
+
+
+    class Solution:
+        def card(self, math: int, science: int, art: int) -> list:
+            scores = [math, science, art]
+            return [letter(score) for score in scores] + [round(sum(scores) / len(scores))]
+refactor_goals:
+- One letter() function used for every subject
+- The grade bands written once, as data
+complexity:
+  time: O(1)
+  space: O(1)
+hints:
+  1: The same 10 lines appear three times. What differs between the copies?
+  2: 'Only the score variable differs: extract `letter(score)`.'
+  3: 'Inside letter(), the thresholds are data: a list of (floor, grade) pairs checked in order.'
+  4: '`[letter(s) for s in (math, science, art)] + [round(sum(...) / 3)]`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      math: 0
+      science: 0
+      art: 0
+    expected:
+    - F
+    - F
+    - F
+    - 0
+  - input:
+      math: 100
+      science: 100
+      art: 100
+    expected:
+    - A
+    - A
+    - A
+    - 100
+  - input:
+      math: 90
+      science: 80
+      art: 60
+    expected:
+    - A
+    - B
+    - D
+    - 77
+  - input:
+      math: 89
+      science: 79
+      art: 69
+    expected:
+    - B
+    - C
+    - D
+    - 79
+  - input:
+      math: 61
+      science: 62
+      art: 62
+    expected:
+    - D
+    - D
+    - D
+    - 62
+  - input:
+      math: 50
+      science: 100
+      art: 75
+    expected:
+    - F
+    - A
+    - C
+    - 75
+  - input:
+      math: 60
+      science: 59
+      art: 61
+    expected:
+    - D
+    - F
+    - D
+    - 60
+  - input:
+      math: 85
+      science: 86
+      art: 86
+    expected:
+    - B
+    - B
+    - B
+    - 86

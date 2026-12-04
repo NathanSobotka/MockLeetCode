@@ -1,0 +1,98 @@
+slug: best-time-to-buy-and-sell-stock
+title: Best Time to Buy and Sell Stock
+difficulty: easy
+source: classic
+leetcode: {number: 121, url: "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/"}
+lists: [blind75, neetcode150]
+concepts: [arrays, sliding-window]
+description: |
+  `prices[i]` is a stock's price on day `i`. You may buy **one** share on
+  some day and sell it on a **later** day.
+
+  Return the largest profit you can make. If no trade makes money, return `0`
+  (you can simply not trade).
+examples:
+  - input: {prices: [8, 2, 6, 1, 4, 9]}
+    output: 8
+    explanation: "Buy at 1 (day 3), sell at 9 (day 5)."
+  - input: {prices: [9, 7, 4, 3]}
+    output: 0
+    explanation: Prices only fall, so don't trade.
+constraints:
+  - "1 <= len(prices) <= 100000"
+  - "0 <= prices[i] <= 10^4"
+signature:
+  function: max_profit
+  params:
+    - {name: prices, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_profit(self, prices: List[int]) -> int:
+            lowest = prices[0]
+            best = 0
+            for p in prices[1:]:
+                best = max(best, p - lowest)
+                lowest = min(lowest, p)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def max_profit(self, prices):
+            best = 0
+            for i in range(len(prices)):
+                for j in range(i + 1, len(prices)):
+                    best = max(best, prices[j] - prices[i])
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      top = 10 if size == "small" else 10**4
+      return {"prices": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    If you knew you were selling on day j, which buy day would be best?
+  2: |
+    Walk through the days once, remembering the **lowest price so far**. Each
+    day, the best profit from selling today is `price - lowest so far`.
+  3: |
+    [8, 2, 6, 1, 4, 9]: lowest 8 → 2 (profit 6−2 = 4) → lowest 1 → 4−1 = 3 →
+    9−1 = 8. Best = 8.
+  4: |
+    ```
+    lowest = prices[0]; best = 0
+    for p in prices[1:]:
+        best = max(best, p - lowest)
+        lowest = min(lowest, p)
+    return best
+    ```
+tests:
+  visible:
+    - input: {prices: [8, 2, 6, 1, 4, 9]}
+      expected: 8
+    - input: {prices: [9, 7, 4, 3]}
+      expected: 0
+  hidden:
+    - input: {prices: [5]}
+      expected: 0
+    - input: {prices: [1, 2]}
+      expected: 1
+    - input: {prices: [2, 1]}
+      expected: 0
+    - input: {prices: [3, 3, 3]}
+      expected: 0
+    - input: {prices: [0, 10000]}
+      expected: 10000
+    - input: {prices: [6, 2, 7, 1, 5, 3]}
+      expected: 5
+    - input: {prices: [2, 4, 1, 3]}
+      expected: 2
+    - input: {prices: [6, 1, 3, 2, 4, 7, 0, 5]}
+      expected: 6

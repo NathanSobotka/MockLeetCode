@@ -1,0 +1,96 @@
+slug: house-robber
+title: House Robber
+difficulty: medium
+source: classic
+leetcode: {number: 198, url: "https://leetcode.com/problems/house-robber/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming]
+description: |
+  Houses in a row hold `nums[i]` money each. A burglar can't take money from
+  two **adjacent** houses. Return the most money they can take.
+examples:
+  - input: {nums: [4, 1, 2, 9, 3]}
+    output: 13
+    explanation: "Houses 0 and 3: 4 + 9."
+  - input: {nums: [6]}
+    output: 6
+constraints:
+  - "1 <= len(nums) <= 100; 0 <= nums[i] <= 400"
+signature:
+  function: rob
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def rob(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def rob(self, nums: List[int]) -> int:
+            # best(i) = max(best(i-1), best(i-2) + nums[i]): skip house i, or take it
+            prev2, prev1 = 0, 0
+            for x in nums:
+                prev2, prev1 = prev1, max(prev1, prev2 + x)
+            return prev1
+brute_force:
+  python: |
+    class Solution:
+        def rob(self, nums):
+            n, best = len(nums), 0
+            if n > 18:                         # too many subsets; use plain recursion with memo
+                from functools import lru_cache
+                @lru_cache(maxsize=None)
+                def f(i):
+                    return 0 if i >= n else max(f(i + 1), nums[i] + f(i + 2))
+                return f(0)
+            for mask in range(1 << n):         # every set of houses with no two adjacent
+                if mask & (mask >> 1) == 0:
+                    best = max(best, sum(nums[i] for i in range(n) if mask >> i & 1))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 40), "max": 100}[size]
+      return {"nums": [rng.randint(0, 400) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    For the last house there are two choices: rob it or not. What does each
+    choice leave you with?
+  2: |
+    If you rob house i you add `nums[i]` to the best for houses `0..i−2`;
+    otherwise you keep the best for `0..i−1`. So `best(i) = max(best(i−1),
+    best(i−2) + nums[i])`. Two rolling variables suffice.
+  3: |
+    [4, 1, 2, 9, 3]: best 4, 4, 6, 13, 13.
+  4: |
+    ```
+    a = b = 0
+    for x in nums: a, b = b, max(b, a + x)
+    return b
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 1, 2, 9, 3]}
+      expected: 13
+    - input: {nums: [6]}
+      expected: 6
+  hidden:
+    - input: {nums: [0]}
+      expected: 0
+    - input: {nums: [5, 9]}
+      expected: 9
+    - input: {nums: [9, 5]}
+      expected: 9
+    - input: {nums: [3, 3, 3, 3]}
+      expected: 6
+    - input: {nums: [10, 1, 1, 10]}
+      expected: 20
+    - input: {nums: [0, 0, 0, 0, 0, 0]}
+      expected: 0
+    - input: {nums: [400, 1, 400, 1, 400, 1, 400]}
+      expected: 1600
+    - input: {nums: [8, 2, 7, 3, 6, 4, 5, 9, 1]}
+      expected: 30

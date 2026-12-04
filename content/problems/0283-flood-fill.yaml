@@ -1,0 +1,117 @@
+slug: flood-fill
+title: Flood Fill
+difficulty: easy
+source: classic
+leetcode: {number: 733, url: "https://leetcode.com/problems/flood-fill/"}
+lists: []
+concepts: [graphs, arrays]
+description: |
+  `image` is a grid of colour numbers. Starting from pixel `(sr, sc)`, repaint
+  it and every pixel connected to it (horizontally or vertically, through
+  pixels of the **same original colour**) with `color`. Return the image.
+examples:
+  - input: {image: [[3, 3, 1], [1, 3, 1], [3, 3, 3]], sr: 0, sc: 0, color: 5}
+    output: [[5, 5, 1], [1, 5, 1], [5, 5, 5]]
+  - input: {image: [[4, 4], [4, 4]], sr: 1, sc: 0, color: 4}
+    output: [[4, 4], [4, 4]]
+    explanation: Repainting with the same colour changes nothing.
+constraints:
+  - "1 <= rows, cols <= 50"
+  - "0 <= image[i][j], color < 2^16"
+signature:
+  function: flood_fill
+  params:
+    - {name: image, type: "list[list[int]]"}
+    - {name: sr, type: int}
+    - {name: sc, type: int}
+    - {name: color, type: int}
+  returns: "list[list[int]]"
+starter_code:
+  python: |
+    class Solution:
+        def flood_fill(self, image: List[List[int]], sr: int, sc: int, color: int) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def flood_fill(self, image: List[List[int]], sr: int, sc: int, color: int) -> List[List[int]]:
+            old = image[sr][sc]
+            if old == color:                  # otherwise the fill would loop forever
+                return image
+            rows, cols = len(image), len(image[0])
+            image[sr][sc] = color
+            stack = [(sr, sc)]
+            while stack:
+                r, c = stack.pop()
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < cols and image[nr][nc] == old:
+                        image[nr][nc] = color     # recolouring doubles as "visited"
+                        stack.append((nr, nc))
+            return image
+brute_force:
+  python: |
+    class Solution:
+        def flood_fill(self, image, sr, sc, color):
+            rows, cols = len(image), len(image[0])
+            old = image[sr][sc]
+            region = {(sr, sc)}
+            grew = True
+            while grew:                       # grow the region until it stops changing
+                grew = False
+                for r in range(rows):
+                    for c in range(cols):
+                        if (r, c) not in region and image[r][c] == old and any(
+                                (r + dr, c + dc) in region for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                            region.add((r, c))
+                            grew = True
+            return [[color if (r, c) in region else image[r][c] for c in range(cols)] for r in range(rows)]
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 4), "large": rng.randint(1, 12), "max": 50}[size]
+      cols = {"small": rng.randint(1, 4), "large": rng.randint(1, 12), "max": 50}[size]
+      k = rng.randint(1, 3)
+      image = [[rng.randint(0, k) for _ in range(cols)] for _ in range(rows)]
+      return {"image": image, "sr": rng.randrange(rows), "sc": rng.randrange(cols), "color": rng.randint(0, k + 1)}
+complexity: {time: "O(rows · cols)", space: "O(rows · cols)"}
+hints:
+  1: |
+    This is a graph search on the grid where edges join neighbouring pixels of
+    the original colour. What could go wrong if the new colour equals the old
+    one?
+  2: |
+    Remember the original colour, recolour the start pixel, and DFS or BFS to
+    neighbours that still have the original colour, recolouring as you go
+    (the new colour marks them as visited). If old == new, return right away,
+    otherwise the search never ends.
+  3: |
+    Start (0,0) colour 3: it spreads to (0,1), (1,1), (2,1), then (2,0) and (2,2).
+    The 1s block it.
+  4: |
+    ```
+    old = image[sr][sc]; if old == color: return image
+    image[sr][sc] = color; stack = [(sr, sc)]
+    while stack: pop; for each neighbour with colour old: recolour and push
+    ```
+tests:
+  visible:
+    - input: {image: [[3, 3, 1], [1, 3, 1], [3, 3, 3]], sr: 0, sc: 0, color: 5}
+      expected: [[5, 5, 1], [1, 5, 1], [5, 5, 5]]
+    - input: {image: [[4, 4], [4, 4]], sr: 1, sc: 0, color: 4}
+      expected: [[4, 4], [4, 4]]
+  hidden:
+    - input: {image: [[0]], sr: 0, sc: 0, color: 9}
+      expected: [[9]]
+    - input: {image: [[1, 2, 1]], sr: 0, sc: 0, color: 3}
+      expected: [[3, 2, 1]]
+    - input: {image: [[1, 1, 1]], sr: 0, sc: 2, color: 0}
+      expected: [[0, 0, 0]]
+    - input: {image: [[1, 0], [0, 1]], sr: 0, sc: 0, color: 7}
+      expected: [[7, 0], [0, 1]]
+    - input: {image: [[2, 2, 2], [2, 0, 2], [2, 2, 2]], sr: 1, sc: 1, color: 2}
+      expected: [[2, 2, 2], [2, 2, 2], [2, 2, 2]]
+    - input: {image: [[2, 2, 2], [2, 0, 2], [2, 2, 2]], sr: 0, sc: 1, color: 6}
+      expected: [[6, 6, 6], [6, 0, 6], [6, 6, 6]]
+    - input: {image: [[5, 5, 0, 5], [0, 5, 0, 5], [5, 5, 5, 5]], sr: 2, sc: 3, color: 65535}
+      expected: [[65535, 65535, 0, 65535], [0, 65535, 0, 65535], [65535, 65535, 65535, 65535]]
+    - input: {image: [[8, 1, 8], [8, 1, 8], [8, 8, 8]], sr: 0, sc: 1, color: 8}
+      expected: [[8, 8, 8], [8, 8, 8], [8, 8, 8]]

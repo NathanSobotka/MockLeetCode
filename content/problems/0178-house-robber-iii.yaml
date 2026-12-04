@@ -1,0 +1,161 @@
+slug: house-robber-iii
+title: House Robber III
+difficulty: medium
+source: classic
+leetcode: {number: 337, url: "https://leetcode.com/problems/house-robber-iii/"}
+lists: []
+concepts: [trees, dynamic-programming]
+description: |
+  Houses are arranged as a binary tree; each node's value is the money in
+  that house. A thief may rob any set of houses as long as no two robbed
+  houses are **directly connected** (parent and child). Return the largest
+  total the thief can take.
+examples:
+  - input: {root: [4, 2, 5, null, 3, null, 1]}
+    output: 8
+    explanation: "Rob 4, 3 and 1 (8). Robbing 2 and 5 gives only 7."
+  - input: {root: [1, 6, 7]}
+    output: 13
+    explanation: "Skip the root and rob both children."
+constraints:
+  - "1 <= number of nodes <= 10^4"
+  - "0 <= val <= 10^4"
+signature:
+  function: rob
+  params:
+    - {name: root, type: TreeNode}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def rob(self, root: Optional[TreeNode]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def rob(self, root: Optional[TreeNode]) -> int:
+            def best(node):
+                """(best total if this house is robbed, best total if it is skipped)"""
+                if not node:
+                    return 0, 0
+                left_take, left_skip = best(node.left)
+                right_take, right_skip = best(node.right)
+                take = node.val + left_skip + right_skip            # children must be skipped
+                skip = max(left_take, left_skip) + max(right_take, right_skip)
+                return take, skip
+
+            return max(best(root))
+brute_force:
+  python: |
+    class Solution:
+        def rob(self, root):
+            nodes, parent, stack = [], {}, [root]
+            while stack:
+                n = stack.pop()
+                nodes.append(n)
+                for c in (n.left, n.right):
+                    if c:
+                        parent[c] = n
+                        stack.append(c)
+            best = 0
+            for mask in range(1 << len(nodes)):      # every subset (small trees only)
+                chosen = {nodes[i] for i in range(len(nodes)) if mask >> i & 1}
+                if all(parent.get(n) not in chosen for n in chosen):
+                    best = max(best, sum(n.val for n in chosen))
+            return best
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 14), "max": 10000}[size]
+      return {"root": random_tree(rng, n, 0, 10**4 if size == "max" else 20)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    For each house there are two choices: rob it or skip it. What does robbing
+    it force on its children?
+  2: |
+    Compute **two numbers per node** in a post-order DFS: the best total for
+    its subtree if the node is robbed, and if it's skipped.
+    Robbed: `val + skip(left) + skip(right)`.
+    Skipped: `max(left pair) + max(right pair)`.
+  3: |
+    [1, 6, 7]: leaves give (6, 0) and (7, 0). Root: take = 1 + 0 + 0 = 1,
+    skip = 6 + 7 = 13 → 13.
+  4: |
+    ```
+    best(node):
+        if not node: return (0, 0)
+        lt, ls = best(left); rt, rs = best(right)
+        return (node.val + ls + rs, max(lt, ls) + max(rt, rs))
+    return max(best(root))
+    ```
+tests:
+  visible:
+    - input: {root: [4, 2, 5, null, 3, null, 1]}
+      expected: 8
+    - input: {root: [1, 6, 7]}
+      expected: 13
+  hidden:
+    - input: {root: [5]}
+      expected: 5
+    - input: {root: [0]}
+      expected: 0
+    - input: {root: [5, 1]}
+      expected: 5
+    - input: {root: [1, 5]}
+      expected: 5
+    - input: {root: [3, 4, 5, 1, 3, null, 1]}
+      expected: 9
+    - input: {root: [2, 1, 3, null, 4]}
+      expected: 7
+    - input: {root: [10, 1, 1, 10, 10, 10, 10]}
+      expected: 50
+    - input: {root: [4, 1, null, 2, null, 3]}
+      expected: 7

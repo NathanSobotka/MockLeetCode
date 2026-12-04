@@ -1,0 +1,103 @@
+slug: maximum-erasure-value
+title: Maximum Erasure Value
+difficulty: medium
+source: classic
+leetcode: {number: 1695, url: "https://leetcode.com/problems/maximum-erasure-value/"}
+lists: []
+concepts: [sliding-window, hash-maps]
+description: |
+  Erase one contiguous subarray of `nums` whose elements are **all
+  different**; your score is the sum of that subarray. Return the highest
+  score possible.
+examples:
+  - input: {nums: [3, 1, 3, 4, 2, 4]}
+    output: 10
+    explanation: "[1, 3, 4, 2]."
+  - input: {nums: [7, 7, 7]}
+    output: 7
+constraints:
+  - "1 <= len(nums) <= 10^5; 1 <= nums[i] <= 10^4"
+signature:
+  function: maximum_unique_subarray
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def maximum_unique_subarray(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def maximum_unique_subarray(self, nums: List[int]) -> int:
+            inside = set()                    # values currently in the window
+            left = window = best = 0
+            for x in nums:
+                while x in inside:            # shrink until x's earlier copy is gone
+                    inside.remove(nums[left])
+                    window -= nums[left]
+                    left += 1
+                inside.add(x)
+                window += x
+                best = max(best, window)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def maximum_unique_subarray(self, nums):
+            best = 0
+            for i in range(len(nums)):
+                seen, s = set(), 0
+                for j in range(i, len(nums)):
+                    if nums[j] in seen:
+                        break
+                    seen.add(nums[j])
+                    s += nums[j]
+                best = max(best, s)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = rng.choice([3, 30, 10000])
+      return {"nums": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    This is "longest substring without repeating characters", but scored by sum
+    instead of length. What changes?
+  2: |
+    Keep a window with no repeats (a set of its values) and its running sum. When
+    the next value is already inside, drop elements from the left until its old
+    copy is gone. Values are positive, so a bigger valid window always helps.
+  3: |
+    [3, 1, 3, 4, 2, 4]: [3, 1] → the next 3 drops the first 3 → [1, 3, 4, 2] = 10 →
+    the next 4 drops 1 and 3 → [4, 2] then [2, 4]. Best 10.
+  4: |
+    ```
+    for x: while x in window_set: remove nums[left]; left += 1
+           add x; best = max(best, window_sum)
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 1, 3, 4, 2, 4]}
+      expected: 10
+    - input: {nums: [7, 7, 7]}
+      expected: 7
+  hidden:
+    - input: {nums: [1]}
+      expected: 1
+    - input: {nums: [1, 2, 3, 4]}
+      expected: 10
+    - input: {nums: [1, 2, 1]}
+      expected: 3
+    - input: {nums: [5, 1, 1, 5]}
+      expected: 6
+    - input: {nums: [10, 1, 2, 10, 3]}
+      expected: 16
+    - input: {nums: [2, 4, 2, 4, 2, 4, 6]}
+      expected: 12
+    - input: {nums: [9, 8, 7, 9, 1, 1, 1]}
+      expected: 25
+    - input: {nums: [10000, 1, 10000, 2, 3]}
+      expected: 10006

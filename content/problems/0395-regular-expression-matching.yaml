@@ -1,0 +1,129 @@
+slug: regular-expression-matching
+title: Regular Expression Matching
+difficulty: hard
+source: classic
+leetcode: {number: 10, url: "https://leetcode.com/problems/regular-expression-matching/"}
+lists: [neetcode150]
+concepts: [dynamic-programming, strings]
+description: |
+  Decide whether the pattern `p` matches the **whole** string `s`. The pattern
+  uses lowercase letters plus two special symbols:
+
+  - `.` matches any single character
+  - `*` means "zero or more copies of the element right before it"
+
+  Every `*` in `p` follows a letter or a `.`.
+examples:
+  - input: {s: "xyyz", p: "x.*z"}
+    output: true
+    explanation: "\".*\" absorbs \"yy\"."
+  - input: {s: "b", p: "c*a"}
+    output: false
+    explanation: "\"c*\" can vanish, but then \"a\" must match \"b\"."
+constraints:
+  - "1 <= len(s) <= 20; 1 <= len(p) <= 20"
+signature:
+  function: is_match
+  params:
+    - {name: s, type: str}
+    - {name: p, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_match(self, s: str, p: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_match(self, s: str, p: str) -> bool:
+            n, m = len(s), len(p)
+            # ok[i][j]: does p[:j] match s[:i]?
+            ok = [[False] * (m + 1) for _ in range(n + 1)]
+            ok[0][0] = True
+            for j in range(2, m + 1):                   # "a*b*" can match the empty string
+                if p[j - 1] == "*":
+                    ok[0][j] = ok[0][j - 2]
+            for i in range(1, n + 1):
+                for j in range(1, m + 1):
+                    if p[j - 1] == "*":
+                        prev = p[j - 2]
+                        ok[i][j] = (ok[i][j - 2] or                     # use zero copies
+                                    (prev in (s[i - 1], ".") and ok[i - 1][j]))   # one more copy
+                    else:
+                        ok[i][j] = p[j - 1] in (s[i - 1], ".") and ok[i - 1][j - 1]
+            return ok[n][m]
+brute_force:
+  python: |
+    import re
+
+    class Solution:
+        def is_match(self, s, p):
+            return re.fullmatch(p, s) is not None     # the library engine agrees on this subset
+generator: |
+  def generate(rng, size):
+      tokens = []
+      for _ in range(rng.randint(1, {"small": 4, "large": 8, "max": 10}[size])):
+          ch = rng.choice("ab.")
+          tokens.append(ch + ("*" if rng.random() < 0.4 else ""))
+      p = "".join(tokens)[:20]
+      if p.startswith("*"):
+          p = "a" + p[1:]
+      while p.endswith("**"):
+          p = p[:-1]
+      s = []
+      for t in tokens:                              # usually a string the pattern can produce
+          reps = rng.randint(0, 3) if t.endswith("*") else 1
+          for _ in range(reps):
+              s.append(rng.choice("ab") if t[0] == "." else t[0])
+      s = "".join(s)[:20] or "a"
+      if rng.random() < 0.35:
+          s = "".join(rng.choice("ab") for _ in range(rng.randint(1, 8)))
+      return {"s": s, "p": p}
+complexity: {time: "O(n · m)", space: "O(n · m)"}
+hints:
+  1: |
+    Treat "letter followed by `*`" as one unit. When the pattern's last unit is
+    `x*`, what are the two possibilities for how it matches the end of `s`?
+  2: |
+    Let `ok[i][j]` say whether `p[:j]` matches `s[:i]`. For a plain letter or
+    `.`: the last characters must match and `ok[i−1][j−1]`. For `x*`: either it
+    matches nothing (`ok[i][j−2]`) or it eats `s[i−1]` (which must equal x or x
+    is `.`) and stays available (`ok[i−1][j]`).
+  3: |
+    Base cases: `ok[0][0] = True`; an empty `s` matches `p[:j]` only through
+    starred units that all vanish, e.g. "a*b*". In "xyyz" vs "x.*z", ".*" eats
+    y and y, then z matches z.
+  4: |
+    ```
+    ok[0][0] = True; ok[0][j] = ok[0][j-2] if p[j-1] == '*'
+    for i, j: if p[j-1] == '*': ok = ok[i][j-2] or (match(s[i-1], p[j-2]) and ok[i-1][j])
+              else: ok = match(s[i-1], p[j-1]) and ok[i-1][j-1]
+    ```
+tests:
+  visible:
+    - input: {s: "xyyz", p: "x.*z"}
+      expected: true
+    - input: {s: "b", p: "c*a"}
+      expected: false
+  hidden:
+    - input: {s: "a", p: "a"}
+      expected: true
+    - input: {s: "a", p: "."}
+      expected: true
+    - input: {s: "aab", p: "a*b"}
+      expected: true
+    - input: {s: "b", p: "a*b"}
+      expected: true
+    - input: {s: "abc", p: ".*"}
+      expected: true
+    - input: {s: "ab", p: ".*c"}
+      expected: false
+    - input: {s: "aaa", p: "a*a"}
+      expected: true
+    - input: {s: "bananas", p: "b.n*an*a."}
+      expected: true
+    - input: {s: "abcd", p: "d*"}
+      expected: false
+    - input: {s: "aaaaab", p: "a*a*a*c"}
+      expected: false

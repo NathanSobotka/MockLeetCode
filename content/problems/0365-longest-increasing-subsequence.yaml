@@ -1,0 +1,102 @@
+slug: longest-increasing-subsequence
+title: Longest Increasing Subsequence
+difficulty: medium
+source: classic
+leetcode: {number: 300, url: "https://leetcode.com/problems/longest-increasing-subsequence/"}
+lists: [blind75, neetcode150]
+concepts: [dynamic-programming, binary-search]
+description: |
+  Return the length of the longest **strictly increasing** subsequence of
+  `nums` (elements in their original order, not necessarily adjacent).
+examples:
+  - input: {nums: [5, 2, 8, 6, 3, 6, 9, 7]}
+    output: 4
+    explanation: "For example 2, 3, 6, 9."
+  - input: {nums: [9, 1, 8, 2, 7]}
+    output: 3
+constraints:
+  - "1 <= len(nums) <= 2500; -10^4 <= nums[i] <= 10^4"
+signature:
+  function: length_of_lis
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def length_of_lis(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    from bisect import bisect_left
+
+    class Solution:
+        def length_of_lis(self, nums: List[int]) -> int:
+            # tails[k]: smallest possible last value of an increasing subsequence of length k + 1
+            tails = []
+            for x in nums:
+                i = bisect_left(tails, x)         # first tail >= x (strictly increasing)
+                if i == len(tails):
+                    tails.append(x)               # x extends the longest one
+                else:
+                    tails[i] = x                  # x is a better (smaller) ending for length i + 1
+            return len(tails)
+brute_force:
+  python: |
+    class Solution:
+        def length_of_lis(self, nums):
+            best = [1] * len(nums)                # best[i]: LIS ending exactly at i
+            for i in range(len(nums)):
+                for j in range(i):
+                    if nums[j] < nums[i]:
+                        best[i] = max(best[i], best[j] + 1)
+            return max(best)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 2500}[size]
+      span = rng.choice([3, 50, 10000])
+      return {"nums": [rng.randint(-span, span) for _ in range(n)]}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    The O(n²) DP: `best[i]` = longest increasing subsequence ending at i, built
+    from every smaller earlier value. Can you keep a summary that makes each
+    step O(log n)?
+  2: |
+    Keep `tails[k]`, the smallest value that can end an increasing subsequence
+    of length k + 1. `tails` is sorted, so for each x **binary search** the
+    first tail ≥ x and replace it (or append x if it's larger than all tails).
+    The answer is `len(tails)`.
+  3: |
+    [5, 2, 8, 6, 3, 6, 9, 7]: tails [5] → [2] → [2, 8] → [2, 6] → [2, 3] → [2, 3, 6]
+    → [2, 3, 6, 9] → [2, 3, 6, 7]. Length 4. (tails isn't itself a subsequence;
+    only its length matters.)
+  4: |
+    ```
+    tails = []
+    for x in nums: i = bisect_left(tails, x); append or replace tails[i]
+    return len(tails)
+    ```
+tests:
+  visible:
+    - input: {nums: [5, 2, 8, 6, 3, 6, 9, 7]}
+      expected: 4
+    - input: {nums: [9, 1, 8, 2, 7]}
+      expected: 3
+  hidden:
+    - input: {nums: [42]}
+      expected: 1
+    - input: {nums: [3, 3]}
+      expected: 1
+    - input: {nums: [1, 2]}
+      expected: 2
+    - input: {nums: [5, 4, 3, 2, 1]}
+      expected: 1
+    - input: {nums: [1, 2, 3, 4, 5, 6]}
+      expected: 6
+    - input: {nums: [-3, -1, -2, 0, -1, 2]}
+      expected: 4
+    - input: {nums: [4, 10, 4, 3, 8, 9]}
+      expected: 3
+    - input: {nums: [3, 5, 6, 2, 5, 4, 19, 5, 6, 7, 12]}
+      expected: 6

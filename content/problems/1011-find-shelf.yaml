@@ -1,0 +1,145 @@
+slug: find-shelf
+title: 'Debug: Find the Shelf'
+difficulty: medium
+mode: debug
+concepts:
+- debug-off-by-one
+- binary-search
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  Shelf labels are sorted ascending and distinct. `find_shelf` returns the index of
+    `label`, or -1 if no shelf has it. It must use binary search (inputs are large).
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    labels:
+    - 2
+    - 4
+    - 6
+    - 8
+    label: 6
+  output: 2
+- input: &id002
+    labels:
+    - 1
+    - 3
+    label: 3
+  output: 1
+constraints: []
+signature:
+  function: find_shelf
+  params:
+  - name: labels
+    type: list[int]
+  - name: label
+    type: int
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_shelf(self, labels: List[int], label: int) -> int:
+            lo, hi = 0, len(labels) - 1
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                if labels[mid] == label:
+                    return mid
+                if labels[mid] < label:
+                    lo = mid
+                else:
+                    hi = mid - 1
+            return -1
+reference_solution:
+  python: |
+    class Solution:
+        def find_shelf(self, labels: List[int], label: int) -> int:
+            lo, hi = 0, len(labels) - 1
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                if labels[mid] == label:
+                    return mid
+                if labels[mid] < label:
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+            return -1
+bug:
+  lines:
+  - 9
+  summary: '`lo = mid` never moves past mid when lo == mid, so the loop spins forever (time limit).'
+complexity:
+  time: O(log n)
+  space: O(1)
+hints:
+  1: Some tests time out rather than fail. Which loop could run forever?
+  2: 'Trace labels=[1, 3], label=3: write lo, hi and mid for each iteration.'
+  3: 'Line 9: after `labels[mid] < label`, mid itself is ruled out, but lo doesn''t move past it.'
+  4: Use `lo = mid + 1` (closed interval [lo, hi]).
+tests:
+  visible:
+  - input: *id001
+    expected: 2
+  - input: *id002
+    expected: 1
+  hidden:
+  - input:
+      labels: []
+      label: 1
+    expected: -1
+  - input:
+      labels:
+      - 5
+      label: 5
+    expected: 0
+  - input:
+      labels:
+      - 5
+      label: 4
+    expected: -1
+  - input:
+      labels:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      label: 5
+    expected: 4
+  - input:
+      labels:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      label: 1
+    expected: 0
+  - input:
+      labels:
+      - 10
+      - 20
+      - 30
+      label: 25
+    expected: -1
+  - input:
+      labels:
+      - -5
+      - 0
+      - 5
+      label: 6
+    expected: -1
+  - input:
+      labels:
+      - 1
+      - 4
+      - 9
+      - 16
+      label: 16
+    expected: 3
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(1000, 5000), "max": 100000}[size]
+      labels = sorted(rng.sample(range(-10 * n - 10, 10 * n + 10), n))
+      label = rng.choice(labels) if labels and rng.random() < 0.6 else rng.randint(-10 * n - 20, 10 * n + 20)
+      return {"labels": labels, "label": label}

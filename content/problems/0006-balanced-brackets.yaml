@@ -1,0 +1,128 @@
+slug: balanced-brackets
+title: Balanced Brackets
+difficulty: easy
+concepts: [stacks, strings]
+description: |
+  A code formatter needs to reject snippets whose brackets don't line up. A
+  snippet contains only the characters `(`, `)`, `[`, `]`, `{` and `}`.
+
+  It is **balanced** when every opening bracket is closed by the same kind of
+  bracket, brackets close in the reverse order they were opened, and no
+  closing bracket appears without a matching opener.
+
+  Return `true` if the snippet is balanced. An empty snippet is balanced.
+examples:
+  - input: {snippet: "{[()()]}"}
+    output: true
+  - input: {snippet: "([)]"}
+    output: false
+    explanation: "The ] arrives while ( is still the most recent open bracket."
+  - input: {snippet: "(("}
+    output: false
+constraints:
+  - "0 <= len(snippet) <= 100000"
+  - "snippet contains only ()[]{}"
+signature:
+  function: is_balanced
+  params:
+    - {name: snippet, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_balanced(self, snippet: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_balanced(self, snippet: str) -> bool:
+            pairs = {")": "(", "]": "[", "}": "{"}
+            stack = []
+            for ch in snippet:
+                if ch in pairs:
+                    if not stack or stack[-1] != pairs[ch]:
+                        return False
+                    stack.pop()
+                else:
+                    stack.append(ch)
+            return not stack
+brute_force:
+  python: |
+    class Solution:
+        def is_balanced(self, snippet):
+            s = snippet
+            while True:
+                t = s.replace("()", "").replace("[]", "").replace("{}", "")
+                if t == s:
+                    return s == ""
+                s = t
+generator: |
+  def generate(rng, size):
+      def balanced(n):
+          out, stack = [], []
+          for _ in range(n):
+              if stack and (rng.random() < 0.5 or len(stack) > n // 2):
+                  out.append({"(": ")", "[": "]", "{": "}"}[stack.pop()])
+              else:
+                  ch = rng.choice("([{")
+                  stack.append(ch)
+                  out.append(ch)
+          while stack:
+              out.append({"(": ")", "[": "]", "{": "}"}[stack.pop()])
+          return "".join(out)
+      n = {"small": rng.randint(0, 5), "large": rng.randint(0, 1500), "max": 50000}[size]
+      s = balanced(n)
+      if s and rng.random() < 0.5 and size != "max":
+          i = rng.randrange(len(s))
+          s = s[:i] + rng.choice("()[]{}") + s[i + 1:]
+      return {"snippet": s}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    When you see a closing bracket, which opening bracket must it match: the
+    first one in the string, or the most recent one still open?
+  2: |
+    "Most recent open item" is exactly what a **stack** gives you. Push
+    openers, and pop when a closer arrives.
+  3: |
+    snippet = "{[()]}". Push {, push [, push (. Stack: { [ (.
+    ')' matches top '(' -> pop. ']' matches '[' -> pop. '}' matches '{' -> pop.
+    Stack empty at the end, so it's balanced. For "(]": push (, then ']'
+    doesn't match '(' -> false.
+  4: |
+    ```
+    stack = []
+    for ch in snippet:
+        if ch is an opener: push ch
+        else:
+            if stack empty or top doesn't match ch: return false
+            pop
+    return stack is empty
+    ```
+tests:
+  visible:
+    - input: {snippet: "{[()()]}"}
+      expected: true
+    - input: {snippet: "([)]"}
+      expected: false
+    - input: {snippet: "(("}
+      expected: false
+  hidden:
+    - input: {snippet: ""}
+      expected: true
+    - input: {snippet: ")"}
+      expected: false
+    - input: {snippet: "("}
+      expected: false
+    - input: {snippet: "()[]{}"}
+      expected: true
+    - input: {snippet: "(]"}
+      expected: false
+    - input: {snippet: "))(("}
+      expected: false
+    - input: {snippet: "{{{{}}}}"}
+      expected: true
+    - input: {snippet: "[(])"}
+      expected: false
+    - input: {snippet: "()}"}
+      expected: false

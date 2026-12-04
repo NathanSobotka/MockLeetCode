@@ -1,0 +1,98 @@
+slug: queue-reconstruction-by-height
+title: Queue Reconstruction by Height
+difficulty: medium
+source: classic
+leetcode: {number: 406, url: "https://leetcode.com/problems/queue-reconstruction-by-height/"}
+lists: []
+concepts: [greedy, arrays]
+description: |
+  People were standing in a queue, and then got shuffled. Each person is
+  `[h, k]`: height `h`, and `k` = the number of people **in front of them** in
+  the original queue whose height is **at least** `h`. Rebuild and return the
+  original queue (it is guaranteed to exist and to be unique).
+examples:
+  - input: {people: [[6, 0], [3, 4], [5, 0], [4, 1], [3, 0]]}
+    output: [[3, 0], [5, 0], [4, 1], [6, 0], [3, 4]]
+    explanation: "[4, 1] has only the 5 in front that is at least 4 tall."
+  - input: {people: [[2, 0]]}
+    output: [[2, 0]]
+constraints:
+  - "1 <= len(people) <= 2000"
+  - "0 <= h <= 10^6; 0 <= k < len(people)"
+signature:
+  function: reconstruct_queue
+  params:
+    - {name: people, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+starter_code:
+  python: |
+    class Solution:
+        def reconstruct_queue(self, people: List[List[int]]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def reconstruct_queue(self, people: List[List[int]]) -> List[List[int]]:
+            queue = []
+            # tallest first; among equal heights, smaller k first
+            for h, k in sorted(people, key=lambda p: (-p[0], p[1])):
+                queue.insert(k, [h, k])   # everyone already placed is >= h, so index k is exact
+            return queue
+brute_force:
+  python: |
+    from itertools import permutations
+
+    class Solution:
+        def reconstruct_queue(self, people):
+            for order in permutations(people):
+                if all(sum(1 for q in order[:i] if q[0] >= h) == k for i, (h, k) in enumerate(order)):
+                    return [list(p) for p in order]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 7), "max": 2000}[size]
+      top = 5 if size == "small" else 10**6
+      queue = [rng.randint(0, top) for _ in range(n)]
+      people = [[h, sum(1 for x in queue[:i] if x >= h)] for i, h in enumerate(queue)]
+      rng.shuffle(people)
+      return {"people": people}
+complexity: {time: "O(n²) for the list inserts", space: "O(n)"}
+hints:
+  1: |
+    Short people are invisible to the k-values of taller people. So which
+    people can you place first without having to move them again?
+  2: |
+    Place the **tallest** first. When you then insert someone shorter, everyone
+    already placed is at least as tall, so they should simply be inserted at
+    index `k`. Sort by height descending (ties: smaller k first) and insert.
+  3: |
+    Sorted: [6,0], [5,0], [4,1], [3,0], [3,4]. Insert: [6,0] → [[6,0]]; [5,0] at 0 →
+    [[5,0],[6,0]]; [4,1] at 1; [3,0] at 0; [3,4] at 4 → [[3,0],[5,0],[4,1],[6,0],[3,4]].
+  4: |
+    ```
+    queue = []
+    for h, k in sorted(people, key=(-h, k)): queue.insert(k, [h, k])
+    return queue
+    ```
+tests:
+  visible:
+    - input: {people: [[6, 0], [3, 4], [5, 0], [4, 1], [3, 0]]}
+      expected: [[3, 0], [5, 0], [4, 1], [6, 0], [3, 4]]
+    - input: {people: [[2, 0]]}
+      expected: [[2, 0]]
+  hidden:
+    - input: {people: [[1, 0], [1, 1]]}
+      expected: [[1, 0], [1, 1]]
+    - input: {people: [[2, 0], [1, 1]]}
+      expected: [[2, 0], [1, 1]]
+    - input: {people: [[1, 0], [2, 0]]}
+      expected: [[1, 0], [2, 0]]
+    - input: {people: [[3, 0], [3, 1], [3, 2]]}
+      expected: [[3, 0], [3, 1], [3, 2]]
+    - input: {people: [[1, 3], [2, 2], [3, 1], [4, 0]]}
+      expected: [[4, 0], [3, 1], [2, 2], [1, 3]]
+    - input: {people: [[8, 0], [2, 1], [9, 0], [5, 2], [2, 0]]}
+      expected: [[2, 0], [2, 1], [8, 0], [9, 0], [5, 2]]
+    - input: {people: [[0, 0], [1000000, 0]]}
+      expected: [[0, 0], [1000000, 0]]
+    - input: {people: [[4, 2], [7, 0], [6, 1], [5, 1], [7, 1]]}
+      expected: [[7, 0], [5, 1], [4, 2], [6, 1], [7, 1]]

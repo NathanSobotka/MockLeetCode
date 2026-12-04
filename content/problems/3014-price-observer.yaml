@@ -1,0 +1,345 @@
+slug: price-observer
+title: 'Pattern: Price Alerts (Observer)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-core
+pattern: observer
+description: |
+  A market notifies subscribers when a stock reaches their price threshold, using the **Observer** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Market()` | |
+  | `subscribe(name, symbol, threshold)` | adds an alert (a name may have several) |
+  | `unsubscribe(name)` | removes all of that name's alerts; True if any were removed |
+  | `update(symbol, price)` | the notifications sent, in subscription order |
+  | `subscriber_count()` | the number of active alerts |
+
+  A notification `"<name>: <symbol> at <price>"` is sent for each alert on that symbol whose threshold ≤ price.
+
+  **Design goal:** alert (observer) objects with a `notify(symbol, price)` method; the market keeps a list of
+  observers and loops over them, without knowing what each one does.
+examples:
+- input: &id001
+    operations:
+    - Market
+    - subscribe
+    - subscribe
+    - update
+    - update
+    arguments:
+    - []
+    - - ann
+      - ACME
+      - 100
+    - - bob
+      - ACME
+      - 120
+    - - ACME
+      - 110
+    - - ACME
+      - 130
+  output: &id002
+  - null
+  - null
+  - null
+  - - 'ann: ACME at 110'
+  - - 'ann: ACME at 130'
+    - 'bob: ACME at 130'
+constraints: []
+signature:
+  class_name: Market
+  returns: list
+starter_code:
+  python: |
+    class Market:
+        """Observer: alert objects with notify(symbol, price); the market keeps a list of them
+        and notifies each one on update()."""
+
+        def subscribe(self, name: str, symbol: str, threshold: int) -> None:
+            raise NotImplementedError
+
+        def unsubscribe(self, name: str) -> bool:
+            raise NotImplementedError
+
+        def update(self, symbol: str, price: int) -> list:
+            raise NotImplementedError
+
+        def subscriber_count(self) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class PriceAlert:
+        def __init__(self, name, symbol, threshold):
+            self.name, self.symbol, self.threshold = name, symbol, threshold
+
+        def notify(self, symbol, price):
+            """The message to send, or None if this alert doesn't care."""
+            if symbol == self.symbol and price >= self.threshold:
+                return f"{self.name}: {symbol} at {price}"
+            return None
+
+
+    class Market:
+        def __init__(self):
+            self.observers = []
+
+        def subscribe(self, name: str, symbol: str, threshold: int) -> None:
+            self.observers.append(PriceAlert(name, symbol, threshold))
+
+        def unsubscribe(self, name: str) -> bool:
+            before = len(self.observers)
+            self.observers = [o for o in self.observers if o.name != name]
+            return len(self.observers) < before
+
+        def update(self, symbol: str, price: int) -> list:
+            messages = (observer.notify(symbol, price) for observer in self.observers)
+            return [message for message in messages if message is not None]
+
+        def subscriber_count(self) -> int:
+            return len(self.observers)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      observers = implementers(tree, "notify", exclude=("Market",))
+      if not observers:
+          issues.append("Expected an observer (alert) class with a notify(symbol, price) method.")
+      _, ms = entry(tree, "Market")
+      if "update" in ms and not calls_attr(ms["update"], "notify"):
+          issues.append("Market.update should notify each observer by calling its notify() method.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: 'Who decides whether an alert fires: the market, or the alert itself?'
+  2: Make an alert class holding name, symbol and threshold, with notify(symbol, price) returning a message or None.
+  3: The market only keeps a list and calls notify on each; it filters out the Nones.
+  4: unsubscribe rebuilds the list without that name and compares lengths to know if anything was removed.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Market
+      - update
+      - subscriber_count
+      arguments:
+      - []
+      - - ACME
+        - 1
+      - []
+    expected:
+    - null
+    - []
+    - 0
+  hidden:
+  - input:
+      operations:
+      - Market
+      - subscribe
+      - update
+      arguments:
+      - []
+      - - a
+        - X
+        - 10
+      - - Y
+        - 100
+    expected:
+    - null
+    - null
+    - []
+  - input:
+      operations:
+      - Market
+      - subscribe
+      - update
+      arguments:
+      - []
+      - - a
+        - X
+        - 10
+      - - X
+        - 10
+    expected:
+    - null
+    - null
+    - - 'a: X at 10'
+  - input:
+      operations:
+      - Market
+      - subscribe
+      - update
+      arguments:
+      - []
+      - - a
+        - X
+        - 10
+      - - X
+        - 9
+    expected:
+    - null
+    - null
+    - []
+  - input:
+      operations:
+      - Market
+      - subscribe
+      - subscribe
+      - unsubscribe
+      - subscriber_count
+      - update
+      arguments:
+      - []
+      - - a
+        - X
+        - 1
+      - - a
+        - Y
+        - 1
+      - - a
+      - []
+      - - X
+        - 5
+    expected:
+    - null
+    - null
+    - null
+    - true
+    - 0
+    - []
+  - input:
+      operations:
+      - Market
+      - unsubscribe
+      arguments:
+      - []
+      - - nobody
+    expected:
+    - null
+    - false
+  - input:
+      operations:
+      - Market
+      - subscribe
+      - subscribe
+      - subscribe
+      - update
+      arguments:
+      - []
+      - - c
+        - Z
+        - 5
+      - - b
+        - Z
+        - 3
+      - - a
+        - Z
+        - 4
+      - - Z
+        - 5
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - - 'c: Z at 5'
+      - 'b: Z at 5'
+      - 'a: Z at 5'
+  - input:
+      operations:
+      - Market
+      - subscribe
+      - subscribe
+      - unsubscribe
+      - update
+      - subscriber_count
+      arguments:
+      - []
+      - - a
+        - X
+        - 1
+      - - b
+        - X
+        - 1
+      - - a
+      - - X
+        - 2
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - true
+    - - 'b: X at 2'
+    - 1
+  - input:
+      operations:
+      - Market
+      - subscribe
+      - subscribe
+      - update
+      - update
+      arguments:
+      - []
+      - - a
+        - X
+        - 0
+      - - a
+        - X
+        - 50
+      - - X
+        - 60
+      - - X
+        - 20
+    expected:
+    - null
+    - null
+    - null
+    - - 'a: X at 60'
+      - 'a: X at 60'
+    - - 'a: X at 20'

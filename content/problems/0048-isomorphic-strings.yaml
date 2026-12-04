@@ -1,0 +1,116 @@
+slug: isomorphic-strings
+title: Isomorphic Strings
+difficulty: easy
+source: classic
+leetcode: {number: 205, url: "https://leetcode.com/problems/isomorphic-strings/"}
+lists: []
+concepts: [hash-maps, strings]
+description: |
+  Two strings `s` and `t` of the same length are **isomorphic** if you can
+  turn `s` into `t` by consistently replacing characters: every occurrence of
+  a character must become the same character, and no two different characters
+  may become the same character. (A character may map to itself.)
+
+  Return `true` if `s` and `t` are isomorphic.
+examples:
+  - input: {s: "noon", t: "deed"}
+    output: true
+    explanation: "n→d, o→e."
+  - input: {s: "abca", t: "xyzy"}
+    output: false
+    explanation: "a would have to become both x and y."
+  - input: {s: "ab", t: "cc"}
+    output: false
+    explanation: "a and b can't both become c."
+constraints:
+  - "1 <= len(s) == len(t) <= 50000"
+  - "s and t contain printable ASCII characters"
+signature:
+  function: is_isomorphic
+  params:
+    - {name: s, type: str}
+    - {name: t, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def is_isomorphic(self, s: str, t: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_isomorphic(self, s: str, t: str) -> bool:
+            forward, backward = {}, {}
+            for a, b in zip(s, t):
+                if forward.setdefault(a, b) != b or backward.setdefault(b, a) != a:
+                    return False
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def is_isomorphic(self, s, t):
+            # same "shape": each character replaced by the index of its first occurrence
+            def shape(x):
+                return [x.index(ch) for ch in x]
+            return shape(s) == shape(t)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 2000), "max": 50000}[size]
+      letters = "abcd" if size == "small" else "abcdefghijklmnopqrstuvwxyz0123456789"
+      s = "".join(rng.choice(letters) for _ in range(n))
+      if rng.random() < 0.6:
+          src = sorted(set(s))
+          dst = rng.sample(letters, len(src)) if len(src) <= len(letters) else src
+          m = dict(zip(src, dst))
+          t = list(m[c] for c in s)
+          if rng.random() < 0.3:
+              t[rng.randrange(n)] = rng.choice(letters)
+          t = "".join(t)
+      else:
+          t = "".join(rng.choice(letters) for _ in range(n))
+      return {"s": s, "t": t}
+complexity: {time: "O(n)", space: "O(size of the alphabet)"}
+hints:
+  1: |
+    A mapping from s to t alone isn't enough. Look at the third example: what
+    goes wrong if you only check that each character of s maps consistently?
+  2: |
+    Keep **two hash maps**: s-character → t-character and t-character →
+    s-character. Both must stay consistent at every position.
+  3: |
+    s = "abca", t = "xyzy": a→x, b→y, c→z, then a must map to y but is already
+    x → false. s = "ab", t = "cc": a→c, then b→c is fine forward, but backward
+    c→a already exists, so c→b fails → false.
+  4: |
+    ```
+    fwd = {}, back = {}
+    for a, b in zip(s, t):
+        if fwd.get(a, b) != b or back.get(b, a) != a: return false
+        fwd[a] = b; back[b] = a
+    return true
+    ```
+tests:
+  visible:
+    - input: {s: "noon", t: "deed"}
+      expected: true
+    - input: {s: "abca", t: "xyzy"}
+      expected: false
+    - input: {s: "ab", t: "cc"}
+      expected: false
+  hidden:
+    - input: {s: "a", t: "a"}
+      expected: true
+    - input: {s: "a", t: "z"}
+      expected: true
+    - input: {s: "aa", t: "ab"}
+      expected: false
+    - input: {s: "abc", t: "bca"}
+      expected: true
+    - input: {s: "kayak", t: "rotor"}
+      expected: true
+    - input: {s: "13", t: "42"}
+      expected: true
+    - input: {s: "badc", t: "baba"}
+      expected: false
+    - input: {s: "xyzzyx", t: "abccba"}
+      expected: true

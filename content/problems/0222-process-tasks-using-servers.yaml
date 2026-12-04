@@ -1,0 +1,125 @@
+slug: process-tasks-using-servers
+title: Process Tasks Using Servers
+difficulty: medium
+source: classic
+leetcode: {number: 1882, url: "https://leetcode.com/problems/process-tasks-using-servers/"}
+lists: []
+concepts: [heaps]
+description: |
+  `servers[i]` is the weight of server `i`; `tasks[j]` is how many seconds task
+  `j` takes. Task `j` arrives at second `j` and joins a queue. Whenever
+  servers are free and the queue isn't empty, the front task goes to the free
+  server with the **smallest weight** (ties: smallest index). If no server is
+  free, tasks wait until one finishes; a server freed at second `t` can take
+  a task at second `t`.
+
+  Return `ans`, where `ans[j]` is the server that runs task `j`.
+examples:
+  - input: {servers: [2, 1, 2], tasks: [2, 1, 3, 1]}
+    output: [1, 0, 1, 0]
+    explanation: "t0: task 0 → server 1 (until 2). t1: task 1 → server 0 (until 2). t2: all are free; the lightest, server 1, takes task 2. t3: servers 0 and 2 tie on weight; server 0 has the smaller index."
+  - input: {servers: [5], tasks: [1, 1]}
+    output: [0, 0]
+constraints:
+  - "1 <= len(servers), len(tasks) <= 2 * 10^5"
+  - "1 <= servers[i], tasks[j] <= 2 * 10^5"
+signature:
+  function: assign_tasks
+  params:
+    - {name: servers, type: "list[int]"}
+    - {name: tasks, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def assign_tasks(self, servers: List[int], tasks: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def assign_tasks(self, servers: List[int], tasks: List[int]) -> List[int]:
+            free = [(w, i) for i, w in enumerate(servers)]   # (weight, index)
+            heapq.heapify(free)
+            busy = []                                         # (time free again, weight, index)
+            ans, time = [], 0
+            for j, duration in enumerate(tasks):
+                time = max(time, j)                           # task j can't start before it arrives
+                if not free:
+                    time = max(time, busy[0][0])              # wait for the first server to finish
+                while busy and busy[0][0] <= time:            # release every finished server
+                    _, w, i = heapq.heappop(busy)
+                    heapq.heappush(free, (w, i))
+                w, i = heapq.heappop(free)
+                ans.append(i)
+                heapq.heappush(busy, (time + duration, w, i))
+            return ans
+brute_force:
+  python: |
+    class Solution:
+        def assign_tasks(self, servers, tasks):
+            free_at = [0] * len(servers)
+            ans, time = [], 0
+            for j, d in enumerate(tasks):
+                time = max(time, j)
+                while True:
+                    ready = [i for i in range(len(servers)) if free_at[i] <= time]
+                    if ready:
+                        break
+                    time = min(free_at)
+                i = min(ready, key=lambda i: (servers[i], i))
+                ans.append(i)
+                free_at[i] = time + d
+            return ans
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 4), "large": rng.randint(1, 50), "max": 200000}[size]
+      m = {"small": rng.randint(1, 7), "large": rng.randint(1, 300), "max": 200000}[size]
+      top = 5 if size == "small" else 2 * 10**5
+      return {"servers": [rng.randint(1, top) for _ in range(n)], "tasks": [rng.randint(1, top) for _ in range(m)]}
+complexity: {time: "O((n + m) log n)", space: "O(n)"}
+hints:
+  1: |
+    You need two things fast: the best free server, and the server that
+    becomes free soonest. Two heaps?
+  2: |
+    Keep a **free heap** keyed by (weight, index) and a **busy heap** keyed by
+    (finish time, weight, index). For task j, set the time to at least j; if
+    nothing is free, jump the time to the earliest finish. Move all finished
+    servers to the free heap, then assign the top one.
+  3: |
+    Tasks are handed out in order, one per step, so task j starts at
+    `max(j, time when a server is available)`, never earlier than the previous
+    task started.
+  4: |
+    ```
+    for j, d in enumerate(tasks):
+        time = max(time, j)
+        if not free: time = max(time, busy[0].finish)
+        while busy and busy[0].finish <= time: move to free
+        w, i = pop(free); ans.append(i); push(busy, (time + d, w, i))
+    ```
+tests:
+  visible:
+    - input: {servers: [2, 1, 2], tasks: [2, 1, 3, 1]}
+      expected: [1, 0, 1, 0]
+    - input: {servers: [5], tasks: [1, 1]}
+      expected: [0, 0]
+  hidden:
+    - input: {servers: [1], tasks: [1]}
+      expected: [0]
+    - input: {servers: [1], tasks: [5, 1, 1]}
+      expected: [0, 0, 0]
+    - input: {servers: [3, 3, 3], tasks: [1, 1, 1, 1]}
+      expected: [0, 0, 0, 0]
+    - input: {servers: [1, 2], tasks: [10, 10, 10]}
+      expected: [0, 1, 0]
+    - input: {servers: [4, 1, 3], tasks: [3, 3, 3, 3, 3]}
+      expected: [1, 2, 0, 1, 2]
+    - input: {servers: [5, 1, 4, 3, 2], tasks: [2, 1, 2, 4, 5, 2, 1]}
+      expected: [1, 4, 1, 4, 1, 3, 2]
+    - input: {servers: [7, 7], tasks: [200000, 1, 1]}
+      expected: [0, 1, 1]
+    - input: {servers: [2, 6, 1], tasks: [4, 1, 1, 6, 2, 2]}
+      expected: [2, 0, 0, 0, 2, 1]

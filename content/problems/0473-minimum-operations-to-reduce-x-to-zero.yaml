@@ -1,0 +1,117 @@
+slug: minimum-operations-to-reduce-x-to-zero
+title: Minimum Operations to Reduce X to Zero
+difficulty: medium
+source: classic
+leetcode: {number: 1658, url: "https://leetcode.com/problems/minimum-operations-to-reduce-x-to-zero/"}
+lists: []
+concepts: [sliding-window, two-pointers]
+description: |
+  In one operation you remove either the leftmost or the rightmost element of
+  `nums` and subtract its value from `x`. Return the fewest operations that
+  bring `x` to exactly `0`, or `-1` if that's impossible.
+examples:
+  - input: {nums: [2, 4, 1, 3, 2], x: 5}
+    output: 2
+    explanation: "Remove 2 and 3 from the right."
+  - input: {nums: [6, 8, 9], x: 4}
+    output: -1
+constraints:
+  - "1 <= len(nums) <= 10^5; 1 <= nums[i] <= 10^4; 1 <= x <= 10^9"
+signature:
+  function: min_operations
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: x, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_operations(self, nums: List[int], x: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_operations(self, nums: List[int], x: int) -> int:
+            # removing from both ends leaves a middle block; find the LONGEST block summing to total - x
+            target = sum(nums) - x
+            if target < 0:
+                return -1
+            best = -1
+            left = window = 0
+            for right, v in enumerate(nums):
+                window += v
+                while window > target:        # all values are positive, so shrinking helps
+                    window -= nums[left]
+                    left += 1
+                if window == target:
+                    best = max(best, right - left + 1)
+            return -1 if best == -1 else len(nums) - best
+brute_force:
+  python: |
+    class Solution:
+        def min_operations(self, nums, x):
+            n = len(nums)
+            best = -1
+            suffix = {0: 0}                    # suffix sum -> how many elements it uses
+            s = 0
+            for j in range(1, n + 1):
+                s += nums[n - j]
+                suffix.setdefault(s, j)
+            prefix = 0
+            for i in range(n + 1):             # take i from the left, look up the rest on the right
+                if i:
+                    prefix += nums[i - 1]
+                need = x - prefix
+                if need in suffix and i + suffix[need] <= n:
+                    if best == -1 or i + suffix[need] < best:
+                        best = i + suffix[need]
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = rng.choice([3, 20, 10000])
+      nums = [rng.randint(1, top) for _ in range(n)]
+      i = rng.randint(0, n)
+      j = rng.randint(0, n - i)
+      x = sum(nums[:i]) + sum(nums[n - j:]) if rng.random() < 0.7 else rng.randint(1, sum(nums) + 5)
+      return {"nums": nums, "x": max(1, x)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Whatever you remove is a prefix plus a suffix. What does that leave behind?
+  2: |
+    A contiguous middle block whose sum is `total − x`. Fewest removals means
+    the **longest** such block. All values are positive, so a sliding window finds
+    it in one pass.
+  3: |
+    [2, 4, 1, 3, 2], x = 5: total 12, so find the longest block summing to 7:
+    [2, 4, 1] (length 3) → 5 − 3 = 2 operations.
+  4: |
+    ```
+    target = sum - x; if target < 0: -1
+    sliding window for the longest subarray with sum == target
+    return n - longest (or -1)
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 4, 1, 3, 2], x: 5}
+      expected: 2
+    - input: {nums: [6, 8, 9], x: 4}
+      expected: -1
+  hidden:
+    - input: {nums: [3], x: 3}
+      expected: 1
+    - input: {nums: [3], x: 2}
+      expected: -1
+    - input: {nums: [1, 1, 1], x: 3}
+      expected: 3
+    - input: {nums: [1, 1, 1], x: 4}
+      expected: -1
+    - input: {nums: [5, 1, 1, 1, 5], x: 10}
+      expected: 2
+    - input: {nums: [1, 2, 3, 4, 5], x: 6}
+      expected: 2
+    - input: {nums: [8, 1, 1, 1, 1, 9], x: 9}
+      expected: 1
+    - input: {nums: [2, 2, 2, 7, 1, 1, 1], x: 6}
+      expected: 3

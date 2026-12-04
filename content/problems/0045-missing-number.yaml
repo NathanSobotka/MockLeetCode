@@ -1,0 +1,92 @@
+slug: missing-number
+title: Missing Number
+difficulty: easy
+source: classic
+leetcode: {number: 268, url: "https://leetcode.com/problems/missing-number/"}
+lists: [blind75]
+concepts: [arrays]
+description: |
+  `nums` contains `n` distinct integers taken from the range `0` to `n`
+  (inclusive). Exactly one value from that range is absent. Return it.
+
+  Try to use O(1) extra space.
+examples:
+  - input: {nums: [4, 0, 1, 3]}
+    output: 2
+    explanation: "n = 4, so the range is 0..4, and 2 is the one not present."
+  - input: {nums: [0]}
+    output: 1
+constraints:
+  - "1 <= n = len(nums) <= 100000"
+  - "all values are distinct and in 0..n"
+signature:
+  function: missing_number
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def missing_number(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def missing_number(self, nums: List[int]) -> int:
+            n = len(nums)
+            return n * (n + 1) // 2 - sum(nums)
+brute_force:
+  python: |
+    class Solution:
+        def missing_number(self, nums):
+            for v in range(len(nums) + 1):
+                if v not in nums:
+                    return v
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      values = list(range(n + 1))
+      if size == "max":
+          values.pop(n)  # missing value at the end: slowest for a linear search
+      else:
+          values.pop(rng.randrange(n + 1))
+      rng.shuffle(values)
+      return {"nums": values}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    You know exactly which values *should* be there. What could you compute
+    from the full range and compare against the list?
+  2: |
+    The sum 0 + 1 + … + n is n(n+1)/2. Subtract the actual sum of `nums`; the
+    difference is the missing value. (XOR-ing all indices and values works too.)
+  3: |
+    nums = [4, 0, 1, 3], n = 4. Expected sum 4·5/2 = 10, actual 8 → missing 2.
+  4: |
+    ```
+    n = len(nums)
+    return n * (n + 1) / 2 - sum(nums)
+    ```
+tests:
+  visible:
+    - input: {nums: [4, 0, 1, 3]}
+      expected: 2
+    - input: {nums: [0]}
+      expected: 1
+  hidden:
+    - input: {nums: [1]}
+      expected: 0
+    - input: {nums: [1, 0]}
+      expected: 2
+    - input: {nums: [0, 2]}
+      expected: 1
+    - input: {nums: [3, 0, 1]}
+      expected: 2
+    - input: {nums: [5, 4, 3, 2, 1]}
+      expected: 0
+    - input: {nums: [0, 1, 2, 3, 4, 5]}
+      expected: 6
+    - input: {nums: [2, 6, 4, 8, 0, 7, 1, 5]}
+      expected: 3
+    - input: {nums: [7, 3, 0, 8, 1, 6, 2, 4]}
+      expected: 5

@@ -1,0 +1,118 @@
+slug: longest-stretch-k-colors
+title: Longest Stretch with at Most k Colors
+difficulty: medium
+concepts: [sliding-window, hash-maps]
+description: |
+  A fence is made of planks, and `colors[i]` is the paint color id of plank
+  `i`. A photographer wants the longest run of **consecutive** planks that
+  uses at most `k` different colors.
+
+  Return the length of that run.
+examples:
+  - input: {colors: [1, 2, 1, 3, 3, 2, 2], k: 2}
+    output: 4
+    explanation: "Planks 3 to 6 are [3, 3, 2, 2], which uses 2 colors."
+  - input: {colors: [5, 5, 5], k: 1}
+    output: 3
+  - input: {colors: [4, 7], k: 0}
+    output: 0
+constraints:
+  - "0 <= len(colors) <= 100000"
+  - "0 <= k <= 100000"
+  - "0 <= colors[i] <= 1000000000"
+signature:
+  function: longest_stretch
+  params:
+    - {name: colors, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_stretch(self, colors: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+    class Solution:
+        def longest_stretch(self, colors: List[int], k: int) -> int:
+            count = defaultdict(int)
+            left = 0
+            best = 0
+            for right, c in enumerate(colors):
+                count[c] += 1
+                while len(count) > k:
+                    lc = colors[left]
+                    count[lc] -= 1
+                    if count[lc] == 0:
+                        del count[lc]
+                    left += 1
+                best = max(best, right - left + 1)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def longest_stretch(self, colors, k):
+            best = 0
+            for i in range(len(colors)):
+                for j in range(i, len(colors)):
+                    if len(set(colors[i:j + 1])) <= k:
+                        best = max(best, j - i + 1)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 9), "large": rng.randint(0, 3000), "max": 100000}[size]
+      palette = rng.randint(1, 4) if size == "small" else rng.randint(1, 30)
+      colors = [rng.randint(0, palette) * 1000003 % 1000000007 for _ in range(n)]
+      k = rng.randint(0, palette + 1) if size != "max" else 5
+      return {"colors": colors, "k": k}
+complexity: {time: "O(n)", space: "O(k)"}
+hints:
+  1: |
+    Suppose a run from plank L to plank R is valid. If you extend it to R + 1
+    and it now has k + 1 colors, what has to happen at the left end?
+  2: |
+    Use a **variable-size sliding window** with a **hash map** counting the
+    colors inside it. Grow on the right, shrink on the left while there are
+    more than k colors.
+  3: |
+    colors = [1, 2, 1, 3], k = 2.
+    R=0: {1:1}, length 1. R=1: {1:1, 2:1}, length 2. R=2: {1:2, 2:1}, length 3.
+    R=3: {1:2, 2:1, 3:1} has 3 colors: drop colors[0]=1 -> {1:1, 2:1, 3:1};
+    still 3, drop colors[1]=2 -> {1:1, 3:1}. Window [1, 3], length 2. Best 3.
+  4: |
+    ```
+    count = empty map; left = 0; best = 0
+    for right, c in colors:
+        count[c] += 1
+        while number of keys in count > k:
+            decrement count[colors[left]], delete it if zero
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+    ```
+tests:
+  visible:
+    - input: {colors: [1, 2, 1, 3, 3, 2, 2], k: 2}
+      expected: 4
+    - input: {colors: [5, 5, 5], k: 1}
+      expected: 3
+    - input: {colors: [4, 7], k: 0}
+      expected: 0
+  hidden:
+    - input: {colors: [], k: 3}
+      expected: 0
+    - input: {colors: [9], k: 1}
+      expected: 1
+    - input: {colors: [1, 2, 3, 4], k: 10}
+      expected: 4
+    - input: {colors: [1, 2, 3, 4], k: 1}
+      expected: 1
+    - input: {colors: [1, 1, 2, 2, 1, 1, 3], k: 2}
+      expected: 6
+    - input: {colors: [0, 1, 0, 1, 2, 1, 2, 1], k: 2}
+      expected: 5
+    - input: {colors: [1000000000, 0, 1000000000], k: 1}
+      expected: 1
+    - input: {colors: [3, 3, 1, 2, 2, 2, 1], k: 2}
+      expected: 5

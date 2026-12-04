@@ -1,0 +1,138 @@
+slug: data-stream-as-disjoint-intervals
+title: Data Stream as Disjoint Intervals
+difficulty: hard
+source: classic
+leetcode: {number: 352, url: "https://leetcode.com/problems/data-stream-as-disjoint-intervals/"}
+lists: []
+concepts: [intervals, binary-search]
+kind: class
+description: |
+  Non-negative integers arrive one at a time (repeats are possible).
+  Implement `SummaryRanges`:
+  - `SummaryRanges()` starts empty.
+  - `add_num(value)` records a number.
+  - `get_intervals()` returns the numbers seen so far as a sorted list of
+    disjoint `[start, end]` intervals of consecutive integers.
+examples:
+  - input:
+      operations: [SummaryRanges, add_num, get_intervals, add_num, get_intervals, add_num, get_intervals]
+      arguments: [[], [4], [], [6], [], [5], []]
+    output: [null, null, [[4, 4]], null, [[4, 4], [6, 6]], null, [[4, 6]]]
+constraints:
+  - "0 <= value <= 10^4"
+  - "at most 3 * 10^4 calls"
+signature:
+  class_name: SummaryRanges
+  returns: "list"
+starter_code:
+  python: |
+    class SummaryRanges:
+        def __init__(self):
+            pass
+
+        def add_num(self, value: int) -> None:
+            pass
+
+        def get_intervals(self) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    import bisect
+
+    class SummaryRanges:
+        def __init__(self):
+            self.starts = []   # sorted, disjoint intervals stored as two parallel lists
+            self.ends = []
+
+        def add_num(self, value: int) -> None:
+            i = bisect.bisect_right(self.starts, value) - 1      # last interval starting <= value
+            if i >= 0 and self.ends[i] >= value:
+                return                                           # already covered
+            joins_left = i >= 0 and self.ends[i] == value - 1
+            joins_right = i + 1 < len(self.starts) and self.starts[i + 1] == value + 1
+            if joins_left and joins_right:                       # bridge two intervals
+                self.ends[i] = self.ends[i + 1]
+                del self.starts[i + 1], self.ends[i + 1]
+            elif joins_left:
+                self.ends[i] = value
+            elif joins_right:
+                self.starts[i + 1] = value
+            else:
+                self.starts.insert(i + 1, value)
+                self.ends.insert(i + 1, value)
+
+        def get_intervals(self) -> List[List[int]]:
+            return [[s, e] for s, e in zip(self.starts, self.ends)]
+brute_force:
+  python: |
+    class SummaryRanges:
+        def __init__(self):
+            self.seen = set()
+
+        def add_num(self, value):
+            self.seen.add(value)
+
+        def get_intervals(self):
+            out = []
+            for x in sorted(self.seen):
+                if out and out[-1][1] == x - 1:
+                    out[-1][1] = x
+                else:
+                    out.append([x, x])
+            return out
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 12), "large": rng.randint(1, 400), "max": 30000}[size]
+      top = 12 if size == "small" else 10**4
+      ops, args = ["SummaryRanges"], [[]]
+      gets = 0
+      for _ in range(calls):
+          # at max size, keep get_intervals rare so the output stays reasonable
+          if rng.random() < (0.4 if size != "max" else 0.002):
+              ops.append("get_intervals"); args.append([]); gets += 1
+          else:
+              ops.append("add_num"); args.append([rng.randint(0, top)])
+      ops.append("get_intervals"); args.append([])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(log n) search + O(n) list insert per add; O(n) per get", space: "O(n)"}
+hints:
+  1: |
+    Keep the intervals themselves, sorted. When a new number arrives, which
+    intervals could it affect?
+  2: |
+    Only the interval just before it and the one just after it (found by
+    **binary search** on starts). The new number may be already covered,
+    extend the left interval, extend the right one, **bridge** both into one,
+    or start a new single-number interval.
+  3: |
+    Add 4 → [4,4]. Add 6 → [4,4], [6,6]. Add 5: the left interval ends at 4 = 5 − 1
+    and the right starts at 6 = 5 + 1 → bridge → [4,6].
+  4: |
+    ```
+    i = bisect_right(starts, v) - 1
+    if i >= 0 and ends[i] >= v: return
+    left = ends[i] == v-1; right = starts[i+1] == v+1
+    both: ends[i] = ends[i+1]; delete i+1
+    left only: ends[i] = v;  right only: starts[i+1] = v;  neither: insert [v, v]
+    ```
+tests:
+  visible:
+    - input: {operations: [SummaryRanges, add_num, get_intervals, add_num, get_intervals, add_num, get_intervals], arguments: [[], [4], [], [6], [], [5], []]}
+      expected: [null, null, [[4, 4]], null, [[4, 4], [6, 6]], null, [[4, 6]]]
+  hidden:
+    - input: {operations: [SummaryRanges, add_num, get_intervals], arguments: [[], [0], []]}
+      expected: [null, null, [[0, 0]]]
+    - input: {operations: [SummaryRanges, add_num, add_num, get_intervals], arguments: [[], [7], [7], []]}
+      expected: [null, null, null, [[7, 7]]]
+    - input: {operations: [SummaryRanges, add_num, add_num, add_num, get_intervals], arguments: [[], [3], [2], [1], []]}
+      expected: [null, null, null, null, [[1, 3]]]
+    - input: {operations: [SummaryRanges, add_num, add_num, add_num, get_intervals], arguments: [[], [1], [2], [3], []]}
+      expected: [null, null, null, null, [[1, 3]]]
+    - input: {operations: [SummaryRanges, add_num, add_num, get_intervals, add_num, get_intervals], arguments: [[], [10], [12], [], [11], []]}
+      expected: [null, null, null, [[10, 10], [12, 12]], null, [[10, 12]]]
+    - input: {operations: [SummaryRanges, add_num, add_num, add_num, add_num, get_intervals], arguments: [[], [10000], [0], [9999], [1], []]}
+      expected: [null, null, null, null, null, [[0, 1], [9999, 10000]]]
+    - input: {operations: [SummaryRanges, add_num, add_num, add_num, add_num, add_num, get_intervals], arguments: [[], [8], [2], [5], [3], [9], []]}
+      expected: [null, null, null, null, null, null, [[2, 3], [5, 5], [8, 9]]]
+    - input: {operations: [SummaryRanges, add_num, add_num, add_num, get_intervals, add_num, get_intervals], arguments: [[], [5], [3], [5], [], [4], []]}
+      expected: [null, null, null, null, [[3, 3], [5, 5]], null, [[3, 5]]]

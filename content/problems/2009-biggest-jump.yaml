@@ -1,0 +1,123 @@
+slug: biggest-jump
+title: 'Refactor: Biggest Jump'
+difficulty: easy
+mode: refactor
+concepts:
+- refactor-pythonic
+- refactor-naming
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns the largest rise between two consecutive daily prices (later minus earlier),
+    or 0 if prices never rise or there are fewer than two prices.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    prices:
+    - 3
+    - 7
+    - 4
+    - 9
+  output: 5
+- input: &id002
+    prices:
+    - 9
+    - 5
+    - 1
+  output: 0
+constraints: []
+signature:
+  function: biggest_jump
+  params:
+  - name: prices
+    type: list[int]
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def biggest_jump(self, prices: List[int]) -> int:
+            g = 0
+            f = True
+            for i in range(len(prices)):
+                if i > 0:
+                    d = prices[i] - prices[i - 1]
+                    if f:
+                        g = d
+                        f = False
+                    else:
+                        if d > g:
+                            g = d
+            if g < 0:
+                g = 0
+            return g
+reference_solution:
+  python: |
+    class Solution:
+        def biggest_jump(self, prices: List[int]) -> int:
+            rises = (later - earlier for earlier, later in zip(prices, prices[1:]))
+            return max(0, max(rises, default=0))
+refactor_goals:
+- Pair neighbours with zip instead of index arithmetic
+- Use max() instead of tracking the best by hand
+- No first-iteration flag
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: The flag `f` only exists to handle the first difference. Can max() handle that for you?
+  2: '`zip(prices, prices[1:])` gives each (earlier, later) pair.'
+  3: '`max(generator, default=...)` handles an empty sequence; the result must still never be below 0.'
+  4: 'Note the original returns 0 when every change is negative: `max(0, max(rises, default=0))` keeps that.'
+tests:
+  visible:
+  - input: *id001
+    expected: 5
+  - input: *id002
+    expected: 0
+  hidden:
+  - input:
+      prices: []
+    expected: 0
+  - input:
+      prices:
+      - 5
+    expected: 0
+  - input:
+      prices:
+      - 1
+      - 1
+      - 1
+    expected: 0
+  - input:
+      prices:
+      - 1
+      - 100
+    expected: 99
+  - input:
+      prices:
+      - 100
+      - 1
+      - 2
+    expected: 1
+  - input:
+      prices:
+      - -5
+      - -1
+      - -10
+      - 0
+    expected: 10
+  - input:
+      prices:
+      - 2
+      - 4
+      - 6
+      - 8
+    expected: 2
+  - input:
+      prices:
+      - 10
+      - 9
+      - 8
+      - 20
+    expected: 12

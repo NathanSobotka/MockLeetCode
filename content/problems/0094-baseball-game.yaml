@@ -1,0 +1,133 @@
+slug: baseball-game
+title: Baseball Game
+difficulty: easy
+source: classic
+leetcode: {number: 682, url: "https://leetcode.com/problems/baseball-game/"}
+lists: []
+concepts: [stacks]
+description: |
+  You keep score for a game with unusual rules. `operations` is a list of
+  instructions applied in order to a record of scores, which starts empty:
+
+  - an integer `x`: record a new score of `x`;
+  - `"+"`: record the sum of the previous two scores;
+  - `"D"`: record double the previous score;
+  - `"C"`: cancel the previous score, removing it from the record.
+
+  Return the sum of all scores left in the record. The instructions are
+  always valid: `+` always has two scores to use, and `D` and `C` always have one.
+examples:
+  - input: {operations: ["4", "3", "+", "D", "C", "-2"]}
+    output: 12
+    explanation: "Record: [4] → [4,3] → [4,3,7] → [4,3,7,14] → [4,3,7] → [4,3,7,-2]. Sum 12."
+  - input: {operations: ["9", "C"]}
+    output: 0
+constraints:
+  - "1 <= len(operations) <= 1000"
+  - "integers are in [-3 * 10^4, 3 * 10^4]"
+signature:
+  function: cal_points
+  params:
+    - {name: operations, type: "list[str]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def cal_points(self, operations: List[str]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def cal_points(self, operations: List[str]) -> int:
+            record = []
+            for op in operations:
+                if op == "+":
+                    record.append(record[-1] + record[-2])
+                elif op == "D":
+                    record.append(2 * record[-1])
+                elif op == "C":
+                    record.pop()
+                else:
+                    record.append(int(op))
+            return sum(record)
+brute_force:
+  python: |
+    class Solution:
+        def cal_points(self, operations):
+            # rebuild the record from scratch after every instruction
+            done = []
+            for i in range(len(operations)):
+                done.append(operations[i])
+                record = []
+                for op in done:
+                    if op == "+":
+                        record = record + [record[-1] + record[-2]]
+                    elif op == "D":
+                        record = record + [record[-1] * 2]
+                    elif op == "C":
+                        record = record[:-1]
+                    else:
+                        record = record + [int(op)]
+            return sum(record) if operations else 0
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 1000}[size]
+      ops, depth = [], 0
+      for _ in range(n):
+          choices = ["num", "num"]
+          if depth >= 1:
+              choices += ["D", "C"]
+          if depth >= 2:
+              choices.append("+")
+          c = rng.choice(choices)
+          if c == "num":
+              ops.append(str(rng.randint(-30000, 30000) if size != "small" else rng.randint(-5, 9))); depth += 1
+          elif c == "C":
+              ops.append("C"); depth -= 1
+          else:
+              ops.append(c); depth += 1
+      return {"operations": ops}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Every instruction looks at, adds or removes the **most recent** scores.
+    Which data structure is built for exactly that?
+  2: |
+    Keep the record on a **stack**: numbers push, `+` pushes the sum of the
+    top two, `D` pushes double the top, and `C` pops.
+  3: |
+    ["4","3","+","D","C","-2"]: [4] → [4,3] → + → [4,3,7] → D → [4,3,7,14] →
+    C → [4,3,7] → [4,3,7,−2]. Sum 12.
+  4: |
+    ```
+    record = []
+    for op in operations:
+        "+" → push(record[-1] + record[-2])
+        "D" → push(2 * record[-1])
+        "C" → pop()
+        else → push(int(op))
+    return sum(record)
+    ```
+tests:
+  visible:
+    - input: {operations: ["4", "3", "+", "D", "C", "-2"]}
+      expected: 12
+    - input: {operations: ["9", "C"]}
+      expected: 0
+  hidden:
+    - input: {operations: ["7"]}
+      expected: 7
+    - input: {operations: ["-30000", "D"]}
+      expected: -90000
+    - input: {operations: ["1", "1", "+", "+", "+"]}
+      expected: 12
+    - input: {operations: ["2", "D", "D", "D"]}
+      expected: 30
+    - input: {operations: ["5", "6", "C", "C", "8"]}
+      expected: 8
+    - input: {operations: ["3", "-3", "+", "D", "+"]}
+      expected: 0
+    - input: {operations: ["10", "20", "+", "C", "C", "D"]}
+      expected: 30
+    - input: {operations: ["0", "0", "+", "C"]}
+      expected: 0

@@ -1,0 +1,93 @@
+slug: reverse-string
+title: Reverse String
+difficulty: easy
+source: classic
+leetcode: {number: 344, url: "https://leetcode.com/problems/reverse-string/"}
+lists: []
+concepts: [two-pointers, strings]
+description: |
+  `s` is a list of single characters. Reverse it **in place** using O(1)
+  extra memory, without building a new list and without the built-in
+  `reverse()` or slicing.
+
+  Return nothing; the tests read `s` afterwards.
+examples:
+  - input: {s: ["c", "o", "d", "e"]}
+    output: ["e", "d", "o", "c"]
+  - input: {s: ["x"]}
+    output: ["x"]
+constraints:
+  - "1 <= len(s) <= 100000"
+  - "each s[i] is a printable ASCII character"
+signature:
+  function: reverse_string
+  params:
+    - {name: s, type: "list[str]"}
+  returns: "list[str]"
+  mutates: s
+starter_code:
+  python: |
+    class Solution:
+        def reverse_string(self, s: List[str]) -> None:
+            """Modify s in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def reverse_string(self, s: List[str]) -> None:
+            lo, hi = 0, len(s) - 1
+            while lo < hi:
+                s[lo], s[hi] = s[hi], s[lo]
+                lo += 1
+                hi -= 1
+brute_force:
+  python: |
+    class Solution:
+        def reverse_string(self, s):
+            copy = list(s)
+            for i in range(len(s)):
+                s[i] = copy[len(s) - 1 - i]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 3000), "max": 100000}[size]
+      chars = "abcXYZ019 !?"
+      return {"s": [rng.choice(chars) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    After reversing, which character ends up in the first slot? Which one in the
+    last slot?
+  2: |
+    **Two pointers**, one at each end. Swap their characters and move both
+    inwards until they meet.
+  3: |
+    [c, o, d, e]: swap c↔e → [e, o, d, c]; swap o↔d → [e, d, o, c]; the
+    pointers cross, so stop. With an odd length the middle character stays put.
+  4: |
+    ```
+    lo, hi = 0, n-1
+    while lo < hi: swap s[lo], s[hi]; lo++; hi--
+    ```
+tests:
+  visible:
+    - input: {s: ["c", "o", "d", "e"]}
+      expected: ["e", "d", "o", "c"]
+    - input: {s: ["x"]}
+      expected: ["x"]
+  hidden:
+    - input: {s: ["a", "b"]}
+      expected: ["b", "a"]
+    - input: {s: ["a", "b", "c"]}
+      expected: ["c", "b", "a"]
+    - input: {s: ["r", "a", "c", "e", "c", "a", "r"]}
+      expected: ["r", "a", "c", "e", "c", "a", "r"]
+    - input: {s: [" ", "!", " "]}
+      expected: [" ", "!", " "]
+    - input: {s: ["Z", "z", "Z", "z"]}
+      expected: ["z", "Z", "z", "Z"]
+    - input: {s: ["1", "2", "3", "4", "5", "6"]}
+      expected: ["6", "5", "4", "3", "2", "1"]
+    - input: {s: ["?", "?"]}
+      expected: ["?", "?"]
+    - input: {s: ["H", "i", " ", "t", "h", "e", "r", "e"]}
+      expected: ["e", "r", "e", "h", "t", " ", "i", "H"]

@@ -1,0 +1,358 @@
+slug: report-template
+title: 'Pattern: Reports (Template Method)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-core
+pattern: template-method
+description: |
+  Format the same rows as CSV, Markdown and HTML using the **Template Method** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Reports()` | |
+  | `csv(rows)` / `markdown(rows)` / `html(rows)` | the report as one string (lines joined with `"\n"`) |
+
+  `rows` is a list of `[name, value]`.
+
+  | Format | Header lines | Each row | Footer lines |
+  |---|---|---|---|
+  | csv | `name,value` | `<name>,<value>` | none |
+  | markdown | `\| name \| value \|` and `\|---\|---\|` | `\| <name> \| <value> \|` | `_<number of rows> rows_` |
+  | html | `<table>` | `<tr><td><name></td><td><value></td></tr>` | `</table>` |
+
+  **Design goal:** a base class whose `generate(rows)` fixes the skeleton (header, rows, footer) and
+  subclasses that fill in the steps.
+examples:
+- input: &id001
+    operations:
+    - Reports
+    - csv
+    - markdown
+    arguments:
+    - []
+    - - - - apples
+          - 3
+        - - pears
+          - 5
+    - - - - apples
+          - 3
+  output: &id002
+  - null
+  - 'name,value
+
+    apples,3
+
+    pears,5'
+  - '| name | value |
+
+    |---|---|
+
+    | apples | 3 |
+
+    _1 rows_'
+constraints: []
+signature:
+  class_name: Reports
+  returns: list
+starter_code:
+  python: |
+    class Reports:
+        """Template Method: a base class with generate(rows) = header + each row + footer,
+        and one subclass per format overriding those steps."""
+
+        def csv(self, rows: list) -> str:
+            raise NotImplementedError
+
+        def markdown(self, rows: list) -> str:
+            raise NotImplementedError
+
+        def html(self, rows: list) -> str:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class ReportFormat:
+        def generate(self, rows):
+            lines = [*self.header()]
+            lines += [self.row(name, value) for name, value in rows]
+            lines += self.footer(rows)
+            return "\n".join(lines)
+
+        def header(self):
+            return []
+
+        def row(self, name, value):
+            raise NotImplementedError
+
+        def footer(self, rows):
+            return []          # hook: most formats need no footer
+
+
+    class CsvFormat(ReportFormat):
+        def header(self):
+            return ["name,value"]
+
+        def row(self, name, value):
+            return f"{name},{value}"
+
+
+    class MarkdownFormat(ReportFormat):
+        def header(self):
+            return ["| name | value |", "|---|---|"]
+
+        def row(self, name, value):
+            return f"| {name} | {value} |"
+
+        def footer(self, rows):
+            return [f"_{len(rows)} rows_"]
+
+
+    class HtmlFormat(ReportFormat):
+        def header(self):
+            return ["<table>"]
+
+        def row(self, name, value):
+            return f"<tr><td>{name}</td><td>{value}</td></tr>"
+
+        def footer(self, rows):
+            return ["</table>"]
+
+
+    class Reports:
+        def csv(self, rows: list) -> str:
+            return CsvFormat().generate(rows)
+
+        def markdown(self, rows: list) -> str:
+            return MarkdownFormat().generate(rows)
+
+        def html(self, rows: list) -> str:
+            return HtmlFormat().generate(rows)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      templates = [c for c in classes(tree).values() if "generate" in methods(c) and calls_attr(methods(c)["generate"], "row")]
+      if not templates:
+          return ["Expected a base class whose generate(rows) calls the steps (header, row, footer) on self."]
+      base = templates[0].name
+      subclasses = [c for c in classes(tree).values() if base in base_names(c)]
+      if len(subclasses) < 3:
+          issues.append(f"Expected one subclass of {base} per format (found {len(subclasses)}, need 3).")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: All three reports have the same shape. Write that shape once.
+  2: A base class with generate(rows) that calls self.header(), self.row(...) for each row, and self.footer(rows).
+  3: Defaults in the base class (no header, no footer) mean subclasses override only what differs.
+  4: Reports.csv/markdown/html just create the right subclass and call generate().
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Reports
+      - html
+      arguments:
+      - []
+      - - - - x
+            - 1
+    expected:
+    - null
+    - '<table>
+
+      <tr><td>x</td><td>1</td></tr>
+
+      </table>'
+  hidden:
+  - input:
+      operations:
+      - Reports
+      - csv
+      arguments:
+      - []
+      - - []
+    expected:
+    - null
+    - name,value
+  - input:
+      operations:
+      - Reports
+      - markdown
+      arguments:
+      - []
+      - - []
+    expected:
+    - null
+    - '| name | value |
+
+      |---|---|
+
+      _0 rows_'
+  - input:
+      operations:
+      - Reports
+      - html
+      arguments:
+      - []
+      - - []
+    expected:
+    - null
+    - '<table>
+
+      </table>'
+  - input:
+      operations:
+      - Reports
+      - csv
+      arguments:
+      - []
+      - - - - a
+            - 1
+          - - b
+            - 2
+          - - c
+            - 3
+    expected:
+    - null
+    - 'name,value
+
+      a,1
+
+      b,2
+
+      c,3'
+  - input:
+      operations:
+      - Reports
+      - markdown
+      arguments:
+      - []
+      - - - - k
+            - v
+          - - k2
+            - v2
+    expected:
+    - null
+    - '| name | value |
+
+      |---|---|
+
+      | k | v |
+
+      | k2 | v2 |
+
+      _2 rows_'
+  - input:
+      operations:
+      - Reports
+      - html
+      arguments:
+      - []
+      - - - - n
+            - 0
+          - - m
+            - -1
+    expected:
+    - null
+    - '<table>
+
+      <tr><td>n</td><td>0</td></tr>
+
+      <tr><td>m</td><td>-1</td></tr>
+
+      </table>'
+  - input:
+      operations:
+      - Reports
+      - csv
+      - html
+      arguments:
+      - []
+      - - - - with space
+            - 1.5
+      - - - - with space
+            - 1.5
+    expected:
+    - null
+    - 'name,value
+
+      with space,1.5'
+    - '<table>
+
+      <tr><td>with space</td><td>1.5</td></tr>
+
+      </table>'
+  - input:
+      operations:
+      - Reports
+      - markdown
+      - csv
+      - html
+      arguments:
+      - []
+      - - - - one
+            - 1
+      - - - - one
+            - 1
+      - - - - one
+            - 1
+    expected:
+    - null
+    - '| name | value |
+
+      |---|---|
+
+      | one | 1 |
+
+      _1 rows_'
+    - 'name,value
+
+      one,1'
+    - '<table>
+
+      <tr><td>one</td><td>1</td></tr>
+
+      </table>'

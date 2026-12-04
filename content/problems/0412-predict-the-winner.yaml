@@ -1,0 +1,97 @@
+slug: predict-the-winner
+title: Predict the Winner
+difficulty: medium
+source: classic
+leetcode: {number: 486, url: "https://leetcode.com/problems/predict-the-winner/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Two players take turns, player 1 first. On each turn a player takes the
+  number at **either end** of the row `nums` and adds it to their score.
+  Both play perfectly. Return `true` if player 1 finishes with a score at
+  least as high as player 2's.
+examples:
+  - input: {nums: [2, 9, 4]}
+    output: false
+    explanation: "Whichever end player 1 takes, player 2 takes the 9."
+  - input: {nums: [3, 8, 6, 1]}
+    output: true
+constraints:
+  - "1 <= len(nums) <= 20; 0 <= nums[i] <= 10^7"
+signature:
+  function: predict_the_winner
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def predict_the_winner(self, nums: List[int]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def predict_the_winner(self, nums: List[int]) -> bool:
+            n = len(nums)
+            # lead[j] for the current i: best (my score − opponent's score) on nums[i..j], me to move
+            lead = nums[:]                  # length-1 ranges: take the only number
+            for i in range(n - 2, -1, -1):
+                for j in range(i + 1, n):
+                    # take the left end (opponent then leads on i+1..j) or the right end
+                    lead[j] = max(nums[i] - lead[j], nums[j] - lead[j - 1])
+            return lead[n - 1] >= 0
+brute_force:
+  python: |
+    class Solution:
+        def predict_the_winner(self, nums):
+            def play(lo, hi):               # full game tree, no memo
+                if lo == hi:
+                    return nums[lo]
+                return max(nums[lo] - play(lo + 1, hi), nums[hi] - play(lo, hi - 1))
+            return play(0, len(nums) - 1) >= 0
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 14), "max": 20}[size]
+      top = 10 if size == "small" else 10**7
+      return {"nums": [rng.randint(0, top) for _ in range(n)]}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Instead of tracking two scores, track the **difference**: how far ahead
+    the player to move can finish on the remaining range.
+  2: |
+    `lead(i, j) = max(nums[i] − lead(i+1, j), nums[j] − lead(i, j−1))`: after
+    you take one end, your opponent becomes the player to move on what's left.
+    Player 1 wins (or ties) if `lead(0, n−1) ≥ 0`.
+  3: |
+    [2, 9, 4]: lead on [9, 4] is 5 and on [2, 9] is 7. So lead(0, 2) = max(2 − 5,
+    4 − 7) = −3 < 0 → false.
+  4: |
+    ```
+    lead[i][i] = nums[i]
+    lead[i][j] = max(nums[i] - lead[i+1][j], nums[j] - lead[i][j-1])
+    return lead[0][n-1] >= 0
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 9, 4]}
+      expected: false
+    - input: {nums: [3, 8, 6, 1]}
+      expected: true
+  hidden:
+    - input: {nums: [0]}
+      expected: true
+    - input: {nums: [5, 5]}
+      expected: true
+    - input: {nums: [1, 100, 1]}
+      expected: false
+    - input: {nums: [1, 1, 1]}
+      expected: true
+    - input: {nums: [4, 7, 2, 3]}
+      expected: true
+    - input: {nums: [2, 4, 55, 6, 8]}
+      expected: false
+    - input: {nums: [10, 3, 0, 20, 3, 10, 2]}
+      expected: false
+    - input: {nums: [9, 1, 1, 9, 1, 1, 9, 1, 1, 9]}
+      expected: true

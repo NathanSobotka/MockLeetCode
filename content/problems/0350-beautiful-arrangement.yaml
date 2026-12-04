@@ -1,0 +1,111 @@
+slug: beautiful-arrangement
+title: Beautiful Arrangement
+difficulty: medium
+source: classic
+leetcode: {number: 526, url: "https://leetcode.com/problems/beautiful-arrangement/"}
+lists: []
+concepts: [backtracking, dynamic-programming]
+description: |
+  An ordering `perm` of the numbers `1 … n` (positions numbered from 1) is
+  **beautiful** if for every position `i`, either `perm[i]` is divisible by
+  `i` or `i` is divisible by `perm[i]`. Return how many beautiful orderings
+  exist.
+examples:
+  - input: {n: 3}
+    output: 3
+    explanation: "[1, 2, 3], [2, 1, 3] and [3, 2, 1]."
+  - input: {n: 4}
+    output: 8
+constraints:
+  - "1 <= n <= 15"
+signature:
+  function: count_arrangement
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_arrangement(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def count_arrangement(self, n: int) -> int:
+            # candidates[pos]: numbers allowed at position pos
+            candidates = [[]] + [[v for v in range(1, n + 1) if v % pos == 0 or pos % v == 0]
+                                 for pos in range(1, n + 1)]
+            used = [False] * (n + 1)
+
+            def fill(pos):
+                if pos == 0:
+                    return 1
+                total = 0
+                for v in candidates[pos]:          # fill from the back: large positions are pickiest
+                    if not used[v]:
+                        used[v] = True
+                        total += fill(pos - 1)
+                        used[v] = False
+                return total
+
+            return fill(n)
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def count_arrangement(self, n):
+            @lru_cache(maxsize=None)
+            def ways(mask):                        # mask = numbers used for positions 1..popcount
+                pos = bin(mask).count("1") + 1
+                if pos > n:
+                    return 1
+                return sum(ways(mask | 1 << (v - 1)) for v in range(1, n + 1)
+                           if not mask >> (v - 1) & 1 and (v % pos == 0 or pos % v == 0))
+            return ways(0)
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(1, 6), "large": rng.randint(1, 11), "max": 15}[size]}
+complexity: {time: "O(number of valid partial orderings), at most n!", space: "O(n)"}
+hints:
+  1: |
+    Fill the positions one by one. Which numbers are even allowed at a given
+    position? Is that list long or short?
+  2: |
+    **Backtrack**: for each position, try only the unused numbers that divide
+    or are divided by the position. Lists are short, so most branches die
+    early. Filling from position n down to 1 prunes even more, because large
+    positions accept few numbers.
+  3: |
+    n = 3: position 3 allows 1 or 3; position 2 allows 1 or 2. With 3 at the end,
+    positions 1–2 hold 1 and 2 in either order (2 ways). With 1 at the end,
+    position 2 must take 2 and position 1 takes 3: [3, 2, 1]. Total 3.
+  4: |
+    ```
+    candidates[pos] = [v for v in 1..n if v % pos == 0 or pos % v == 0]
+    def fill(pos): if pos == 0: return 1
+        return sum(fill(pos - 1) for each unused v in candidates[pos], marking v while inside)
+    ```
+tests:
+  visible:
+    - input: {n: 3}
+      expected: 3
+    - input: {n: 4}
+      expected: 8
+  hidden:
+    - input: {n: 1}
+      expected: 1
+    - input: {n: 2}
+      expected: 2
+    - input: {n: 5}
+      expected: 10
+    - input: {n: 6}
+      expected: 36
+    - input: {n: 8}
+      expected: 132
+    - input: {n: 10}
+      expected: 700
+    - input: {n: 12}
+      expected: 4010
+    - input: {n: 15}
+      expected: 24679

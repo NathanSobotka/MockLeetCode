@@ -1,0 +1,103 @@
+slug: remove-all-adjacent-duplicates-in-string
+title: Remove All Adjacent Duplicates In String
+difficulty: easy
+source: classic
+leetcode: {number: 1047, url: "https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/"}
+lists: []
+concepts: [stacks, strings]
+description: |
+  Repeatedly pick two **adjacent, equal** letters in `s` and delete both,
+  until no such pair is left. Return the final string; it is the same no
+  matter which pairs you pick first.
+examples:
+  - input: {s: "kayyak"}
+    output: ""
+    explanation: '"yy" goes, leaving "kaak"; then "aa" goes, leaving "kk"; then "kk" goes.'
+  - input: {s: "abbcda"}
+    output: "acda"
+constraints:
+  - "1 <= len(s) <= 100000"
+  - "lowercase English letters only"
+signature:
+  function: remove_duplicates
+  params:
+    - {name: s, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def remove_duplicates(self, s: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_duplicates(self, s: str) -> str:
+            stack = []
+            for ch in s:
+                if stack and stack[-1] == ch:
+                    stack.pop()  # this letter cancels the one just before it
+                else:
+                    stack.append(ch)
+            return "".join(stack)
+brute_force:
+  python: |
+    class Solution:
+        def remove_duplicates(self, s):
+            changed = True
+            while changed:
+                changed = False
+                for i in range(len(s) - 1):
+                    if s[i] == s[i + 1]:
+                        s = s[:i] + s[i + 2:]
+                        changed = True
+                        break
+            return s
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 800), "max": 100000}[size]
+      if size == "max":
+          half = [rng.choice("abcdefgh") for _ in range(n // 2)]
+          return {"s": "".join(half) + "".join(reversed(half))}  # collapses completely, from the middle out
+      letters = "ab" if size == "small" else "abc"
+      return {"s": "".join(rng.choice(letters) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Deleting a pair can bring two new letters next to each other. Which letter
+    does each new letter need to be compared with?
+  2: |
+    Build the answer on a **stack**: if the next letter equals the top of the
+    stack, pop (the pair cancels); otherwise push.
+  3: |
+    "kayyak": k, a, y, y cancels y → [k, a], a cancels a → [k], k cancels k → [].
+  4: |
+    ```
+    stack = []
+    for ch in s:
+        if stack and stack.top == ch: pop
+        else: push ch
+    return join(stack)
+    ```
+tests:
+  visible:
+    - input: {s: "kayyak"}
+      expected: ""
+    - input: {s: "abbcda"}
+      expected: "acda"
+  hidden:
+    - input: {s: "a"}
+      expected: "a"
+    - input: {s: "aa"}
+      expected: ""
+    - input: {s: "aaa"}
+      expected: "a"
+    - input: {s: "abc"}
+      expected: "abc"
+    - input: {s: "abccbaz"}
+      expected: "z"
+    - input: {s: "aabbcc"}
+      expected: ""
+    - input: {s: "zyxxyw"}
+      expected: "zw"
+    - input: {s: "mississippi"}
+      expected: "m"

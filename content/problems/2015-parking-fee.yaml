@@ -1,0 +1,130 @@
+slug: parking-fee
+title: 'Refactor: Parking Fee'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-data-driven
+- refactor-duplication
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** charges for parking: `vehicle` is "car", "truck" or "bike", `minutes` is the stay.
+    The first 30 minutes are free for everyone; after that each started hour costs 2 for a
+    bike, 4 for a car, 9 for a truck. Daily caps: bike 10, car 25, truck 60. Unknown vehicles
+    return -1.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    vehicle: car
+    minutes: 95
+  output: 8
+- input: &id002
+    vehicle: bike
+    minutes: 20
+  output: 0
+constraints: []
+signature:
+  function: fee
+  params:
+  - name: vehicle
+    type: str
+  - name: minutes
+    type: int
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def fee(self, vehicle: str, minutes: int) -> int:
+            if vehicle == "car":
+                if minutes <= 30:
+                    return 0
+                h = (minutes + 59) // 60
+                f = h * 4
+                if f > 25:
+                    f = 25
+                return f
+            elif vehicle == "truck":
+                if minutes <= 30:
+                    return 0
+                h = (minutes + 59) // 60
+                f = h * 9
+                if f > 60:
+                    f = 60
+                return f
+            elif vehicle == "bike":
+                if minutes <= 30:
+                    return 0
+                h = (minutes + 59) // 60
+                f = h * 2
+                if f > 10:
+                    f = 10
+                return f
+            else:
+                return -1
+reference_solution:
+  python: |
+    FREE_MINUTES = 30
+    RATES = {"bike": (2, 10), "car": (4, 25), "truck": (9, 60)}   # (per started hour, daily cap)
+
+
+    class Solution:
+        def fee(self, vehicle: str, minutes: int) -> int:
+            if vehicle not in RATES:
+                return -1
+            if minutes <= FREE_MINUTES:
+                return 0
+            hourly, cap = RATES[vehicle]
+            started_hours = (minutes + 59) // 60
+            return min(started_hours * hourly, cap)
+refactor_goals:
+- Put the rates and caps in one table
+- Write the pricing rule once
+- Use min() for the cap
+complexity:
+  time: O(1)
+  space: O(1)
+hints:
+  1: Three blocks are identical except for two numbers. Which two?
+  2: 'Move the numbers into a dict: vehicle -> (hourly rate, daily cap).'
+  3: Handle the unknown vehicle and the free half hour with guard clauses first.
+  4: Look up the pair, compute started hours, `return min(hours * rate, cap)`.
+tests:
+  visible:
+  - input: *id001
+    expected: 8
+  - input: *id002
+    expected: 0
+  hidden:
+  - input:
+      vehicle: car
+      minutes: 30
+    expected: 0
+  - input:
+      vehicle: car
+      minutes: 31
+    expected: 4
+  - input:
+      vehicle: truck
+      minutes: 61
+    expected: 18
+  - input:
+      vehicle: truck
+      minutes: 1000
+    expected: 60
+  - input:
+      vehicle: bike
+      minutes: 600
+    expected: 10
+  - input:
+      vehicle: boat
+      minutes: 100
+    expected: -1
+  - input:
+      vehicle: car
+      minutes: 0
+    expected: 0
+  - input:
+      vehicle: bike
+      minutes: 121
+    expected: 6

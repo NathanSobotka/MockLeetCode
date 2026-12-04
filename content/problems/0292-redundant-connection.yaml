@@ -1,0 +1,121 @@
+slug: redundant-connection
+title: Redundant Connection
+difficulty: medium
+source: classic
+leetcode: {number: 684, url: "https://leetcode.com/problems/redundant-connection/"}
+lists: [neetcode150]
+concepts: [graphs]
+description: |
+  A tree with nodes `1 … n` got one extra undirected edge (between two
+  different nodes, not already joined). `edges` lists all `n` edges. Return an
+  edge whose removal leaves a tree with all `n` nodes; if several edges
+  qualify, return the one that appears **last** in `edges`.
+examples:
+  - input: {edges: [[1, 5], [5, 3], [3, 2], [2, 4], [3, 4]]}
+    output: [3, 4]
+    explanation: "3–2–4 is the cycle; of its edges, [3, 4] comes last."
+  - input: {edges: [[2, 3], [1, 2], [3, 1]]}
+    output: [3, 1]
+constraints:
+  - "3 <= n <= 1000"
+signature:
+  function: find_redundant_connection
+  params:
+    - {name: edges, type: "list[list[int]]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def find_redundant_connection(self, edges: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_redundant_connection(self, edges: List[List[int]]) -> List[int]:
+            parent = list(range(len(edges) + 1))
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+            # the first edge that joins two already-connected nodes closes the cycle, and it is
+            # the last cycle edge in the input (all earlier cycle edges were added before it)
+            for a, b in edges:
+                ra, rb = find(a), find(b)
+                if ra == rb:
+                    return [a, b]
+                parent[ra] = rb
+            return []
+brute_force:
+  python: |
+    class Solution:
+        def find_redundant_connection(self, edges):
+            n = len(edges)
+            for skip in range(n - 1, -1, -1):          # try removing edges from the last one back
+                graph = {v: [] for v in range(1, n + 1)}
+                for i, (a, b) in enumerate(edges):
+                    if i != skip:
+                        graph[a].append(b); graph[b].append(a)
+                seen, stack = {1}, [1]
+                while stack:
+                    v = stack.pop()
+                    for w in graph[v]:
+                        if w not in seen:
+                            seen.add(w); stack.append(w)
+                if len(seen) == n:                     # n - 1 edges and connected ⇒ a tree
+                    return edges[skip]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(3, 6), "large": rng.randint(3, 60), "max": 1000}[size]
+      edges = set()
+      for v in range(2, n + 1):
+          edges.add((rng.randint(1, v - 1), v))
+      while True:
+          a, b = rng.randint(1, n), rng.randint(1, n)
+          if a != b and (min(a, b), max(a, b)) not in edges and (max(a, b), min(a, b)) not in edges:
+              edges.add((a, b))
+              break
+      out = [list(e) if rng.random() < 0.5 else [e[1], e[0]] for e in edges]
+      rng.shuffle(out)
+      return {"edges": out}
+complexity: {time: "O(n · α(n))", space: "O(n)"}
+hints:
+  1: |
+    Add the edges one at a time. At what moment does the graph stop being a
+    forest?
+  2: |
+    Use **union-find**. The first edge whose two endpoints are already
+    connected closes the cycle. That edge is also the last edge of the cycle in
+    the input order, so it's the answer.
+  3: |
+    [1,5] [5,3] [3,2] [2,4] join freely. [3,4]: 3 and 4 already share a root
+    (through 2) → return [3, 4].
+  4: |
+    ```
+    for a, b in edges:
+        if find(a) == find(b): return [a, b]
+        union(a, b)
+    ```
+tests:
+  visible:
+    - input: {edges: [[1, 5], [5, 3], [3, 2], [2, 4], [3, 4]]}
+      expected: [3, 4]
+    - input: {edges: [[2, 3], [1, 2], [3, 1]]}
+      expected: [3, 1]
+  hidden:
+    - input: {edges: [[1, 4], [4, 2], [2, 1], [3, 2]]}
+      expected: [2, 1]
+    - input: {edges: [[3, 1], [1, 2], [2, 3]]}
+      expected: [2, 3]
+    - input: {edges: [[2, 5], [5, 4], [1, 3], [4, 3], [3, 5]]}
+      expected: [3, 5]
+    - input: {edges: [[1, 4], [3, 4], [1, 3], [1, 2], [4, 5]]}
+      expected: [1, 3]
+    - input: {edges: [[2, 1], [3, 1], [4, 2], [5, 3], [4, 5]]}
+      expected: [4, 5]
+    - input: {edges: [[1, 5], [5, 2], [2, 6], [6, 3], [3, 1], [4, 2]]}
+      expected: [3, 1]
+    - input: {edges: [[6, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]}
+      expected: [5, 6]
+    - input: {edges: [[1, 2], [1, 3], [1, 4], [1, 5], [4, 5]]}
+      expected: [4, 5]

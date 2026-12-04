@@ -1,0 +1,213 @@
+slug: delete-node-in-a-bst
+title: Delete Node in a BST
+difficulty: medium
+source: classic
+leetcode: {number: 450, url: "https://leetcode.com/problems/delete-node-in-a-bst/"}
+lists: []
+concepts: [trees]
+description: |
+  Remove the node with value `key` from the binary search tree, if it exists,
+  and return the root of the result. Any valid BST containing exactly the
+  remaining values is accepted. Aim for O(height) time.
+examples:
+  - input: {root: [6, 3, 8, 2, 4, null, 9], key: 3}
+    output: [6, 4, 8, 2, null, null, 9]
+    explanation: "Another valid answer is [6, 2, 8, null, 4, null, 9]."
+  - input: {root: [6, 3, 8], key: 7}
+    output: [6, 3, 8]
+constraints:
+  - "0 <= number of nodes <= 10^4"
+  - "-10^5 <= values, key <= 10^5, values distinct"
+signature:
+  function: delete_node
+  params:
+    - {name: root, type: TreeNode}
+    - {name: key, type: int}
+  returns: TreeNode
+comparator:
+  type: checker
+  code: |
+    def parse(arr):
+        """Level-order array -> nested [val, left, right] lists (None for empty)."""
+        if not isinstance(arr, list) or not arr or arr[0] is None:
+            return None
+        nodes = [None if v is None else [v, None, None] for v in arr]
+        kids = iter(nodes[1:])
+        for node in nodes:
+            if node is None:
+                continue
+            node[1] = next(kids, None)
+            node[2] = next(kids, None)
+        return nodes[0]
+
+    def inorder(t):
+        out, stack = [], []
+        while stack or t:
+            while t:
+                stack.append(t)
+                t = t[1]
+            t = stack.pop()
+            out.append(t[0])
+            t = t[2]
+        return out
+
+    def height(t):
+        return 0 if t is None else 1 + max(height(t[1]), height(t[2]))
+
+    def balanced(t):
+        return t is None or (abs(height(t[1]) - height(t[2])) <= 1 and balanced(t[1]) and balanced(t[2]))
+
+    def is_bst(t):
+        vals = inorder(t)
+        return all(a < b for a, b in zip(vals, vals[1:]))
+    def check(input, expected, actual):
+        old = inorder(parse(input["root"])) if input["root"] else []
+        tree = parse(actual)
+        return is_bst(tree) and inorder(tree) == [v for v in old if v != input["key"]]
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def delete_node(self, root: Optional[TreeNode], key: int) -> Optional[TreeNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def delete_node(self, root: Optional[TreeNode], key: int) -> Optional[TreeNode]:
+            if not root:
+                return None
+            if key < root.val:
+                root.left = self.delete_node(root.left, key)
+            elif key > root.val:
+                root.right = self.delete_node(root.right, key)
+            else:
+                if not root.left:             # zero or one child: splice the child up
+                    return root.right
+                if not root.right:
+                    return root.left
+                succ = root.right             # two children: copy in the in-order successor
+                while succ.left:
+                    succ = succ.left
+                root.val = succ.val
+                root.right = self.delete_node(root.right, succ.val)
+            return root
+brute_force:
+  python: |
+    class Solution:
+        def delete_node(self, root, key):
+            vals, stack = [], [root]
+            while stack:
+                n = stack.pop()
+                if n:
+                    if n.val != key:
+                        vals.append(n.val)
+                    stack += [n.left, n.right]
+            vals.sort()
+            def build(lo, hi):
+                if lo >= hi:
+                    return None
+                mid = (lo + hi) // 2
+                return TreeNode(vals[mid], build(lo, mid), build(mid + 1, hi))
+            return build(0, len(vals))
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 7), "large": rng.randint(0, 500), "max": 10000}[size]
+      values = rng.sample(range(-10**5, 10**5), n + 1)
+      key = rng.choice(values[:n]) if n and rng.random() < 0.8 else values[n]
+      return {"root": random_bst(rng, values[:n]), "key": key}
+complexity: {time: "O(h)", space: "O(h)"}
+hints:
+  1: |
+    First find the node. Deleting a leaf is easy, and so is deleting a node
+    with one child. What makes two children hard?
+  2: |
+    With two children, replace the node's value with its **in-order successor**
+    (the smallest value in its right subtree), then delete that successor from
+    the right subtree. The successor has no left child, so that deletion is
+    one of the easy cases.
+  3: |
+    Delete 3 from [6, 3, 8, 2, 4, null, 9]: 3 has children 2 and 4. Successor =
+    4 → copy 4 into the node, delete the old 4 (a leaf) → [6, 4, 8, 2, null, null, 9].
+  4: |
+    ```
+    delete(node, key):
+        if not node: return None
+        if key < node.val: node.left = delete(node.left, key)
+        elif key > node.val: node.right = delete(node.right, key)
+        else:
+            if not node.left: return node.right
+            if not node.right: return node.left
+            s = min node of node.right; node.val = s.val
+            node.right = delete(node.right, s.val)
+        return node
+    ```
+tests:
+  visible:
+    - input: {root: [6, 3, 8, 2, 4, null, 9], key: 3}
+      expected: [6, 4, 9, 2, null, 8]
+    - input: {root: [6, 3, 8], key: 7}
+      expected: [6, 3, 8]
+  hidden:
+    - input: {root: [], key: 0}
+      expected: []
+    - input: {root: [1], key: 1}
+      expected: []
+    - input: {root: [2, 1], key: 2}
+      expected: [1]
+    - input: {root: [2, null, 3], key: 2}
+      expected: [3]
+    - input: {root: [5, 3, 8, 1, 4, 7, 9], key: 5}
+      expected: [7, 3, 9, 1, 4, 8]
+    - input: {root: [5, 3, 8, 1, 4, 7, 9], key: 9}
+      expected: [5, 3, 8, 1, 4, 7]
+    - input: {root: [10, 5, 15, null, 7, 12, 20, 6], key: 5}
+      expected: [12, 7, 20, 6, 10, 15]
+    - input: {root: [50, 30, 70, 20, 40, 60, 80, null, null, 35, 45], key: 30}
+      expected: [50, 40, 70, 35, 45, 60, 80, 20]

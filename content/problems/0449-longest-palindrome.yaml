@@ -1,0 +1,99 @@
+slug: longest-palindrome
+title: Longest Palindrome
+difficulty: easy
+source: classic
+leetcode: {number: 409, url: "https://leetcode.com/problems/longest-palindrome/"}
+lists: []
+concepts: [strings, hash-maps, greedy]
+description: |
+  Using the letters of `s` (each at most once; you may rearrange them),
+  build the longest palindrome you can and return its length. Letters are
+  case-sensitive: `"A"` and `"a"` are different.
+examples:
+  - input: {s: "aaabbcdd"}
+    output: 7
+    explanation: "e.g. \"dbaaabd\": pairs of a, b, d and one extra a in the middle."
+  - input: {s: "Zz"}
+    output: 1
+constraints:
+  - "1 <= len(s) <= 2000; upper- and lowercase letters"
+signature:
+  function: longest_palindrome
+  params:
+    - {name: s, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_palindrome(self, s: str) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def longest_palindrome(self, s: str) -> int:
+            length, has_odd = 0, False
+            for count in Counter(s).values():
+                length += count // 2 * 2          # every pair can go on both sides
+                if count % 2:
+                    has_odd = True
+            return length + (1 if has_odd else 0) # one leftover letter may sit in the middle
+brute_force:
+  python: |
+    class Solution:
+        def longest_palindrome(self, s):
+            # repeatedly pair up equal letters
+            letters = sorted(s)
+            used, i, pairs = 0, 0, 0
+            while i + 1 < len(letters):
+                if letters[i] == letters[i + 1]:
+                    pairs += 1
+                    i += 2
+                else:
+                    i += 1
+            return 2 * pairs + (1 if 2 * pairs < len(s) else 0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 2000}[size]
+      pool = rng.choice(["ab", "aAbB", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"])
+      return {"s": "".join(rng.choice(pool) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(alphabet)"}
+hints:
+  1: |
+    A palindrome mirrors itself. How many copies of a letter can appear on both
+    sides, and how many letters can appear without a partner?
+  2: |
+    Every pair of equal letters can be placed symmetrically, so count
+    `count // 2 · 2` for each letter. At most **one** letter may stand alone in
+    the centre: add 1 if any count was odd.
+  3: |
+    "aaabbcdd": a 3 → 2, b 2 → 2, c 1 → 0, d 2 → 2; total 6, plus a centre → 7.
+  4: |
+    ```
+    total = sum(c // 2 * 2 for c in counts)
+    return total + (1 if any count is odd else 0)
+    ```
+tests:
+  visible:
+    - input: {s: "aaabbcdd"}
+      expected: 7
+    - input: {s: "Zz"}
+      expected: 1
+  hidden:
+    - input: {s: "a"}
+      expected: 1
+    - input: {s: "aa"}
+      expected: 2
+    - input: {s: "abc"}
+      expected: 1
+    - input: {s: "aaa"}
+      expected: 3
+    - input: {s: "AaAa"}
+      expected: 4
+    - input: {s: "aabbccdd"}
+      expected: 8
+    - input: {s: "xyzXYZxyz"}
+      expected: 7
+    - input: {s: "mmmmnnnoooppq"}
+      expected: 11

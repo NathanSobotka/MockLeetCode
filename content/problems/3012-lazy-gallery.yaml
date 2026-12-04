@@ -1,0 +1,367 @@
+slug: lazy-gallery
+title: 'Pattern: Gallery (Proxy)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-structural
+pattern: proxy
+description: |
+  Loading a `RemoteImage` is slow (given below, don't change it). Use a **Proxy**: the gallery stores
+  lightweight stand-ins that load the real image only the first time it is shown, and only once.
+
+  | Call | Returns |
+  |---|---|
+  | `Gallery()` | |
+  | `add(name)` | registers an image without loading it |
+  | `show(name)` | `"showing <name>"`, or `"not found"` |
+  | `loads()` | how many real images have been loaded |
+  | `loaded_names()` | names in the order they were really loaded |
+
+  **Design goal:** a proxy class with the same `display()` method as `RemoteImage`, which creates the
+  real image lazily on its first `display()` and reuses it afterwards.
+examples:
+- input: &id001
+    operations:
+    - Gallery
+    - add
+    - add
+    - loads
+    - show
+    - show
+    - loads
+    - loaded_names
+    arguments:
+    - []
+    - - cat.png
+    - - dog.png
+    - []
+    - - cat.png
+    - - cat.png
+    - []
+    - []
+  output: &id002
+  - null
+  - null
+  - null
+  - 0
+  - showing cat.png
+  - showing cat.png
+  - 1
+  - - cat.png
+constraints: []
+signature:
+  class_name: Gallery
+  returns: list
+starter_code:
+  python: |
+    class RemoteImage:
+        """The real image: creating it is the slow part (here it records the load). Don't change it."""
+
+        def __init__(self, name, load_log):
+            self.name = name
+            load_log.append(name)
+
+        def display(self):
+            return f"showing {self.name}"
+
+
+    class Gallery:
+        """Proxy: store stand-ins with display() that create the RemoteImage only on first use."""
+
+        def add(self, name: str) -> None:
+            raise NotImplementedError
+
+        def show(self, name: str) -> str:
+            raise NotImplementedError
+
+        def loads(self) -> int:
+            raise NotImplementedError
+
+        def loaded_names(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class RemoteImage:
+        """The real image: creating it is the slow part (here it records the load). Don't change it."""
+
+        def __init__(self, name, load_log):
+            self.name = name
+            load_log.append(name)
+
+        def display(self):
+            return f"showing {self.name}"
+
+
+    class LazyImage:
+        """Same interface as RemoteImage; loads the real image on first display()."""
+
+        def __init__(self, name, load_log):
+            self.name, self._log = name, load_log
+            self._real = None
+
+        def display(self):
+            if self._real is None:
+                self._real = RemoteImage(self.name, self._log)
+            return self._real.display()
+
+
+    class Gallery:
+        def __init__(self):
+            self.images = {}
+            self.load_log = []
+
+        def add(self, name: str) -> None:
+            self.images.setdefault(name, LazyImage(name, self.load_log))
+
+        def show(self, name: str) -> str:
+            image = self.images.get(name)
+            return image.display() if image else "not found"
+
+        def loads(self) -> int:
+            return len(self.load_log)
+
+        def loaded_names(self) -> list:
+            return list(self.load_log)
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def assigns_none(fn):
+      return any(isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant) and n.value.value is None
+                 and any(isinstance(t, ast.Attribute) for t in n.targets) for n in ast.walk(fn))
+
+
+  def check(tree, source):
+      issues = []
+      proxies = [c for c in implementers(tree, "display", exclude=("RemoteImage",))
+                 if "__init__" in methods(c) and assigns_none(methods(c)["__init__"])]
+      if not proxies:
+          issues.append("Expected a proxy class with display() that starts with no real image (self._real = None) and loads it on first use.")
+      _, ms = entry(tree, "Gallery")
+      if "add" in ms and any(isinstance(n, ast.Call) and getattr(n.func, "id", "") == "RemoteImage" for n in ast.walk(ms["add"])):
+          issues.append("Gallery.add creates the RemoteImage straight away: registering an image must not load it.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: 'When should the expensive RemoteImage be created: on add, or on the first show?'
+  2: A stand-in class with the same display() method can hide WHEN the real image is made.
+  3: In the proxy's __init__ set `self._real = None`; display() creates it if it's still None, then delegates.
+  4: Gallery stores proxies by name; adding the same name twice must not create a second proxy.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Gallery
+      - show
+      arguments:
+      - []
+      - - ghost.png
+    expected:
+    - null
+    - not found
+  hidden:
+  - input:
+      operations:
+      - Gallery
+      - loads
+      - loaded_names
+      arguments:
+      - []
+      - []
+      - []
+    expected:
+    - null
+    - 0
+    - []
+  - input:
+      operations:
+      - Gallery
+      - add
+      - add
+      - show
+      - loads
+      arguments:
+      - []
+      - - a
+      - - a
+      - - a
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - showing a
+    - 1
+  - input:
+      operations:
+      - Gallery
+      - add
+      - add
+      - show
+      - show
+      - loaded_names
+      arguments:
+      - []
+      - - a
+      - - b
+      - - b
+      - - a
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - showing b
+    - showing a
+    - - b
+      - a
+  - input:
+      operations:
+      - Gallery
+      - add
+      - show
+      - loads
+      arguments:
+      - []
+      - - x
+      - - y
+      - []
+    expected:
+    - null
+    - null
+    - not found
+    - 0
+  - input:
+      operations:
+      - Gallery
+      - add
+      - add
+      - add
+      - loads
+      arguments:
+      - []
+      - - '1'
+      - - '2'
+      - - '3'
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - 0
+  - input:
+      operations:
+      - Gallery
+      - add
+      - show
+      - add
+      - show
+      - loads
+      arguments:
+      - []
+      - - p
+      - - p
+      - - p
+      - - p
+      - []
+    expected:
+    - null
+    - null
+    - showing p
+    - null
+    - showing p
+    - 1
+  - input:
+      operations:
+      - Gallery
+      - add
+      - show
+      - show
+      - show
+      - loaded_names
+      arguments:
+      - []
+      - - big.tif
+      - - big.tif
+      - - big.tif
+      - - big.tif
+      - []
+    expected:
+    - null
+    - null
+    - showing big.tif
+    - showing big.tif
+    - showing big.tif
+    - - big.tif
+  - input:
+      operations:
+      - Gallery
+      - add
+      - add
+      - show
+      - show
+      - show
+      - loads
+      - loaded_names
+      arguments:
+      - []
+      - - m
+      - - n
+      - - n
+      - - missing
+      - - m
+      - []
+      - []
+    expected:
+    - null
+    - null
+    - null
+    - showing n
+    - not found
+    - showing m
+    - 2
+    - - n
+      - m

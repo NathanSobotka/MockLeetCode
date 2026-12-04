@@ -1,0 +1,103 @@
+slug: perfect-squares
+title: Perfect Squares
+difficulty: medium
+source: classic
+leetcode: {number: 279, url: "https://leetcode.com/problems/perfect-squares/"}
+lists: []
+concepts: [dynamic-programming, graphs]
+description: |
+  Return the fewest perfect squares (1, 4, 9, 16, …) that add up to `n`.
+  The same square may be used more than once.
+examples:
+  - input: {n: 18}
+    output: 2
+    explanation: "9 + 9."
+  - input: {n: 7}
+    output: 4
+    explanation: "4 + 1 + 1 + 1; no three squares sum to 7."
+constraints:
+  - "1 <= n <= 10^4"
+signature:
+  function: num_squares
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def num_squares(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def num_squares(self, n: int) -> int:
+            squares = [k * k for k in range(1, int(n ** 0.5) + 1)]
+            fewest = [0] + [n] * n            # fewest[v]: squares needed to make v (n ones is an upper bound)
+            for v in range(1, n + 1):
+                for sq in squares:
+                    if sq > v:
+                        break
+                    if fewest[v - sq] + 1 < fewest[v]:
+                        fewest[v] = fewest[v - sq] + 1
+            return fewest[n]
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def num_squares(self, n):
+            # BFS from n down to 0, one square per step: the first time we hit 0 is the minimum
+            seen, q = {n}, deque([(n, 0)])
+            while q:
+                v, steps = q.popleft()
+                if v == 0:
+                    return steps
+                k = 1
+                while k * k <= v:
+                    w = v - k * k
+                    if w not in seen:
+                        seen.add(w); q.append((w, steps + 1))
+                    k += 1
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(1, 50), "large": rng.randint(1, 2000), "max": 10000}[size]}
+complexity: {time: "O(n √n)", space: "O(n)"}
+hints:
+  1: |
+    Like making change with the fewest coins, where the "coins" are 1, 4, 9, …
+    What's the recurrence?
+  2: |
+    `fewest[v] = 1 + min(fewest[v − k²])` over all squares k² ≤ v, with
+    `fewest[0] = 0`. Fill it from 1 to n. (A BFS where each step subtracts a
+    square gives the same answer.)
+  3: |
+    v = 7: 7 − 4 = 3 (3 squares: 1+1+1) or 7 − 1 = 6 (3 squares: 4+1+1) → 4. v = 18:
+    18 − 9 = 9 (1 square) → 2.
+  4: |
+    ```
+    fewest = [0] + [inf] * n
+    for v in 1..n: for each square sq <= v: fewest[v] = min(fewest[v], fewest[v - sq] + 1)
+    ```
+tests:
+  visible:
+    - input: {n: 18}
+      expected: 2
+    - input: {n: 7}
+      expected: 4
+  hidden:
+    - input: {n: 1}
+      expected: 1
+    - input: {n: 2}
+      expected: 2
+    - input: {n: 3}
+      expected: 3
+    - input: {n: 16}
+      expected: 1
+    - input: {n: 28}
+      expected: 4
+    - input: {n: 43}
+      expected: 3
+    - input: {n: 9999}
+      expected: 4
+    - input: {n: 10000}
+      expected: 1

@@ -1,0 +1,102 @@
+slug: first-repeated-badge
+title: First Repeated Badge
+difficulty: easy
+concepts: [hash-maps]
+description: |
+  An office door logs badge ids as people tap in during the morning. Security
+  wants to know which badge was the **first to be tapped a second time**:
+  scan the log from the start and return the first id that you have already
+  seen earlier in the log.
+
+  If no badge appears twice, return `-1`.
+examples:
+  - input: {taps: [4, 9, 2, 9, 4]}
+    output: 9
+    explanation: "9 repeats at position 3, before 4 repeats at position 4."
+  - input: {taps: [1, 2, 3]}
+    output: -1
+constraints:
+  - "0 <= len(taps) <= 100000"
+  - "0 <= taps[i] <= 1000000000"
+signature:
+  function: first_repeat
+  params:
+    - {name: taps, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def first_repeat(self, taps: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def first_repeat(self, taps: List[int]) -> int:
+            seen = set()
+            for badge in taps:
+                if badge in seen:
+                    return badge
+                seen.add(badge)
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def first_repeat(self, taps):
+            for j in range(len(taps)):
+                for i in range(j):
+                    if taps[i] == taps[j]:
+                        return taps[j]
+            return -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 10), "large": rng.randint(0, 3000), "max": 100000}[size]
+      if size == "max":
+          return {"taps": rng.sample(range(10**9), n)}
+      hi = max(1, n * (3 if rng.random() < 0.5 else 1))
+      return {"taps": [rng.randint(0, hi) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    "First to be tapped a second time" is about the position of the *second*
+    tap. In [4, 9, 2, 9, 4], at which position do you first know a repeat
+    happened?
+  2: |
+    Remember every badge you've seen in a **hash set**. Checking membership is
+    O(1), so a single pass is enough.
+  3: |
+    taps = [4, 9, 2, 9, 4], seen = {}.
+    4: not seen, add -> {4}. 9: add -> {4, 9}. 2: add -> {4, 9, 2}.
+    9: already in the set, return 9.
+  4: |
+    ```
+    seen = empty set
+    for badge in taps:
+        if badge in seen: return badge
+        add badge to seen
+    return -1
+    ```
+tests:
+  visible:
+    - input: {taps: [4, 9, 2, 9, 4]}
+      expected: 9
+    - input: {taps: [1, 2, 3]}
+      expected: -1
+    - input: {taps: [5, 5]}
+      expected: 5
+  hidden:
+    - input: {taps: []}
+      expected: -1
+    - input: {taps: [7]}
+      expected: -1
+    - input: {taps: [0, 0]}
+      expected: 0
+    - input: {taps: [1, 2, 1, 2]}
+      expected: 1
+    - input: {taps: [3, 1, 2, 2, 3]}
+      expected: 2
+    - input: {taps: [1000000000, 1, 1000000000]}
+      expected: 1000000000
+    - input: {taps: [8, 6, 4, 2, 0]}
+      expected: -1
+    - input: {taps: [2, 2, 2, 2]}
+      expected: 2

@@ -1,0 +1,124 @@
+slug: longest-consecutive-sequence
+title: Longest Consecutive Sequence
+difficulty: medium
+source: classic
+leetcode: {number: 128, url: "https://leetcode.com/problems/longest-consecutive-sequence/"}
+lists: [blind75, neetcode150]
+concepts: [hash-maps, arrays]
+description: |
+  Given an unsorted list of integers `nums`, return the length of the longest
+  run of **consecutive integers** (like 4, 5, 6, 7) whose values all appear
+  somewhere in `nums`. Positions in the list don't matter, and duplicates
+  count once.
+
+  Aim for O(n) time, which rules out sorting.
+examples:
+  - input: {nums: [10, 4, 20, 1, 3, 2]}
+    output: 4
+    explanation: "1, 2, 3, 4 are all present."
+  - input: {nums: [5, 5, 6]}
+    output: 2
+constraints:
+  - "0 <= len(nums) <= 100000"
+  - "-10^9 <= nums[i] <= 10^9"
+signature:
+  function: longest_consecutive
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_consecutive(self, nums: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_consecutive(self, nums: List[int]) -> int:
+            values = set(nums)
+            best = 0
+            for x in values:
+                if x - 1 in values:
+                    continue  # not the start of a run
+                length = 1
+                while x + length in values:
+                    length += 1
+                best = max(best, length)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def longest_consecutive(self, nums):
+            best = 0
+            for x in nums:
+                length = 1
+                while (x + length) in nums:
+                    length += 1
+                best = max(best, length)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 3000), "max": 100000}[size]
+      if size == "small":
+          return {"nums": [rng.randint(-6, 6) for _ in range(n)]}
+      if size == "max":
+          start = rng.randint(-10**9, 10**9 - n)
+          nums = list(range(start, start + n))  # one long run: worst case for naive scans
+          rng.shuffle(nums)
+          return {"nums": nums}
+      nums = []
+      while len(nums) < n:
+          start = rng.randint(-10**6, 10**6)
+          nums.extend(range(start, start + rng.randint(1, 40)))
+      nums = nums[:n]
+      rng.shuffle(nums)
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Sorting would make runs easy to see, but costs O(n log n). If you could ask
+    "is value v present?" in O(1), how would you find a run?
+  2: |
+    Put everything in a **set**. Only start counting from a value `x` whose
+    predecessor `x - 1` is **not** in the set: that's the start of a run.
+  3: |
+    {10, 4, 20, 1, 3, 2}: 10 is a start (9 missing) → run length 1.
+    4 is not a start (3 present). 1 is a start → 1, 2, 3, 4 → length 4.
+    Each value is counted inside exactly one run, so the total work is O(n).
+  4: |
+    ```
+    values = set(nums); best = 0
+    for x in values:
+        if x - 1 in values: continue
+        length = 1
+        while x + length in values: length += 1
+        best = max(best, length)
+    return best
+    ```
+tests:
+  visible:
+    - input: {nums: [10, 4, 20, 1, 3, 2]}
+      expected: 4
+    - input: {nums: [5, 5, 6]}
+      expected: 2
+    - input: {nums: []}
+      expected: 0
+  hidden:
+    - input: {nums: [7]}
+      expected: 1
+    - input: {nums: [3, 3, 3]}
+      expected: 1
+    - input: {nums: [-2, -1, 0, 1]}
+      expected: 4
+    - input: {nums: [1, 3, 5, 7]}
+      expected: 1
+    - input: {nums: [9, 1, 4, 7, 3, -1, 0, 5, 8, -1, 6]}
+      expected: 7
+    - input: {nums: [1000000000, -1000000000]}
+      expected: 1
+    - input: {nums: [2, 1]}
+      expected: 2
+    - input: {nums: [50, 12, 300, 9, 11, 10, 51, 52, 53, 54]}
+      expected: 5
+    - input: {nums: [0, -1]}
+      expected: 2

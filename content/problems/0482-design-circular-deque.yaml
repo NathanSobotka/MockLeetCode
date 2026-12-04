@@ -1,0 +1,200 @@
+slug: design-circular-deque
+title: Design Circular Deque
+difficulty: medium
+source: classic
+leetcode: {number: 641, url: "https://leetcode.com/problems/design-circular-deque/"}
+lists: []
+concepts: [queues, arrays]
+kind: class
+description: |
+  Implement a fixed-capacity double-ended queue `MyCircularDeque` on top of
+  a fixed-size array (no built-in deque):
+
+  - `MyCircularDeque(k)` creates a deque that holds at most `k` items.
+  - `insert_front(value)` / `insert_last(value)` add an item; return `true`
+    on success, `false` if the deque is full.
+  - `delete_front()` / `delete_last()` remove an item; return `true` on
+    success, `false` if it is empty.
+  - `get_front()` / `get_rear()` return the first / last item, or `-1` if
+    empty.
+  - `is_empty()` / `is_full()` report the state.
+examples:
+  - input:
+      operations: [MyCircularDeque, insert_last, insert_front, insert_front, insert_last, get_front, get_rear, is_full, delete_last, insert_front, get_front]
+      arguments: [[3], [5], [2], [8], [1], [], [], [], [], [3], []]
+    output: [null, true, true, true, false, 8, 5, true, true, true, 3]
+    explanation: "After three inserts the deque is 8, 2, 5 and full, so inserting 1 fails."
+constraints:
+  - "1 <= k <= 1000; 0 <= value <= 1000; at most 2000 calls"
+signature:
+  class_name: MyCircularDeque
+  returns: "list"
+starter_code:
+  python: |
+    class MyCircularDeque:
+        def __init__(self, k: int):
+            pass
+
+        def insert_front(self, value: int) -> bool:
+            pass
+
+        def insert_last(self, value: int) -> bool:
+            pass
+
+        def delete_front(self) -> bool:
+            pass
+
+        def delete_last(self) -> bool:
+            pass
+
+        def get_front(self) -> int:
+            pass
+
+        def get_rear(self) -> int:
+            pass
+
+        def is_empty(self) -> bool:
+            pass
+
+        def is_full(self) -> bool:
+            pass
+reference_solution:
+  python: |
+    class MyCircularDeque:
+        def __init__(self, k):
+            self.buf = [0] * k
+            self.k = k
+            self.head = 0                 # index of the front item
+            self.size = 0
+
+        def insert_front(self, value):
+            if self.size == self.k:
+                return False
+            self.head = (self.head - 1) % self.k      # step back, wrapping around
+            self.buf[self.head] = value
+            self.size += 1
+            return True
+
+        def insert_last(self, value):
+            if self.size == self.k:
+                return False
+            self.buf[(self.head + self.size) % self.k] = value
+            self.size += 1
+            return True
+
+        def delete_front(self):
+            if not self.size:
+                return False
+            self.head = (self.head + 1) % self.k
+            self.size -= 1
+            return True
+
+        def delete_last(self):
+            if not self.size:
+                return False
+            self.size -= 1                # the tail is derived from head + size
+            return True
+
+        def get_front(self):
+            return self.buf[self.head] if self.size else -1
+
+        def get_rear(self):
+            return self.buf[(self.head + self.size - 1) % self.k] if self.size else -1
+
+        def is_empty(self):
+            return self.size == 0
+
+        def is_full(self):
+            return self.size == self.k
+brute_force:
+  python: |
+    class MyCircularDeque:
+        def __init__(self, k):
+            self.k, self.items = k, []
+
+        def insert_front(self, value):
+            if len(self.items) == self.k:
+                return False
+            self.items.insert(0, value)
+            return True
+
+        def insert_last(self, value):
+            if len(self.items) == self.k:
+                return False
+            self.items.append(value)
+            return True
+
+        def delete_front(self):
+            if not self.items:
+                return False
+            self.items.pop(0)
+            return True
+
+        def delete_last(self):
+            if not self.items:
+                return False
+            self.items.pop()
+            return True
+
+        def get_front(self):
+            return self.items[0] if self.items else -1
+
+        def get_rear(self):
+            return self.items[-1] if self.items else -1
+
+        def is_empty(self):
+            return not self.items
+
+        def is_full(self):
+            return len(self.items) == self.k
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 3), "large": rng.randint(1, 30), "max": 1000}[size]
+      calls = {"small": rng.randint(1, 12), "large": rng.randint(1, 300), "max": 1999}[size]
+      names = ["insert_front", "insert_last", "insert_front", "insert_last", "delete_front", "delete_last",
+               "get_front", "get_rear", "is_empty", "is_full"]
+      ops, args = ["MyCircularDeque"], [[k]]
+      for _ in range(calls):
+          op = rng.choice(names)
+          ops.append(op)
+          args.append([rng.randint(0, 1000)] if op.startswith("insert") else [])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(1) per operation", space: "O(k)"}
+hints:
+  1: |
+    A plain array makes inserting at the front O(n). What if the front can move
+    around the array instead of the data moving?
+  2: |
+    Keep a circular buffer of size k with a `head` index and a `size`. The rear
+    is at `(head + size − 1) % k`. Inserting at the front moves head back by one
+    (mod k); deleting at the back just shrinks size.
+  3: |
+    With k = 3: insert_last 5 → [5], insert_front 2 → head wraps to index 2, so the
+    deque reads 2, 5; insert_front 8 → 8, 2, 5 (full).
+  4: |
+    ```
+    insert_front: head = (head - 1) % k; buf[head] = v; size++
+    insert_last: buf[(head + size) % k] = v; size++
+    delete_front: head = (head + 1) % k; size--;  delete_last: size--
+    ```
+tests:
+  visible:
+    - input: {operations: [MyCircularDeque, insert_last, insert_front, insert_front, insert_last, get_front, get_rear, is_full, delete_last, insert_front, get_front], arguments: [[3], [5], [2], [8], [1], [], [], [], [], [3], []]}
+      expected: [null, true, true, true, false, 8, 5, true, true, true, 3]
+  hidden:
+    - input: {operations: [MyCircularDeque, get_front, get_rear, delete_front, delete_last, is_empty], arguments: [[1], [], [], [], [], []]}
+      expected: [null, -1, -1, false, false, true]
+    - input: {operations: [MyCircularDeque, insert_front, is_full, insert_last, get_rear, delete_front, is_empty], arguments: [[1], [7], [], [8], [], [], []]}
+      expected: [null, true, true, false, 7, true, true]
+    - input: {operations: [MyCircularDeque, insert_last, insert_last, insert_last, delete_front, insert_last, get_front, get_rear], arguments: [[3], [1], [2], [3], [], [4], [], []]}
+      expected: [null, true, true, true, true, true, 2, 4]
+    - input: {operations: [MyCircularDeque, insert_front, insert_front, insert_front, get_front, get_rear, delete_last, get_rear], arguments: [[3], [1], [2], [3], [], [], [], []]}
+      expected: [null, true, true, true, 3, 1, true, 2]
+    - input: {operations: [MyCircularDeque, insert_last, delete_last, insert_front, delete_front, insert_last, get_front], arguments: [[2], [4], [], [6], [], [9], []]}
+      expected: [null, true, true, true, true, true, 9]
+    - input: {operations: [MyCircularDeque, insert_front, insert_last, delete_front, delete_front, delete_front, is_empty, insert_last, get_front], arguments: [[2], [1], [2], [], [], [], [], [3], []]}
+      expected: [null, true, true, true, true, false, true, true, 3]
+    - input: {operations: [MyCircularDeque, insert_last, insert_front, insert_last, insert_front, get_front, get_rear, delete_last, delete_front, get_front, get_rear], arguments: [[4], [1], [2], [3], [4], [], [], [], [], [], []]}
+      expected: [null, true, true, true, true, 4, 3, true, true, 2, 1]
+    - input: {operations: [MyCircularDeque, insert_front, delete_last, insert_front, insert_front, is_full, get_rear], arguments: [[2], [10], [], [20], [30], [], []]}
+      expected: [null, true, true, true, true, true, 20]

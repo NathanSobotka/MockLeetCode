@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F1E6CF;text-decoration:none}
+.gd,.gt,.gl,.gi{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border-radius:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 30px 70px rgba(0,0,0,0.45)}
+.gd{background:rgba(15,15,15,0.55);border:1px solid rgba(241,230,207,0.12)}
+.gt{background:rgba(109,0,26,0.5);border:1px solid rgba(200,120,78,0.28)}
+.gl{background:rgba(42,10,18,0.62);border:1px solid rgba(241,230,207,0.38);color:#F1E6CF}
+.gi{background:rgba(241,230,207,0.08);border:1px solid rgba(241,230,207,0.16)}
+.d{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;line-height:0.88}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.05em}
+.mu{color:rgba(241,230,207,0.7)}
+.lm{color:rgba(241,230,207,0.7)}
+</style>
+</helmet>
+<div style="position: relative; min-height: 960px; overflow: hidden; background: #0A0A0B; font-family: Inter, system-ui, sans-serif; color: #F1E6CF">
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(640px 520px at 25% 30%, rgba(109,0,26,0.95), transparent 70%), radial-gradient(560px 460px at 80% 45%, rgba(109,0,26,0.65), transparent 70%), radial-gradient(520px 320px at 70% 100%, rgba(241,230,207,0.12), transparent 70%)"></div>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(200px, auto); gap: 18px; padding: 24px">
+    <section class="gd" style="grid-column: span 2; grid-row: span 2; padding: 30px 34px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px">
+      <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <div class="d" style="font-size: 30px">MOCKLEETCODE</div>
+        <nav style="display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.07); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase">
+          <a href="#" style="padding: 12px 14px; border-radius: 999px; background: #F1E6CF; color: #0A0A0B">Home</a>
+          <a href="AppProblems.dc.html" class="mu" style="padding: 12px 14px; border-radius: 999px">Problems</a>
+          <a href="AppRoadmap.dc.html" class="mu" style="padding: 12px 14px; border-radius: 999px">Roadmap</a>
+          <a href="AppProgress.dc.html" class="mu" style="padding: 12px 14px; border-radius: 999px">Progress</a>
+        </nav>
+      </header>
+      <div>
+        <p class="m mu" style="margin: 0 0 12px">WED 03.12 · SESSION 27</p>
+        <h1 class="d" style="margin: 0 0 20px; font-size: 124px">TONIGHT:<br>STACKS.</h1>
+        <p class="mu" style="margin: 0 0 20px; max-width: 380px; font-size: 15px; line-height: 1.6">One review to warm up, then finish Next Taller Building.</p>
+        <a href="AppWorkspace.dc.html" style="display: inline-flex; align-items: center; height: 52px; padding: 0 28px; border-radius: 999px; background: #F1E6CF; color: #0A0A0B; font-weight: 700; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase">Continue</a>
+      </div>
+    </section>
+
+    <a href="AppProgress.dc.html" class="gt" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between">
+      <p class="m mu" style="margin: 0">SOLVED</p>
+      <div class="d" style="font-size: 104px">14<span style="font-size: 44px; opacity: 0.7">/30</span></div>
+      <p class="m mu" style="margin: 0">7 EASY · 6 MED · 1 HARD</p>
+    </a>
+
+    <section class="gl" style="padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+      <div style="position: relative; width: 150px; height: 150px">
+        <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="68 percent acceptance">
+          <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(241,230,207,0.12)" stroke-width="12"/>
+          <circle cx="75" cy="75" r="62" fill="none" stroke="#F1E6CF" stroke-width="12" stroke-linecap="round" stroke-dasharray="265 390" transform="rotate(-90 75 75)"/>
+        </svg>
+        <div class="d" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 52px">68%</div>
+      </div>
+      <p class="m lm" style="margin: 0">ACCEPTANCE</p>
+    </section>
+
+    <section class="gi" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between">
+      <p class="m mu" style="margin: 0">STREAK</p>
+      <div class="d" style="font-size: 104px">06<span style="font-size: 36px; opacity: 0.7"> DAYS</span></div>
+      <p class="m mu" style="margin: 0">BEST 09</p>
+    </section>
+
+    <section class="gt" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between">
+      <p class="m mu" style="margin: 0">MINUTES · 5.2H</p>
+      <div style="display: flex; align-items: flex-end; gap: 8px; height: 110px">
+        <sc-for list="{{week}}" as="d" hint-placeholder-count="7">
+          <div style="flex: 1; height: {{d.h}}; border-radius: 999px; background: {{d.c}}"></div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="gd" style="grid-column: span 2; padding: 24px 26px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px"><p class="m mu" style="margin: 0">UP NEXT</p><a href="AppProblems.dc.html" class="m" style="padding: 8px 0">ALL PROBLEMS →</a></div>
+      <sc-for list="{{next}}" as="p" hint-placeholder-count="3">
+        <a href="AppWorkspace.dc.html" style="display: flex; gap: 14px; align-items: center; padding: 12px 18px; border-radius: 999px; background: rgba(255,255,255,0.06)">
+          <span class="m mu">{{p.num}}</span>
+          <span style="flex: 1; font-size: 14px; font-weight: 500">{{p.title}}</span>
+          <span class="m" style="color: #C8784E">{{p.diff}}</span>
+        </a>
+      </sc-for>
+    </section>
+
+    <section class="gl" style="grid-column: span 2; padding: 24px 26px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px">
+        <h2 class="d" style="margin: 0; font-size: 40px">REVIEW</h2>
+        <a href="AppWorkspace.dc.html" style="height: 44px; padding: 0 22px; border-radius: 999px; background: #F1E6CF; color: #0A0A0B; font-weight: 700; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; display: flex; align-items: center">Start review</a>
+      </div>
+      <sc-for list="{{reviews}}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-radius: 999px; background: rgba(255,255,255,0.06)">
+          <span style="font-size: 14px; font-weight: 600">{{r.title}}</span>
+          <span class="m" style="color: {{r.c}}">{{r.when}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mins = [35, 50, 20, 65, 80, 40, 55];
+    return {
+      week: mins.map((m, i) => ({ h: Math.round(m / 80 * 110) + 'px', c: i === 4 ? '#F1E6CF' : 'rgba(241,230,207,0.32)' })),
+      next: [
+        { num: '0015', title: 'Next Taller Building', diff: 'MEDIUM' },
+        { num: '0016', title: 'Drop Kth Car From End', diff: 'MEDIUM' },
+        { num: '0030', title: 'Largest Skyline Rectangle', diff: 'HARD' }
+      ],
+      reviews: [
+        { title: 'Balanced Brackets', when: 'OVERDUE', c: '#C8784E' },
+        { title: 'Pair to Target', when: 'TODAY', c: 'rgba(241,230,207,0.7)' },
+        { title: 'Anagram Buckets', when: 'TODAY', c: 'rgba(241,230,207,0.7)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

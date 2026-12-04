@@ -1,0 +1,142 @@
+slug: price-multipliers
+title: 'Debug: Price Multipliers'
+difficulty: medium
+mode: debug
+concepts:
+- debug-python-gotchas
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `apply_all` builds one pricing function per factor, then applies each to `price`, in
+    factor order. E.g. price 10 with factors [1, 2] gives [10, 20].
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    price: 10
+    factors:
+    - 1
+    - 2
+  output: &id002
+  - 10
+  - 20
+- input: &id003
+    price: 5
+    factors:
+    - 3
+  output: &id004
+  - 15
+constraints: []
+signature:
+  function: apply_all
+  params:
+  - name: price
+    type: int
+  - name: factors
+    type: list[int]
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def apply_all(self, price: int, factors: List[int]) -> List[int]:
+            rules = []
+            for f in factors:
+                rules.append(lambda p: p * f)
+            return [rule(price) for rule in rules]
+reference_solution:
+  python: |
+    class Solution:
+        def apply_all(self, price: int, factors: List[int]) -> List[int]:
+            rules = []
+            for f in factors:
+                rules.append(lambda p, f=f: p * f)
+            return [rule(price) for rule in rules]
+bug:
+  lines:
+  - 5
+  summary: Each lambda looks up `f` when it is CALLED, by which time the loop has finished and `f` is the last factor
+    (late binding).
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Every result uses the same factor. Which one?
+  2: They all use the last factor. When does a lambda read the variable `f`?
+  3: 'Line 5: the lambda captures the variable, not its value at that moment.'
+  4: 'Bind the current value as a default: `lambda p, f=f: p * f`.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      price: 1
+      factors: []
+    expected: []
+  - input:
+      price: 7
+      factors:
+      - 1
+      - 1
+      - 1
+    expected:
+    - 7
+    - 7
+    - 7
+  - input:
+      price: 2
+      factors:
+      - 5
+      - 4
+      - 3
+    expected:
+    - 10
+    - 8
+    - 6
+  - input:
+      price: 0
+      factors:
+      - 9
+      - 8
+    expected:
+    - 0
+    - 0
+  - input:
+      price: 3
+      factors:
+      - 2
+      - 10
+    expected:
+    - 6
+    - 30
+  - input:
+      price: 100
+      factors:
+      - 0
+      - 1
+    expected:
+    - 0
+    - 100
+  - input:
+      price: 4
+      factors:
+      - 1
+      - 2
+      - 3
+      - 4
+    expected:
+    - 4
+    - 8
+    - 12
+    - 16
+  - input:
+      price: 6
+      factors:
+      - 7
+      - 6
+    expected:
+    - 42
+    - 36

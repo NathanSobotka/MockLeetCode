@@ -1,0 +1,358 @@
+slug: support-chain
+title: 'Pattern: Support Desk (Chain of Responsibility)'
+difficulty: medium
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-advanced
+pattern: chain-of-responsibility
+description: |
+  Route support tickets along a chain of handlers using the **Chain of Responsibility** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `Support()` | the chain is bot → agent → manager |
+  | `handle(severity, text)` | `"<handler>: <text>"` from the first enabled handler that accepts it, else `"unhandled: <text>"` |
+  | `disable(name)` | that handler now passes everything on; True if the handler exists |
+  | `chain()` | the handler names in order, enabled or not |
+  | `stats()` | how many tickets went to `[bot, agent, manager, unhandled]` |
+
+  The bot accepts severity ≤ 1, the agent ≤ 3, the manager ≤ 5.
+
+  **Design goal:** handler objects linked to a successor; each one either handles the ticket or passes it to
+  the next handler's `handle()`. `Support` only talks to the first handler.
+examples:
+- input: &id001
+    operations:
+    - Support
+    - handle
+    - handle
+    - handle
+    - stats
+    arguments:
+    - []
+    - - 1
+      - password reset
+    - - 3
+      - refund
+    - - 9
+      - outage
+    - []
+  output: &id002
+  - null
+  - 'bot: password reset'
+  - 'agent: refund'
+  - 'unhandled: outage'
+  - - 1
+    - 1
+    - 0
+    - 1
+constraints: []
+signature:
+  class_name: Support
+  returns: list
+starter_code:
+  python: |
+    class Support:
+        """Chain of Responsibility: handlers linked by a successor reference; each handles the
+        ticket or passes it on by calling the next handler."""
+
+        def handle(self, severity: int, text: str) -> str:
+            raise NotImplementedError
+
+        def disable(self, name: str) -> bool:
+            raise NotImplementedError
+
+        def chain(self) -> list:
+            raise NotImplementedError
+
+        def stats(self) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Handler:
+        def __init__(self, name, max_severity, successor=None):
+            self.name, self.max_severity, self.successor = name, max_severity, successor
+            self.enabled = True
+            self.handled = 0
+
+        def handle(self, severity, text):
+            if self.enabled and severity <= self.max_severity:
+                self.handled += 1
+                return f"{self.name}: {text}"
+            if self.successor is not None:
+                return self.successor.handle(severity, text)
+            return None
+
+
+    class Support:
+        def __init__(self):
+            manager = Handler("manager", 5)
+            agent = Handler("agent", 3, manager)
+            self.first = Handler("bot", 1, agent)
+            self.unhandled = 0
+
+        def _handlers(self):
+            node = self.first
+            while node is not None:
+                yield node
+                node = node.successor
+
+        def handle(self, severity: int, text: str) -> str:
+            answer = self.first.handle(severity, text)
+            if answer is None:
+                self.unhandled += 1
+                return f"unhandled: {text}"
+            return answer
+
+        def disable(self, name: str) -> bool:
+            for handler in self._handlers():
+                if handler.name == name:
+                    handler.enabled = False
+                    return True
+            return False
+
+        def chain(self) -> list:
+            return [handler.name for handler in self._handlers()]
+
+        def stats(self) -> list:
+            return [handler.handled for handler in self._handlers()] + [self.unhandled]
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      passes_on = [c for c in implementers(tree, "handle", exclude=("Support",)) if calls_attr(methods(c)["handle"], "handle")]
+      if not passes_on:
+          return ["Expected handler objects whose handle() passes unhandled tickets to the next handler's handle()."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: Who knows which handler should take a ticket? In this pattern, each handler only knows itself and the next
+    one.
+  2: A Handler has a name, a severity limit and a `successor`. handle() either answers or calls `self.successor.handle(...)`.
+  3: Support builds the chain once (bot -> agent -> manager) and keeps only the first handler.
+  4: Walk the chain by following successors to implement chain(), disable() and stats().
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Support
+      - chain
+      - disable
+      - handle
+      arguments:
+      - []
+      - []
+      - - bot
+      - - 0
+        - hi
+    expected:
+    - null
+    - - bot
+      - agent
+      - manager
+    - true
+    - 'agent: hi'
+  hidden:
+  - input:
+      operations:
+      - Support
+      - stats
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - - 0
+      - 0
+      - 0
+      - 0
+  - input:
+      operations:
+      - Support
+      - handle
+      - handle
+      - stats
+      arguments:
+      - []
+      - - 5
+        - x
+      - - 6
+        - y
+      - []
+    expected:
+    - null
+    - 'manager: x'
+    - 'unhandled: y'
+    - - 0
+      - 0
+      - 1
+      - 1
+  - input:
+      operations:
+      - Support
+      - disable
+      - handle
+      - stats
+      arguments:
+      - []
+      - - agent
+      - - 2
+        - z
+      - []
+    expected:
+    - null
+    - true
+    - 'manager: z'
+    - - 0
+      - 0
+      - 1
+      - 0
+  - input:
+      operations:
+      - Support
+      - disable
+      - chain
+      arguments:
+      - []
+      - - ceo
+      - []
+    expected:
+    - null
+    - false
+    - - bot
+      - agent
+      - manager
+  - input:
+      operations:
+      - Support
+      - disable
+      - handle
+      - stats
+      arguments:
+      - []
+      - - manager
+      - - 4
+        - late
+      - []
+    expected:
+    - null
+    - true
+    - 'unhandled: late'
+    - - 0
+      - 0
+      - 0
+      - 1
+  - input:
+      operations:
+      - Support
+      - handle
+      - handle
+      - handle
+      - handle
+      - stats
+      arguments:
+      - []
+      - - 0
+        - a
+      - - 1
+        - b
+      - - 2
+        - c
+      - - 3
+        - d
+      - []
+    expected:
+    - null
+    - 'bot: a'
+    - 'bot: b'
+    - 'agent: c'
+    - 'agent: d'
+    - - 2
+      - 2
+      - 0
+      - 0
+  - input:
+      operations:
+      - Support
+      - disable
+      - disable
+      - disable
+      - handle
+      - stats
+      arguments:
+      - []
+      - - bot
+      - - agent
+      - - manager
+      - - 1
+        - nobody
+      - []
+    expected:
+    - null
+    - true
+    - true
+    - true
+    - 'unhandled: nobody'
+    - - 0
+      - 0
+      - 0
+      - 1
+  - input:
+      operations:
+      - Support
+      - handle
+      - chain
+      arguments:
+      - []
+      - - -1
+        - negative
+      - []
+    expected:
+    - null
+    - 'bot: negative'
+    - - bot
+      - agent
+      - manager

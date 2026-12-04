@@ -1,0 +1,92 @@
+slug: count-vowels
+title: 'Debug: Count Vowels'
+difficulty: easy
+mode: debug
+concepts:
+- debug-conditions
+- strings
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `count_vowels` returns how many letters of `text` are vowels (a, e, i, o, u), counting
+    upper and lower case. Other characters (spaces, digits, punctuation) never count.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    text: Hello World
+  output: 3
+- input: &id002
+    text: sky
+  output: 0
+constraints:
+- 0 <= len(text) <= 10000
+- text has printable ASCII characters
+signature:
+  function: count_vowels
+  params:
+  - name: text
+    type: str
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_vowels(self, text: str) -> int:
+            count = 0
+            for ch in text:
+                if ch == "a" or "e" or "i" or "o" or "u":
+                    count += 1
+            return count
+reference_solution:
+  python: |
+    class Solution:
+        def count_vowels(self, text: str) -> int:
+            count = 0
+            for ch in text:
+                if ch.lower() in "aeiou":
+                    count += 1
+            return count
+bug:
+  lines:
+  - 5
+  summary: The condition `ch == "a" or "e" or ...` is always true ("e" is a non-empty string), so every character
+    is counted.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: The count is too high. For which characters is it too high?
+  2: It looks like every character is counted. When is the `if` false?
+  3: 'Line 5: Python reads it as `(ch == "a") or ("e") or ...`. What is the truth value of `"e"`?'
+  4: 'Test membership instead: `if ch.lower() in "aeiou":` (lower() handles capitals).'
+tests:
+  visible:
+  - input: *id001
+    expected: 3
+  - input: *id002
+    expected: 0
+  hidden:
+  - input:
+      text: ''
+    expected: 0
+  - input:
+      text: AEIOU
+    expected: 5
+  - input:
+      text: aeiou
+    expected: 5
+  - input:
+      text: xyz 123!
+    expected: 0
+  - input:
+      text: Banana
+    expected: 3
+  - input:
+      text: '  '
+    expected: 0
+  - input:
+      text: Queueing
+    expected: 5
+  - input:
+      text: MiXeD CaSe
+    expected: 4

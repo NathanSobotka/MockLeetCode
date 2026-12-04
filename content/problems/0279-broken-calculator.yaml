@@ -1,0 +1,103 @@
+slug: broken-calculator
+title: Broken Calculator
+difficulty: medium
+source: classic
+leetcode: {number: 991, url: "https://leetcode.com/problems/broken-calculator/"}
+lists: []
+concepts: [greedy]
+description: |
+  A calculator shows `start_value`. It can only **double** the number shown,
+  or **subtract 1** from it. Return the fewest operations needed to display
+  `target`.
+examples:
+  - input: {start_value: 4, target: 13}
+    output: 4
+    explanation: "4 → 8 → 7 → 14 → 13."
+  - input: {start_value: 9, target: 2}
+    output: 7
+    explanation: Only subtracting helps when the target is smaller.
+constraints:
+  - "1 <= start_value, target <= 10^9"
+signature:
+  function: broken_calc
+  params:
+    - {name: start_value, type: int}
+    - {name: target, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def broken_calc(self, start_value: int, target: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def broken_calc(self, start_value: int, target: int) -> int:
+            # work backwards from target: undo a double (halve) or undo a subtraction (add 1)
+            ops = 0
+            while target > start_value:
+                target = target // 2 if target % 2 == 0 else target + 1
+                ops += 1
+            return ops + start_value - target   # then only subtractions are left
+brute_force:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def broken_calc(self, start_value, target):
+            cap = 2 * max(start_value, target) + 2   # no optimal route goes far above this
+            dist = {start_value: 0}
+            q = deque([start_value])
+            while q:
+                x = q.popleft()
+                if x == target:
+                    return dist[x]
+                for y in (2 * x, x - 1):
+                    if 0 < y <= cap and y not in dist:
+                        dist[y] = dist[x] + 1
+                        q.append(y)
+generator: |
+  def generate(rng, size):
+      top = {"small": 30, "large": 3000, "max": 10**9}[size]
+      return {"start_value": rng.randint(1, top), "target": rng.randint(1, top)}
+complexity: {time: "O(log target)", space: "O(1)"}
+hints:
+  1: |
+    Going forward, it's hard to know when to double. Try thinking **backwards**
+    from the target: what are the reverse operations?
+  2: |
+    Backwards, the operations become "halve" (only for even numbers) and "add
+    1". While the target is bigger than the start: if it's even, halve it;
+    if it's odd, add 1. Halving early is always at least as good. Once the
+    target is ≤ start, only `start − target` subtractions remain.
+  3: |
+    start 4, target 13: 13 odd → 14, 14 → 7, 7 odd → 8, 8 → 4. 4 steps, then 0 more.
+  4: |
+    ```
+    while target > start:
+        target = target // 2 if even else target + 1; ops += 1
+    return ops + start - target
+    ```
+tests:
+  visible:
+    - input: {start_value: 4, target: 13}
+      expected: 4
+    - input: {start_value: 9, target: 2}
+      expected: 7
+  hidden:
+    - input: {start_value: 1, target: 1}
+      expected: 0
+    - input: {start_value: 1, target: 2}
+      expected: 1
+    - input: {start_value: 2, target: 1}
+      expected: 1
+    - input: {start_value: 1, target: 1023}
+      expected: 11
+    - input: {start_value: 5000, target: 1}
+      expected: 4999
+    - input: {start_value: 7, target: 20}
+      expected: 4
+    - input: {start_value: 6, target: 11}
+      expected: 2
+    - input: {start_value: 3, target: 97}
+      expected: 12

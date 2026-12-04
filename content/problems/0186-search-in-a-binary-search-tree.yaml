@@ -1,0 +1,144 @@
+slug: search-in-a-binary-search-tree
+title: Search in a Binary Search Tree
+difficulty: easy
+source: classic
+leetcode: {number: 700, url: "https://leetcode.com/problems/search-in-a-binary-search-tree/"}
+lists: []
+concepts: [trees, binary-search]
+description: |
+  Find the node whose value equals `val` in the binary search tree and return
+  the subtree rooted at it. Return an empty tree if there is no such node.
+examples:
+  - input: {root: [7, 3, 11, 1, 5], val: 3}
+    output: [3, 1, 5]
+  - input: {root: [7, 3, 11, 1, 5], val: 6}
+    output: []
+constraints:
+  - "1 <= number of nodes <= 5000"
+  - "1 <= values, val <= 10^7, values distinct"
+signature:
+  function: search_bst
+  params:
+    - {name: root, type: TreeNode}
+    - {name: val, type: int}
+  returns: TreeNode
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def search_bst(self, root: Optional[TreeNode], val: int) -> Optional[TreeNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def search_bst(self, root: Optional[TreeNode], val: int) -> Optional[TreeNode]:
+            node = root
+            while node and node.val != val:
+                node = node.left if val < node.val else node.right   # only one side can hold it
+            return node
+brute_force:
+  python: |
+    class Solution:
+        def search_bst(self, root, val):
+            stack = [root]
+            while stack:
+                n = stack.pop()
+                if n:
+                    if n.val == val:
+                        return n
+                    stack += [n.left, n.right]
+            return None
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 500), "max": 5000}[size]
+      values = rng.sample(range(1, 10**7), n + 1)
+      val = rng.choice(values[:n]) if rng.random() < 0.7 else values[n]
+      return {"root": random_bst(rng, values[:n]), "val": val}
+complexity: {time: "O(h)", space: "O(1)"}
+hints:
+  1: |
+    At any node, the BST ordering tells you which side `val` must be on, if
+    it's in the tree at all.
+  2: |
+    Start at the root: equal → found; smaller → go left; larger → go right.
+    If you fall off the tree, it isn't there.
+  3: |
+    val 3 in [7, 3, 11, 1, 5]: 3 < 7 → left → found 3; return that node, whose
+    subtree is [3, 1, 5].
+  4: |
+    ```
+    node = root
+    while node and node.val != val:
+        node = node.left if val < node.val else node.right
+    return node
+    ```
+tests:
+  visible:
+    - input: {root: [7, 3, 11, 1, 5], val: 3}
+      expected: [3, 1, 5]
+    - input: {root: [7, 3, 11, 1, 5], val: 6}
+      expected: []
+  hidden:
+    - input: {root: [1], val: 1}
+      expected: [1]
+    - input: {root: [1], val: 2}
+      expected: []
+    - input: {root: [7, 3, 11, 1, 5], val: 7}
+      expected: [7, 3, 11, 1, 5]
+    - input: {root: [7, 3, 11, 1, 5], val: 5}
+      expected: [5]
+    - input: {root: [7, 3, 11, 1, 5], val: 12}
+      expected: []
+    - input: {root: [20, 10, 30, null, 15, 25], val: 25}
+      expected: [25]
+    - input: {root: [4, 2, null, 1, 3], val: 2}
+      expected: [2, 1, 3]
+    - input: {root: [10000000, 5], val: 5}
+      expected: [5]

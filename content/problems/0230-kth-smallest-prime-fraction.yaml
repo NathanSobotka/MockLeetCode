@@ -1,0 +1,112 @@
+slug: kth-smallest-prime-fraction
+title: K-th Smallest Prime Fraction
+difficulty: medium
+source: classic
+leetcode: {number: 786, url: "https://leetcode.com/problems/k-th-smallest-prime-fraction/"}
+lists: []
+concepts: [heaps, binary-search]
+description: |
+  `arr` is sorted in increasing order and holds `1` followed by distinct
+  primes. For every pair `i < j`, consider the fraction `arr[i] / arr[j]`.
+  Return the `k`-th smallest of these fractions as `[numerator, denominator]`.
+examples:
+  - input: {arr: [1, 3, 7, 11], k: 4}
+    output: [1, 3]
+    explanation: "Sorted: 1/11, 1/7, 3/11, 1/3, 3/7, 7/11."
+  - input: {arr: [1, 5], k: 1}
+    output: [1, 5]
+constraints:
+  - "2 <= len(arr) <= 1000"
+  - "arr[0] == 1; the rest are distinct primes <= 3 * 10^4, increasing"
+  - "1 <= k <= n(n − 1) / 2"
+signature:
+  function: kth_smallest_prime_fraction
+  params:
+    - {name: arr, type: "list[int]"}
+    - {name: k, type: int}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def kth_smallest_prime_fraction(self, arr: List[int], k: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def kth_smallest_prime_fraction(self, arr: List[int], k: int) -> List[int]:
+            n = len(arr)
+            # For each denominator j, the smallest fraction is arr[0] / arr[j].
+            # Pop the smallest k − 1 times; after popping (i, j), push (i + 1, j).
+            heap = [(arr[0] / arr[j], 0, j) for j in range(1, n)]
+            heapq.heapify(heap)
+            for _ in range(k - 1):
+                _, i, j = heapq.heappop(heap)
+                if i + 1 < j:
+                    heapq.heappush(heap, (arr[i + 1] / arr[j], i + 1, j))
+            _, i, j = heap[0]
+            return [arr[i], arr[j]]
+brute_force:
+  python: |
+    from fractions import Fraction
+
+    class Solution:
+        def kth_smallest_prime_fraction(self, arr, k):
+            fr = sorted((Fraction(arr[i], arr[j]), arr[i], arr[j])
+                        for i in range(len(arr)) for j in range(i + 1, len(arr)))
+            return [fr[k - 1][1], fr[k - 1][2]]
+generator: |
+  PRIMES = [p for p in range(2, 30000) if all(p % d for d in range(2, int(p ** 0.5) + 1))]
+
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 6), "large": rng.randint(2, 60), "max": 1000}[size]
+      pool = PRIMES[:40] if size == "small" else PRIMES
+      arr = [1] + sorted(rng.sample(pool, n - 1))
+      total = n * (n - 1) // 2
+      k = rng.randint(1, total) if size != "max" else rng.randint(1, min(total, 2000))
+      return {"arr": arr, "k": k}
+complexity: {time: "O(k log n)", space: "O(n)"}
+hints:
+  1: |
+    Fix the denominator `arr[j]`. The fractions `arr[0]/arr[j], arr[1]/arr[j], …`
+    are increasing. So you have n − 1 sorted lists. What does "k-th smallest
+    across sorted lists" suggest?
+  2: |
+    A k-way merge with a **min-heap**: start with the first fraction of every
+    list, pop k − 1 times, and after popping `arr[i]/arr[j]` push
+    `arr[i+1]/arr[j]`. The top is then the k-th smallest.
+    (Distinct primes mean no two fractions are equal, so floats compare safely.)
+  3: |
+    [1, 3, 7, 11], k = 4: heap {1/3, 1/7, 1/11}. Pop 1/11 → push 3/11. Pop 1/7 → push
+    3/7. Pop 3/11 → push 7/11. Top: 1/3.
+    There is also a binary search on the value with a two-pointer count, O(n log W).
+  4: |
+    ```
+    heap = [(arr[0]/arr[j], 0, j) for j in 1..n-1]
+    repeat k-1 times: _, i, j = pop(); if i+1 < j: push((arr[i+1]/arr[j], i+1, j))
+    return [arr[top.i], arr[top.j]]
+    ```
+tests:
+  visible:
+    - input: {arr: [1, 3, 7, 11], k: 4}
+      expected: [1, 3]
+    - input: {arr: [1, 5], k: 1}
+      expected: [1, 5]
+  hidden:
+    - input: {arr: [1, 2], k: 1}
+      expected: [1, 2]
+    - input: {arr: [1, 2, 3], k: 1}
+      expected: [1, 3]
+    - input: {arr: [1, 2, 3], k: 3}
+      expected: [2, 3]
+    - input: {arr: [1, 2, 3, 5], k: 6}
+      expected: [2, 3]
+    - input: {arr: [1, 2, 3, 5], k: 4}
+      expected: [1, 2]
+    - input: {arr: [1, 13, 17, 19, 23], k: 7}
+      expected: [17, 23]
+    - input: {arr: [1, 29989, 29993], k: 3}
+      expected: [29989, 29993]
+    - input: {arr: [1, 2, 5, 11, 17, 29], k: 9}
+      expected: [5, 17]

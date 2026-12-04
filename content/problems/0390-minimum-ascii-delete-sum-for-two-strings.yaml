@@ -1,0 +1,111 @@
+slug: minimum-ascii-delete-sum-for-two-strings
+title: Minimum ASCII Delete Sum for Two Strings
+difficulty: medium
+source: classic
+leetcode: {number: 712, url: "https://leetcode.com/problems/minimum-ascii-delete-sum-for-two-strings/"}
+lists: []
+concepts: [dynamic-programming, strings]
+description: |
+  Delete characters from `s1` and `s2` until the two strings are equal.
+  Deleting a character costs its ASCII code. Return the minimum total cost.
+examples:
+  - input: {s1: "cab", s2: "bad"}
+    output: 393
+    explanation: "Keep \"b\": delete c and a from cab (196) and a and d from bad (197)."
+  - input: {s1: "aa", s2: "aa"}
+    output: 0
+constraints:
+  - "1 <= len(s1), len(s2) <= 1000; lowercase letters"
+signature:
+  function: minimum_delete_sum
+  params:
+    - {name: s1, type: str}
+    - {name: s2, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def minimum_delete_sum(self, s1: str, s2: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def minimum_delete_sum(self, s1: str, s2: str) -> int:
+            m = len(s2)
+            # prev[j]: cheapest way to make s1[:i] and s2[:j] equal
+            prev = [0] * (m + 1)
+            for j in range(m):
+                prev[j + 1] = prev[j] + ord(s2[j])          # delete all of s2[:j+1]
+            for a in s1:
+                cur = [prev[0] + ord(a)] + [0] * m
+                for j in range(m):
+                    if a == s2[j]:
+                        cur[j + 1] = prev[j]                 # keep both letters for free
+                    else:
+                        cur[j + 1] = min(prev[j + 1] + ord(a),        # delete a
+                                         cur[j] + ord(s2[j]))         # delete s2[j]
+                prev = cur
+            return prev[m]
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def minimum_delete_sum(self, s1, s2):
+            @lru_cache(maxsize=None)
+            def best_kept(i, j):              # max ASCII sum of a common subsequence of the suffixes
+                if i == len(s1) or j == len(s2):
+                    return 0
+                if s1[i] == s2[j]:
+                    return ord(s1[i]) + best_kept(i + 1, j + 1)
+                return max(best_kept(i + 1, j), best_kept(i, j + 1))
+            return sum(map(ord, s1)) + sum(map(ord, s2)) - 2 * best_kept(0, 0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 40), "max": 1000}[size]
+      m = {"small": rng.randint(1, 7), "large": rng.randint(1, 40), "max": 1000}[size]
+      pool = rng.choice(["az", "abc", "abcdefghijklmnopqrstuvwxyz"])
+      return {"s1": "".join(rng.choice(pool) for _ in range(n)),
+              "s2": "".join(rng.choice(pool) for _ in range(m))}
+complexity: {time: "O(n · m)", space: "O(m)"}
+hints:
+  1: |
+    Like making two strings equal by deletions, but now letters have different
+    prices. Does "keep the longest common subsequence" still work?
+  2: |
+    Not quite: keep the common subsequence with the largest **ASCII sum**
+    instead. Or DP directly: `cost[i][j]` = cheapest way to equalise the prefixes;
+    equal letters cost nothing extra, otherwise delete one of the two letters
+    (whichever is cheaper overall).
+  3: |
+    "cab" / "bad": the total ASCII is 294 + 295 = 589. The common subsequences are
+    "a" (97) and "b" (98). Keeping "b" removes everything else: 589 − 2 · 98 = 393.
+  4: |
+    ```
+    prev[j] = cost of deleting s2[:j]
+    for a in s1: cur[0] = prev[0] + ord(a)
+        cur[j+1] = prev[j] if a == s2[j] else min(prev[j+1] + ord(a), cur[j] + ord(s2[j]))
+    ```
+tests:
+  visible:
+    - input: {s1: "cab", s2: "bad"}
+      expected: 393
+    - input: {s1: "aa", s2: "aa"}
+      expected: 0
+  hidden:
+    - input: {s1: "a", s2: "b"}
+      expected: 195
+    - input: {s1: "z", s2: "z"}
+      expected: 0
+    - input: {s1: "abc", s2: "xyz"}
+      expected: 657
+    - input: {s1: "ab", s2: "ba"}
+      expected: 194
+    - input: {s1: "zza", s2: "azz"}
+      expected: 194
+    - input: {s1: "rope", s2: "pore"}
+      expected: 446
+    - input: {s1: "delta", s2: "tilde"}
+      expected: 650
+    - input: {s1: "mississippi", s2: "missouri"}
+      expected: 1006

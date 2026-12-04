@@ -1,0 +1,134 @@
+slug: count-in-range
+title: 'Debug: Count in Range'
+difficulty: easy
+mode: debug
+concepts:
+- debug-conditions
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `count_in_range` returns how many `values` lie between `low` and `high`, **including**
+    both ends.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    values:
+    - 1
+    - 5
+    - 10
+    low: 1
+    high: 10
+  output: 3
+- input: &id002
+    values:
+    - 3
+    - 4
+    low: 0
+    high: 9
+  output: 2
+constraints: []
+signature:
+  function: count_in_range
+  params:
+  - name: values
+    type: list[int]
+  - name: low
+    type: int
+  - name: high
+    type: int
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def count_in_range(self, values: List[int], low: int, high: int) -> int:
+            count = 0
+            for v in values:
+                if low < v < high:
+                    count += 1
+            return count
+reference_solution:
+  python: |
+    class Solution:
+        def count_in_range(self, values: List[int], low: int, high: int) -> int:
+            count = 0
+            for v in values:
+                if low <= v <= high:
+                    count += 1
+            return count
+bug:
+  lines:
+  - 5
+  summary: The comparison uses `<` on both sides, so values equal to low or high are left out.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: The count is too low only for some inputs. Look for values sitting exactly on a boundary.
+  2: The spec says both ends are included. Which comparison excludes them?
+  3: 'Line 5: `low < v < high` is a strict test.'
+  4: Use `low <= v <= high`.
+tests:
+  visible:
+  - input: *id001
+    expected: 3
+  - input: *id002
+    expected: 2
+  hidden:
+  - input:
+      values: []
+      low: 0
+      high: 5
+    expected: 0
+  - input:
+      values:
+      - 5
+      low: 5
+      high: 5
+    expected: 1
+  - input:
+      values:
+      - 0
+      - 10
+      low: 1
+      high: 9
+    expected: 0
+  - input:
+      values:
+      - -2
+      - -1
+      - 0
+      low: -1
+      high: 0
+    expected: 2
+  - input:
+      values:
+      - 7
+      - 7
+      - 7
+      low: 7
+      high: 8
+    expected: 3
+  - input:
+      values:
+      - 1
+      - 2
+      - 3
+      low: 4
+      high: 9
+    expected: 0
+  - input:
+      values:
+      - 2
+      - 9
+      - 4
+      low: 2
+      high: 9
+    expected: 3
+  - input:
+      values:
+      - 100
+      low: 0
+      high: 99
+    expected: 0

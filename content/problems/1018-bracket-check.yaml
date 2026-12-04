@@ -1,0 +1,97 @@
+slug: bracket-check
+title: 'Debug: Bracket Check'
+difficulty: medium
+mode: debug
+concepts:
+- debug-conditions
+- stacks
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `balanced` returns True if every bracket in `code` ( `()[]{}` ) is closed by the right
+    kind in the right order. Other characters are ignored.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    code: f(a[0])
+  output: true
+- input: &id002
+    code: ((
+  output: false
+constraints: []
+signature:
+  function: balanced
+  params:
+  - name: code
+    type: str
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def balanced(self, code: str) -> bool:
+            pairs = {")": "(", "]": "[", "}": "{"}
+            stack = []
+            for ch in code:
+                if ch in "([{":
+                    stack.append(ch)
+                elif ch in pairs:
+                    if not stack or stack.pop() != pairs[ch]:
+                        return False
+            return True
+reference_solution:
+  python: |
+    class Solution:
+        def balanced(self, code: str) -> bool:
+            pairs = {")": "(", "]": "[", "}": "{"}
+            stack = []
+            for ch in code:
+                if ch in "([{":
+                    stack.append(ch)
+                elif ch in pairs:
+                    if not stack or stack.pop() != pairs[ch]:
+                        return False
+            return not stack
+bug:
+  lines:
+  - 11
+  summary: Brackets that are opened but never closed are left on the stack, yet the function returns True.
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Inputs with extra opening brackets are reported as balanced.
+  2: After the loop, what could still be on the stack, and what does that mean?
+  3: Line 11 returns True without looking at the stack.
+  4: Return `not stack` (balanced only if nothing is left open).
+tests:
+  visible:
+  - input: *id001
+    expected: true
+  - input: *id002
+    expected: false
+  hidden:
+  - input:
+      code: ''
+    expected: true
+  - input:
+      code: ()
+    expected: true
+  - input:
+      code: )(
+    expected: false
+  - input:
+      code: '{[()]}'
+    expected: true
+  - input:
+      code: '{[(])}'
+    expected: false
+  - input:
+      code: x = [1, 2
+    expected: false
+  - input:
+      code: if (a) { b[1]; }
+    expected: true
+  - input:
+      code: ((())
+    expected: false

@@ -1,0 +1,168 @@
+slug: recover-binary-search-tree
+title: Recover Binary Search Tree
+difficulty: hard
+source: classic
+leetcode: {number: 99, url: "https://leetcode.com/problems/recover-binary-search-tree/"}
+lists: []
+concepts: [trees]
+description: |
+  Exactly two nodes of a binary search tree had their **values swapped** by
+  mistake. Fix the tree **in place** by swapping those two values back,
+  without changing its structure. The function returns nothing; the tree at
+  `root` is checked afterwards.
+
+  Bonus: O(1) extra space (Morris traversal).
+examples:
+  - input: {root: [5, 8, 3, 2]}
+    output: [5, 3, 8, 2]
+    explanation: "Values 3 and 8 were swapped."
+  - input: {root: [3, 1, 2]}
+    output: [2, 1, 3]
+constraints:
+  - "2 <= number of nodes <= 1000"
+  - "-2^31 <= val <= 2^31 - 1, distinct"
+signature:
+  function: recover_tree
+  params:
+    - {name: root, type: TreeNode}
+  returns: TreeNode
+  mutates: root
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def recover_tree(self, root: Optional[TreeNode]) -> None:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def recover_tree(self, root: Optional[TreeNode]) -> None:
+            first = second = prev = None
+            stack, node = [], root
+            while stack or node:            # in-order should be increasing; find the two "drops"
+                while node:
+                    stack.append(node)
+                    node = node.left
+                node = stack.pop()
+                if prev and prev.val > node.val:
+                    if not first:
+                        first = prev        # the first drop's larger value is out of place
+                    second = node           # the last drop's smaller value is out of place
+                prev = node
+                node = node.right
+            first.val, second.val = second.val, first.val
+brute_force:
+  python: |
+    class Solution:
+        def recover_tree(self, root):
+            nodes = []
+            def walk(n):
+                if n:
+                    walk(n.left)
+                    nodes.append(n)
+                    walk(n.right)
+            walk(root)
+            for n, v in zip(nodes, sorted(n.val for n in nodes)):
+                n.val = v
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 8), "large": rng.randint(2, 300), "max": 1000}[size]
+      values = rng.sample(range(-2**31, 2**31) if size != "small" else range(0, 30), n)
+      tree = random_bst(rng, values)
+      spots = [i for i, v in enumerate(tree) if v is not None]
+      i, j = rng.sample(spots, 2)
+      tree[i], tree[j] = tree[j], tree[i]
+      return {"root": tree}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    The in-order traversal of a valid BST is strictly increasing. What does it
+    look like after two values are swapped?
+  2: |
+    It has one or two places where a value is bigger than the next one (a
+    "drop"). The **first** misplaced node is the larger value at the first drop;
+    the **second** is the smaller value at the last drop. Swap their values.
+  3: |
+    [5, 8, 3, 2]: in-order 2, 8, 5, 3. Drops: 8 > 5 and 5 > 3. First = 8 (larger
+    value of the first drop), second = 3 (smaller value of the last drop) → swap.
+    [3, 1, 2]: in-order 1, 3, 2 has a single drop (adjacent nodes were swapped):
+    first = 3, second = 2.
+  4: |
+    ```
+    for node in inorder:
+        if prev and prev.val > node.val:
+            if not first: first = prev
+            second = node
+        prev = node
+    swap(first.val, second.val)
+    ```
+tests:
+  visible:
+    - input: {root: [5, 8, 3, 2]}
+      expected: [5, 3, 8, 2]
+    - input: {root: [3, 1, 2]}
+      expected: [2, 1, 3]
+  hidden:
+    - input: {root: [1, 2]}
+      expected: [2, 1]
+    - input: {root: [2, null, 1]}
+      expected: [1, null, 2]
+    - input: {root: [2, 3, 1]}
+      expected: [2, 1, 3]
+    - input: {root: [10, 5, 15, 3, 12, 7, 18]}
+      expected: [10, 5, 15, 3, 7, 12, 18]
+    - input: {root: [10, 5, 15, 18, 7, 12, 3]}
+      expected: [10, 5, 15, 3, 7, 12, 18]
+    - input: {root: [4, 2, 6, 1, 5, 3, 7]}
+      expected: [4, 2, 6, 1, 3, 5, 7]
+    - input: {root: [50, 30, 70, 20, 60, 40, 80]}
+      expected: [50, 30, 70, 20, 40, 60, 80]
+    - input: {root: [-2147483648, 2147483647]}
+      expected: [2147483647, -2147483648]

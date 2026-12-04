@@ -1,0 +1,114 @@
+slug: replace-words
+title: Replace Words
+difficulty: medium
+source: classic
+leetcode: {number: 648, url: "https://leetcode.com/problems/replace-words/"}
+lists: []
+concepts: [trees, strings, hash-maps]
+description: |
+  `dictionary` is a list of **roots** (short words). In `sentence` (words
+  separated by single spaces), replace every word that starts with some root
+  by that root. If several roots fit a word, use the **shortest** one.
+  Return the new sentence.
+examples:
+  - input: {dictionary: [re, run, sun], sentence: "the runner returned sunburnt"}
+    output: "the run re sun"
+  - input: {dictionary: [x, xy], sentence: "xylophone yes"}
+    output: "x yes"
+constraints:
+  - "1 <= len(dictionary) <= 1000, 1 <= root length <= 100"
+  - "1 <= len(sentence) <= 10^6; lowercase letters and single spaces"
+signature:
+  function: replace_words
+  params:
+    - {name: dictionary, type: "list[str]"}
+    - {name: sentence, type: str}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def replace_words(self, dictionary: List[str], sentence: str) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def replace_words(self, dictionary: List[str], sentence: str) -> str:
+            trie = {}
+            for root in dictionary:
+                node = trie
+                for ch in root:
+                    node = node.setdefault(ch, {})
+                node["$"] = root
+
+            def shorten(word):
+                node = trie
+                for ch in word:            # walk the trie; stop at the first complete root
+                    if "$" in node:
+                        return node["$"]
+                    node = node.get(ch)
+                    if node is None:
+                        return word
+                return node.get("$", word)
+
+            return " ".join(shorten(w) for w in sentence.split(" "))
+brute_force:
+  python: |
+    class Solution:
+        def replace_words(self, dictionary, sentence):
+            out = []
+            for w in sentence.split(" "):
+                fits = [r for r in dictionary if w.startswith(r)]
+                out.append(min(fits, key=len) if fits else w)
+            return " ".join(out)
+generator: |
+  def generate(rng, size):
+      letters = "ab" if size == "small" else "abcd"
+      roots = {"small": rng.randint(1, 4), "large": rng.randint(1, 100), "max": 1000}[size]
+      words = {"small": rng.randint(1, 5), "large": rng.randint(1, 300), "max": 100000}[size]
+      dictionary = sorted({"".join(rng.choice(letters) for _ in range(rng.randint(1, 4 if size == "small" else 8))) for _ in range(roots)})
+      sentence = " ".join("".join(rng.choice(letters) for _ in range(rng.randint(1, 9))) for _ in range(words))
+      return {"dictionary": dictionary, "sentence": sentence}
+complexity: {time: "O(total letters in dictionary + sentence)", space: "O(total letters in dictionary)"}
+hints:
+  1: |
+    For each word you need the shortest root that is a prefix of it. Checking
+    every root against every word is slow. What structure answers "which stored
+    words are prefixes of this word?" in one walk?
+  2: |
+    Put the roots in a **trie**. For each word, walk the trie letter by letter
+    and stop at the **first** node that ends a root: that's the shortest one.
+    If the walk falls off the trie, keep the word.
+  3: |
+    Roots re, run, sun. "returned": r → e ends "re" → replace with "re".
+    "runner": r → u → n ends "run". "the": no t branch → keep.
+  4: |
+    ```
+    build trie from dictionary
+    for word in sentence.split(" "):
+        node = trie
+        for ch in word: if node.end: use root; node = node[ch] or keep word
+    join with spaces
+    ```
+tests:
+  visible:
+    - input: {dictionary: [re, run, sun], sentence: "the runner returned sunburnt"}
+      expected: "the run re sun"
+    - input: {dictionary: [x, xy], sentence: "xylophone yes"}
+      expected: "x yes"
+  hidden:
+    - input: {dictionary: [a], sentence: "a"}
+      expected: "a"
+    - input: {dictionary: [abc], sentence: "ab"}
+      expected: "ab"
+    - input: {dictionary: [abc], sentence: "abc abcd ab"}
+      expected: "abc abc ab"
+    - input: {dictionary: [cat, ca, c], sentence: "cattle cab"}
+      expected: "c c"
+    - input: {dictionary: [dog], sentence: "hot dogs and doggo"}
+      expected: "hot dog and dog"
+    - input: {dictionary: [b, ba, bat], sentence: "bat bath b"}
+      expected: "b b b"
+    - input: {dictionary: [zz, q], sentence: "quiet zzz zebra"}
+      expected: "q zz zebra"
+    - input: {dictionary: [pre, post, sub], sentence: "prefix postfix subway superb premium"}
+      expected: "pre post sub superb pre"

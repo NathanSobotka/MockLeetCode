@@ -1,0 +1,120 @@
+slug: sort-list
+title: Sort List
+difficulty: medium
+source: classic
+leetcode: {number: 148, url: "https://leetcode.com/problems/sort-list/"}
+lists: []
+concepts: [linked-lists, two-pointers]
+description: |
+  Sort the linked list in increasing order and return its head. Aim for
+  O(n log n) time. (Bonus: O(1) extra memory.)
+examples:
+  - input: {head: [7, -2, 5, 0]}
+    output: [-2, 0, 5, 7]
+  - input: {head: [3, 3, 1]}
+    output: [1, 3, 3]
+constraints:
+  - "0 <= number of nodes <= 5 * 10^4"
+  - "-10^5 <= val <= 10^5"
+signature:
+  function: sort_list
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def sort_list(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def sort_list(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            # merge sort: split at the middle, sort both halves, merge them
+            if not head or not head.next:
+                return head
+            slow, fast = head, head.next
+            while fast and fast.next:
+                slow, fast = slow.next, fast.next.next
+            second = slow.next
+            slow.next = None
+            left = self.sort_list(head)
+            right = self.sort_list(second)
+            dummy = tail = ListNode()
+            while left and right:
+                if left.val <= right.val:
+                    tail.next, left = left, left.next
+                else:
+                    tail.next, right = right, right.next
+                tail = tail.next
+            tail.next = left or right
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def sort_list(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            for i in range(len(vals)):            # selection sort: obviously correct
+                j = min(range(i, len(vals)), key=vals.__getitem__)
+                vals[i], vals[j] = vals[j], vals[i]
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 2000), "max": 50000}[size]
+      span = 5 if size == "small" else 10**5
+      return {"head": [rng.randint(-span, span) for _ in range(n)]}
+complexity: {time: "O(n log n)", space: "O(log n) recursion"}
+hints:
+  1: |
+    Which O(n log n) sort only needs to walk forwards and never jumps to
+    random positions?
+  2: |
+    **Merge sort** fits linked lists well: find the middle with slow/fast
+    pointers, cut the list in two, sort each half recursively, then merge two
+    sorted lists (as in Merge Two Sorted Lists).
+  3: |
+    [7, −2, 5, 0] → [7, −2] and [5, 0] → [−2, 7] and [0, 5] → merge →
+    [−2, 0, 5, 7].
+    Start fast at `head.next` so a 2-node list splits into 1 + 1, not 2 + 0.
+  4: |
+    ```
+    sort(head):
+        if not head or not head.next: return head
+        slow, fast = head, head.next; advance to middle
+        second = slow.next; slow.next = None
+        return merge(sort(head), sort(second))
+    ```
+tests:
+  visible:
+    - input: {head: [7, -2, 5, 0]}
+      expected: [-2, 0, 5, 7]
+    - input: {head: [3, 3, 1]}
+      expected: [1, 3, 3]
+  hidden:
+    - input: {head: []}
+      expected: []
+    - input: {head: [1]}
+      expected: [1]
+    - input: {head: [2, 1]}
+      expected: [1, 2]
+    - input: {head: [1, 2, 3, 4]}
+      expected: [1, 2, 3, 4]
+    - input: {head: [4, 3, 2, 1]}
+      expected: [1, 2, 3, 4]
+    - input: {head: [0, 0, 0]}
+      expected: [0, 0, 0]
+    - input: {head: [100000, -100000, 0, 99999, -99999]}
+      expected: [-100000, -99999, 0, 99999, 100000]
+    - input: {head: [6, 1, 8, 3, 3, 9, 0, 2, 7]}
+      expected: [0, 1, 2, 3, 3, 6, 7, 8, 9]

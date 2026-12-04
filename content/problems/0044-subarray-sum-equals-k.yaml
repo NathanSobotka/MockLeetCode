@@ -1,0 +1,119 @@
+slug: subarray-sum-equals-k
+title: Subarray Sum Equals K
+difficulty: medium
+source: classic
+leetcode: {number: 560, url: "https://leetcode.com/problems/subarray-sum-equals-k/"}
+lists: []
+concepts: [hash-maps, arrays]
+description: |
+  Given a list of integers `nums` (which may include negatives) and an integer
+  `k`, count how many **contiguous**, non-empty stretches of `nums` add up to
+  exactly `k`.
+
+  Different start or end positions count as different stretches, even if they
+  contain the same values.
+examples:
+  - input: {nums: [2, -1, 3, 1, -2], k: 3}
+    output: 3
+    explanation: "The stretches [3], [-1, 3, 1] and the whole list [2, -1, 3, 1, -2] each sum to 3."
+  - input: {nums: [0, 0], k: 0}
+    output: 3
+    explanation: "[0] (first), [0] (second) and [0, 0]."
+constraints:
+  - "1 <= len(nums) <= 20000"
+  - "-1000 <= nums[i] <= 1000"
+  - "-10^7 <= k <= 10^7"
+signature:
+  function: subarray_sum
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def subarray_sum(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def subarray_sum(self, nums: List[int], k: int) -> int:
+            # a stretch (i, j] sums to k exactly when prefix[j] - prefix[i] == k
+            seen = {0: 1}  # prefix sum -> how many times it has occurred
+            prefix = count = 0
+            for x in nums:
+                prefix += x
+                count += seen.get(prefix - k, 0)
+                seen[prefix] = seen.get(prefix, 0) + 1
+            return count
+brute_force:
+  python: |
+    class Solution:
+        def subarray_sum(self, nums, k):
+            count = 0
+            for i in range(len(nums)):
+                for j in range(i + 1, len(nums) + 1):
+                    if sum(nums[i:j]) == k:
+                        count += 1
+            return count
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 20000}[size]
+      span = 3 if size == "small" else 1000
+      nums = [rng.randint(-span, span) for _ in range(n)]
+      if rng.random() < 0.5:
+          i = rng.randrange(n)
+          j = rng.randint(i, n - 1)
+          k = sum(nums[i:j + 1])  # make sure at least one stretch matches
+      else:
+          k = rng.randint(-3 * span, 3 * span)
+      return {"nums": nums, "k": k}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    The sum of the stretch from i+1 to j equals prefix[j] − prefix[i], where
+    prefix[x] is the sum of the first x values. What condition on prefix sums
+    means "this stretch sums to k"?
+  2: |
+    Walk once, keeping the running prefix sum. Store in a **hash map** how many
+    times each prefix sum has occurred so far. At each step, every earlier
+    prefix equal to `prefix − k` starts a matching stretch.
+  3: |
+    nums = [0, 0], k = 0. Start with {0: 1}.
+    x = 0: prefix 0, need 0 → +1 (count 1), map {0: 2}.
+    x = 0: prefix 0, need 0 → +2 (count 3), map {0: 3}. Answer 3.
+    Seeding the map with {0: 1} accounts for stretches starting at index 0.
+  4: |
+    ```
+    seen = {0: 1}; prefix = 0; count = 0
+    for x in nums:
+        prefix += x
+        count += seen.get(prefix - k, 0)
+        seen[prefix] += 1
+    return count
+    ```
+tests:
+  visible:
+    - input: {nums: [2, -1, 3, 1, -2], k: 3}
+      expected: 3
+    - input: {nums: [0, 0], k: 0}
+      expected: 3
+  hidden:
+    - input: {nums: [5], k: 5}
+      expected: 1
+    - input: {nums: [5], k: 4}
+      expected: 0
+    - input: {nums: [1, 1, 1, 1], k: 2}
+      expected: 3
+    - input: {nums: [-1, -1, 1], k: 0}
+      expected: 1
+    - input: {nums: [3, -3, 3, -3], k: 0}
+      expected: 4
+    - input: {nums: [1000, -1000, 1000], k: 1000}
+      expected: 3
+    - input: {nums: [4, 2, -2, 1, 3], k: 4}
+      expected: 4
+    - input: {nums: [0, 0, 0, 0], k: 0}
+      expected: 10
+    - input: {nums: [1, 2, 3], k: -1}
+      expected: 0

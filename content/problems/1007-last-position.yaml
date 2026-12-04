@@ -1,0 +1,130 @@
+slug: last-position
+title: 'Debug: Last Position'
+difficulty: easy
+mode: debug
+concepts:
+- debug-off-by-one
+- arrays
+description: |
+  **This program has a bug.** Find it and fix it: change as little as you can.
+
+  `last_position` returns the index of the **last** occurrence of `target` in `items`,
+    or -1 if it isn't there.
+
+  Use **Run** to see which visible test fails, then find the line responsible.
+examples:
+- input: &id001
+    items:
+    - 4
+    - 2
+    - 4
+    - 1
+    target: 4
+  output: 2
+- input: &id002
+    items:
+    - 1
+    - 2
+    - 3
+    target: 9
+  output: -1
+constraints:
+- 0 <= len(items) <= 10000
+signature:
+  function: last_position
+  params:
+  - name: items
+    type: list[int]
+  - name: target
+    type: int
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def last_position(self, items: List[int], target: int) -> int:
+            found = -1
+            for i, x in enumerate(items):
+                if x == target:
+                    found = i
+                    break
+            return found
+reference_solution:
+  python: |
+    class Solution:
+        def last_position(self, items: List[int], target: int) -> int:
+            found = -1
+            for i, x in enumerate(items):
+                if x == target:
+                    found = i
+            return found
+bug:
+  lines:
+  - 7
+  summary: The `break` stops at the first match, so it returns the first occurrence, not the last.
+complexity:
+  time: O(n)
+  space: O(1)
+hints:
+  1: Failing cases contain the target more than once. Which index does the code return?
+  2: It returns the first match. What stops the loop early?
+  3: 'Line 7: `break` exits as soon as one match is found.'
+  4: Remove the `break` so later matches overwrite `found` (or loop from the end).
+tests:
+  visible:
+  - input: *id001
+    expected: 2
+  - input: *id002
+    expected: -1
+  hidden:
+  - input:
+      items: []
+      target: 1
+    expected: -1
+  - input:
+      items:
+      - 5
+      target: 5
+    expected: 0
+  - input:
+      items:
+      - 5
+      - 5
+      - 5
+      target: 5
+    expected: 2
+  - input:
+      items:
+      - 1
+      - 2
+      - 3
+      target: 3
+    expected: 2
+  - input:
+      items:
+      - 7
+      - 1
+      - 7
+      - 1
+      target: 1
+    expected: 3
+  - input:
+      items:
+      - 0
+      - 0
+      target: 0
+    expected: 1
+  - input:
+      items:
+      - 2
+      - 3
+      - 2
+      - 3
+      - 2
+      target: 2
+    expected: 4
+  - input:
+      items:
+      - 9
+      - 8
+      target: 9
+    expected: 0

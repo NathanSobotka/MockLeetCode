@@ -1,0 +1,106 @@
+slug: assign-cookies
+title: Assign Cookies
+difficulty: easy
+source: classic
+leetcode: {number: 455, url: "https://leetcode.com/problems/assign-cookies/"}
+lists: []
+concepts: [greedy, two-pointers]
+description: |
+  Child `i` is happy with a cookie of size at least `greed[i]`. You have
+  cookies of sizes `sizes[j]`; each child gets at most one cookie and each
+  cookie goes to at most one child. Return the largest number of happy
+  children.
+examples:
+  - input: {greed: [3, 1, 4], sizes: [2, 3]}
+    output: 2
+    explanation: "Give 2 to the child wanting 1 and 3 to the child wanting 3."
+  - input: {greed: [5], sizes: [1, 2]}
+    output: 0
+constraints:
+  - "1 <= len(greed) <= 3 * 10^4; 0 <= len(sizes) <= 3 * 10^4"
+  - "1 <= greed[i], sizes[j] <= 2^31 - 1"
+signature:
+  function: find_content_children
+  params:
+    - {name: greed, type: "list[int]"}
+    - {name: sizes, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_content_children(self, greed: List[int], sizes: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_content_children(self, greed: List[int], sizes: List[int]) -> int:
+            greed, sizes = sorted(greed), sorted(sizes)
+            child = 0
+            for cookie in sizes:                 # smallest cookies first
+                if child < len(greed) and cookie >= greed[child]:
+                    child += 1                   # satisfies the least greedy unhappy child
+            return child
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def find_content_children(self, greed, sizes):
+            @lru_cache(maxsize=None)
+            def best(i, used):                   # children i.., cookies in `used` are taken
+                if i == len(greed):
+                    return 0
+                out = best(i + 1, used)          # child i gets nothing
+                for j in range(len(sizes)):
+                    if not used >> j & 1 and sizes[j] >= greed[i]:
+                        out = max(out, 1 + best(i + 1, used | 1 << j))
+                return out
+            return best(0, 0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 8), "max": 30000}[size]
+      m = {"small": rng.randint(0, 6), "large": rng.randint(0, 8), "max": 30000}[size]
+      top = 8 if size == "small" else 2**31 - 1
+      return {"greed": [rng.randint(1, top) for _ in range(n)], "sizes": [rng.randint(1, top) for _ in range(m)]}
+complexity: {time: "O(n log n + m log m)", space: "O(n + m) for sorting"}
+hints:
+  1: |
+    A big cookie given to a child who'd be happy with a small one is wasted.
+    Which child should the smallest cookie go to?
+  2: |
+    Sort both lists. Walk through cookies from smallest; give each one to the
+    least greedy child still waiting if it's big enough, otherwise throw it
+    away (it can't satisfy anyone greedier either).
+  3: |
+    greed [1, 3, 4], sizes [2, 3]: cookie 2 ≥ 1 → child 1 happy. Cookie 3 ≥ 3 →
+    child 3 happy. 2 children.
+  4: |
+    ```
+    sort greed, sizes; child = 0
+    for c in sizes:
+        if child < len(greed) and c >= greed[child]: child += 1
+    return child
+    ```
+tests:
+  visible:
+    - input: {greed: [3, 1, 4], sizes: [2, 3]}
+      expected: 2
+    - input: {greed: [5], sizes: [1, 2]}
+      expected: 0
+  hidden:
+    - input: {greed: [1], sizes: []}
+      expected: 0
+    - input: {greed: [1], sizes: [1]}
+      expected: 1
+    - input: {greed: [2, 2], sizes: [2]}
+      expected: 1
+    - input: {greed: [1, 1, 1], sizes: [5, 5, 5, 5]}
+      expected: 3
+    - input: {greed: [10, 9, 8], sizes: [1, 2, 3]}
+      expected: 0
+    - input: {greed: [2147483647], sizes: [2147483647]}
+      expected: 1
+    - input: {greed: [4, 7, 2, 9], sizes: [6, 8, 1, 3]}
+      expected: 3
+    - input: {greed: [5, 5, 1, 6], sizes: [5, 2, 7]}
+      expected: 3

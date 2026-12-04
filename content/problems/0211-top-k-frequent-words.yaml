@@ -1,0 +1,92 @@
+slug: top-k-frequent-words
+title: Top K Frequent Words
+difficulty: medium
+source: classic
+leetcode: {number: 692, url: "https://leetcode.com/problems/top-k-frequent-words/"}
+lists: []
+concepts: [heaps, hash-maps, strings]
+description: |
+  Return the `k` most frequent words in `words`, from most to least frequent.
+  Words with the same frequency are ordered **alphabetically**. Aim for
+  O(n log k).
+examples:
+  - input: {words: [sun, moon, sun, star, moon, sun], k: 2}
+    output: [sun, moon]
+  - input: {words: [b, a, c, b, a], k: 3}
+    output: [a, b, c]
+    explanation: "a and b both appear twice; a comes first alphabetically."
+constraints:
+  - "1 <= len(words) <= 500, lowercase words of length 1..10"
+  - "1 <= k <= number of distinct words"
+signature:
+  function: top_k_frequent
+  params:
+    - {name: words, type: "list[str]"}
+    - {name: k, type: int}
+  returns: "list[str]"
+starter_code:
+  python: |
+    class Solution:
+        def top_k_frequent(self, words: List[str], k: int) -> List[str]:
+            pass
+reference_solution:
+  python: |
+    import heapq
+    from collections import Counter
+
+    class Solution:
+        def top_k_frequent(self, words: List[str], k: int) -> List[str]:
+            counts = Counter(words)
+            # smallest (−count, word) pairs = most frequent, then alphabetical
+            return [w for _, w in heapq.nsmallest(k, ((-c, w) for w, c in counts.items()))]
+brute_force:
+  python: |
+    class Solution:
+        def top_k_frequent(self, words, k):
+            distinct = sorted(set(words))
+            return sorted(distinct, key=lambda w: -words.count(w))[:k]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 200), "max": 500}[size]
+      vocab = ["a", "b", "ab", "ba"] if size == "small" else ["".join(rng.choice("abcde") for _ in range(rng.randint(1, 4))) for _ in range(40)]
+      words = [rng.choice(vocab) for _ in range(n)]
+      return {"words": words, "k": rng.randint(1, len(set(words)))}
+complexity: {time: "O(n log k)", space: "O(n)"}
+hints:
+  1: |
+    Count first. Then you need the top k by (frequency descending, word
+    ascending). How can one sort key express both?
+  2: |
+    Use the key `(−count, word)`: smaller means more frequent, and among equal
+    counts, alphabetically earlier. Take the k smallest keys with a heap
+    (`heapq.nsmallest`) or by sorting.
+  3: |
+    [b, a, c, b, a]: counts a 2, b 2, c 1 → keys (−2, a), (−2, b), (−1, c) → a, b, c.
+  4: |
+    ```
+    counts = Counter(words)
+    return [w for _, w in nsmallest(k, [(-c, w) for w, c in counts.items()])]
+    ```
+tests:
+  visible:
+    - input: {words: [sun, moon, sun, star, moon, sun], k: 2}
+      expected: ["sun", "moon"]
+    - input: {words: [b, a, c, b, a], k: 3}
+      expected: ["a", "b", "c"]
+  hidden:
+    - input: {words: [x], k: 1}
+      expected: ["x"]
+    - input: {words: [z, y, x], k: 2}
+      expected: ["x", "y"]
+    - input: {words: [aa, a, aa, a], k: 1}
+      expected: ["a"]
+    - input: {words: [car, cat, car, cab, cat, car], k: 3}
+      expected: ["car", "cat", "cab"]
+    - input: {words: [one, two, two, three, three, three], k: 2}
+      expected: ["three", "two"]
+    - input: {words: [q, q, w, w, e, e, r], k: 4}
+      expected: ["e", "q", "w", "r"]
+    - input: {words: [apple, apply, apple, apply, ape], k: 2}
+      expected: ["apple", "apply"]
+    - input: {words: [m, n, o, p, m, n, o, m], k: 3}
+      expected: ["m", "n", "o"]

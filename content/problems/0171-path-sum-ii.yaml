@@ -1,0 +1,162 @@
+slug: path-sum-ii
+title: Path Sum II
+difficulty: medium
+source: classic
+leetcode: {number: 113, url: "https://leetcode.com/problems/path-sum-ii/"}
+lists: []
+concepts: [trees, backtracking]
+description: |
+  Return **every** root-to-leaf path whose values add up to `target_sum`. Each
+  path is a list of node values from the root down. Paths may be returned in
+  any order.
+examples:
+  - input: {root: [2, 4, 3, 1, null, 6, -1], target_sum: 7}
+    output: [[2, 4, 1]]
+    explanation: "The other leaves give 2 + 3 + 6 = 11 and 2 + 3 − 1 = 4."
+  - input: {root: [1, 2, 2], target_sum: 3}
+    output: [[1, 2], [1, 2]]
+constraints:
+  - "0 <= number of nodes <= 5000"
+  - "-1000 <= val, target_sum <= 1000"
+signature:
+  function: path_sum
+  params:
+    - {name: root, type: TreeNode}
+    - {name: target_sum, type: int}
+  returns: "list[list[int]]"
+comparator: unordered
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def path_sum(self, root: Optional[TreeNode], target_sum: int) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def path_sum(self, root: Optional[TreeNode], target_sum: int) -> List[List[int]]:
+            result, path = [], []
+
+            def dfs(node, remaining):
+                if not node:
+                    return
+                path.append(node.val)
+                remaining -= node.val
+                if not node.left and not node.right and remaining == 0:
+                    result.append(list(path))         # copy: path keeps changing
+                dfs(node.left, remaining)
+                dfs(node.right, remaining)
+                path.pop()                            # backtrack
+
+            dfs(root, target_sum)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def path_sum(self, root, target_sum):
+            out, stack = [], [(root, [])] if root else []
+            while stack:
+                node, p = stack.pop()
+                p = p + [node.val]
+                if not node.left and not node.right and sum(p) == target_sum:
+                    out.append(p)
+                for c in (node.left, node.right):
+                    if c:
+                        stack.append((c, p))
+            return out
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 300), "max": 5000}[size]
+      span = 3 if size == "small" else 10
+      return {"root": random_tree(rng, n, -span, span), "target_sum": rng.randint(-span, span)}
+complexity: {time: "O(n·h) including copying paths", space: "O(h)"}
+hints:
+  1: |
+    Same walk as Path Sum, but now you have to remember the path you're on.
+    How do you add and remove values as you go down and come back up?
+  2: |
+    Keep one shared `path` list: append the node's value when entering, check
+    for a matching leaf, recurse, then **pop** it when leaving (backtracking).
+    Store a **copy** of the path when it matches.
+  3: |
+    [2, 4, 3, 1, null, 6, −1], target 7: path [2, 4, 1] sums to 7 at leaf 1 → save a
+    copy. Paths [2, 3, 6] = 11 and [2, 3, −1] = 4 don't match.
+  4: |
+    ```
+    dfs(node, rem):
+        if not node: return
+        path.append(node.val); rem -= node.val
+        if leaf and rem == 0: result.append(path[:])
+        dfs(left, rem); dfs(right, rem)
+        path.pop()
+    ```
+tests:
+  visible:
+    - input: {root: [2, 4, 3, 1, null, 6, -1], target_sum: 7}
+      expected: [[2, 4, 1]]
+    - input: {root: [1, 2, 2], target_sum: 3}
+      expected: [[1, 2], [1, 2]]
+  hidden:
+    - input: {root: [], target_sum: 0}
+      expected: []
+    - input: {root: [7], target_sum: 7}
+      expected: [[7]]
+    - input: {root: [7], target_sum: 1}
+      expected: []
+    - input: {root: [1, 2], target_sum: 1}
+      expected: []
+    - input: {root: [0, 0, 0, 0, null, null, 0], target_sum: 0}
+      expected: [[0, 0, 0], [0, 0, 0]]
+    - input: {root: [-1, null, -2, -3], target_sum: -6}
+      expected: [[-1, -2, -3]]
+    - input: {root: [3, 6, 1, 2, null, 9, 4, 1, 0, null, null, 2, 3], target_sum: 11}
+      expected: [[3, 1, 4, 3], [3, 6, 2, 0]]
+    - input: {root: [3, 1, 2, 2, 1, 1, 2], target_sum: 6}
+      expected: [[3, 2, 1], [3, 1, 2]]

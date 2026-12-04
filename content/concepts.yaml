@@ -1,0 +1,242 @@
+# Learning roadmap: concepts ordered from foundations to advanced.
+# `order` is the roadmap position; `prereqs` must refer to earlier concepts.
+concepts:
+  - slug: arrays
+    name: Arrays
+    tier: foundation
+    order: 1
+    prereqs: []
+    description: Indexing, iteration, prefix sums and in-place updates.
+  - slug: strings
+    name: Strings
+    tier: foundation
+    order: 2
+    prereqs: [arrays]
+    description: Character processing, building strings and comparing them.
+  - slug: hash-maps
+    name: Hash Maps and Sets
+    tier: foundation
+    order: 3
+    prereqs: [arrays]
+    description: Constant-time lookup, counting and de-duplication.
+  - slug: two-pointers
+    name: Two Pointers
+    tier: foundation
+    order: 4
+    prereqs: [arrays]
+    description: Two indexes moving through a sequence to avoid nested loops.
+  - slug: sliding-window
+    name: Sliding Window
+    tier: core
+    order: 5
+    prereqs: [two-pointers, hash-maps]
+    description: A range that grows and shrinks to track a best contiguous section.
+  - slug: stacks
+    name: Stacks
+    tier: foundation
+    order: 6
+    prereqs: [arrays]
+    description: Last-in first-out processing, matching and monotonic stacks.
+  - slug: queues
+    name: Queues
+    tier: foundation
+    order: 7
+    prereqs: [arrays]
+    description: First-in first-out processing and simulation.
+  - slug: linked-lists
+    name: Linked Lists
+    tier: core
+    order: 8
+    prereqs: [two-pointers]
+    description: Pointer manipulation, dummy heads and fast/slow pointers.
+  - slug: binary-search
+    name: Binary Search
+    tier: core
+    order: 9
+    prereqs: [arrays]
+    description: Halving a sorted search space, including searching on the answer.
+  - slug: trees
+    name: Trees
+    tier: core
+    order: 10
+    prereqs: [queues, stacks]
+    description: Recursion on binary trees, traversals and BSTs.
+  - slug: heaps
+    name: Heaps
+    tier: core
+    order: 11
+    prereqs: [trees]
+    description: Priority queues for top-k, merging and scheduling.
+  - slug: intervals
+    name: Intervals
+    tier: core
+    order: 12
+    prereqs: [arrays]
+    description: Sorting by start or end and merging or comparing ranges.
+  - slug: greedy
+    name: Greedy
+    tier: advanced
+    order: 13
+    prereqs: [intervals]
+    description: Making the locally best choice and proving it stays optimal.
+  - slug: graphs
+    name: Graphs
+    tier: advanced
+    order: 14
+    prereqs: [trees, queues, hash-maps]
+    description: BFS, DFS, grids, topological order and shortest paths.
+  - slug: backtracking
+    name: Backtracking
+    tier: advanced
+    order: 15
+    prereqs: [trees]
+    description: Building candidates step by step and undoing choices.
+  - slug: dynamic-programming
+    name: Dynamic Programming
+    tier: advanced
+    order: 16
+    prereqs: [backtracking, arrays]
+    description: Breaking a problem into overlapping subproblems and reusing answers.
+
+  # ---------------------------------------------------------------- debugging track (Phase 9)
+  - slug: debug-reading-errors
+    name: Reading Errors
+    track: debugging
+    lesson: debug-reading-errors.md
+    tier: foundation
+    order: 101
+    description: Reproduce the failure, read the traceback bottom-up, and turn a wrong output into a precise question.
+  - slug: debug-off-by-one
+    name: Off-by-One and Boundaries
+    track: debugging
+    lesson: debug-off-by-one.md
+    tier: foundation
+    order: 102
+    prereqs: [debug-reading-errors]
+    description: Loop bounds, slices, empty and single-element inputs, inclusive versus exclusive ends.
+  - slug: debug-conditions
+    name: Conditions and Logic
+    track: debugging
+    lesson: debug-conditions.md
+    tier: core
+    order: 103
+    prereqs: [debug-off-by-one]
+    description: Flipped comparisons, and/or mix-ups, missing cases and conditions that are always true.
+  - slug: debug-state
+    name: State and Mutation
+    track: debugging
+    lesson: debug-state.md
+    tier: core
+    order: 104
+    prereqs: [debug-conditions]
+    description: Aliasing, mutable defaults, mutating while iterating and state that leaks between calls.
+  - slug: debug-recursion
+    name: Recursion and Algorithms
+    track: debugging
+    lesson: debug-recursion.md
+    tier: advanced
+    order: 105
+    prereqs: [debug-state]
+    description: Base cases, lost return values, wrong memo keys and broken invariants in classic algorithms.
+  - slug: debug-python-gotchas
+    name: Python Gotchas
+    track: debugging
+    lesson: debug-python-gotchas.md
+    tier: advanced
+    order: 106
+    prereqs: [debug-state]
+    description: Integer division, late-binding closures, is versus ==, shadowed names and string/number mix-ups.
+  - slug: refactor-naming
+    name: Names and Readability
+    track: refactoring
+    lesson: refactor-naming.md
+    tier: foundation
+    order: 201
+    description: Names that say what a value means, constants instead of magic numbers, and code that reads top to bottom.
+  - slug: refactor-extract-function
+    name: Extract Function
+    track: refactoring
+    lesson: refactor-extract-function.md
+    tier: foundation
+    order: 202
+    prereqs: [refactor-naming]
+    description: Split a long function into small named steps that each do one thing.
+  - slug: refactor-guard-clauses
+    name: Flatten Nesting
+    track: refactoring
+    lesson: refactor-guard-clauses.md
+    tier: core
+    order: 203
+    prereqs: [refactor-extract-function]
+    description: Guard clauses and early returns instead of deep if/else pyramids.
+  - slug: refactor-duplication
+    name: Remove Duplication
+    track: refactoring
+    lesson: refactor-duplication.md
+    tier: core
+    order: 204
+    prereqs: [refactor-extract-function]
+    description: Spot copy-pasted logic and give it one home, with parameters for what varies.
+  - slug: refactor-data-driven
+    name: Replace Conditionals with Data
+    track: refactoring
+    lesson: refactor-data-driven.md
+    tier: advanced
+    order: 205
+    prereqs: [refactor-guard-clauses, refactor-duplication]
+    description: Turn long if/elif chains into lookup tables, small classes or dispatch dictionaries.
+  - slug: refactor-pythonic
+    name: Pythonic Idioms
+    track: refactoring
+    lesson: refactor-pythonic.md
+    tier: advanced
+    order: 206
+    prereqs: [refactor-duplication]
+    description: Comprehensions, enumerate/zip, built-ins like sum/any/max, and the standard library instead of hand-rolled loops.
+  - slug: patterns-principles
+    name: Design Principles
+    track: patterns
+    lesson: patterns-principles.md
+    tier: foundation
+    order: 301
+    description: SOLID, composition over inheritance, and programming to an interface - the ideas every pattern is built from.
+  - slug: patterns-creational
+    name: Creational Patterns
+    track: patterns
+    lesson: patterns-creational.md
+    tier: core
+    order: 302
+    prereqs: [patterns-principles]
+    description: Factory Method, Abstract Factory, Builder, Prototype and Singleton - controlling how objects get made.
+  - slug: patterns-structural
+    name: Structural Patterns
+    track: patterns
+    lesson: patterns-structural.md
+    tier: core
+    order: 303
+    prereqs: [patterns-principles]
+    description: Adapter, Bridge, Composite, Decorator, Facade, Flyweight and Proxy - how objects fit together.
+  - slug: patterns-behavioral-core
+    name: Behavioral Patterns I
+    track: patterns
+    lesson: patterns-behavioral-core.md
+    tier: core
+    order: 304
+    prereqs: [patterns-principles]
+    description: Strategy, Observer, Command, State, Template Method and Iterator - how objects share work.
+  - slug: patterns-behavioral-advanced
+    name: Behavioral Patterns II
+    track: patterns
+    lesson: patterns-behavioral-advanced.md
+    tier: advanced
+    order: 305
+    prereqs: [patterns-behavioral-core]
+    description: Chain of Responsibility, Mediator, Memento, Visitor and Interpreter.
+  - slug: patterns-modern
+    name: Modern Patterns
+    track: patterns
+    lesson: patterns-modern.md
+    tier: advanced
+    order: 306
+    prereqs: [patterns-creational, patterns-structural]
+    description: Dependency Injection, Repository, Null Object and Specification - patterns common in today's codebases.

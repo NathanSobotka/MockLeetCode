@@ -1,0 +1,164 @@
+slug: path-sum-iii
+title: Path Sum III
+difficulty: medium
+source: classic
+leetcode: {number: 437, url: "https://leetcode.com/problems/path-sum-iii/"}
+lists: []
+concepts: [trees, hash-maps]
+description: |
+  Count the **downward** paths whose values add up to `target_sum`. A path
+  can start at any node and end at any node below it (or at the same node),
+  but it must only go from parents to children.
+examples:
+  - input: {root: [3, 2, 1, 1, -1, null, 2], target_sum: 3}
+    output: 3
+    explanation: "3 alone; 2 → 1; 1 → 2."
+  - input: {root: [0, 0], target_sum: 0}
+    output: 3
+    explanation: "[0], [0] and [0 → 0]."
+constraints:
+  - "0 <= number of nodes <= 1000"
+  - "-10^9 <= val <= 10^9, -1000 <= target_sum <= 1000"
+signature:
+  function: path_sum
+  params:
+    - {name: root, type: TreeNode}
+    - {name: target_sum, type: int}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def path_sum(self, root: Optional[TreeNode], target_sum: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def path_sum(self, root: Optional[TreeNode], target_sum: int) -> int:
+            seen = {0: 1}   # prefix sums on the current root-to-node path -> how many times
+
+            def dfs(node, prefix):
+                if not node:
+                    return 0
+                prefix += node.val
+                # a path ending here works if an earlier prefix equals prefix - target
+                count = seen.get(prefix - target_sum, 0)
+                seen[prefix] = seen.get(prefix, 0) + 1
+                count += dfs(node.left, prefix) + dfs(node.right, prefix)
+                seen[prefix] -= 1     # leaving this node: it's no longer on the path
+                return count
+
+            return dfs(root, 0)
+brute_force:
+  python: |
+    class Solution:
+        def path_sum(self, root, target_sum):
+            def from_here(node, need):
+                if not node:
+                    return 0
+                return (node.val == need) + from_here(node.left, need - node.val) + from_here(node.right, need - node.val)
+            def all_starts(node):
+                if not node:
+                    return 0
+                return from_here(node, target_sum) + all_starts(node.left) + all_starts(node.right)
+            return all_starts(root)
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 9), "large": rng.randint(0, 200), "max": 1000}[size]
+      span = 3 if size == "small" else 5
+      return {"root": random_tree(rng, n, -span, span), "target_sum": rng.randint(-span, span)}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    Trying every start node and walking down from each is O(n²) on a long
+    chain. Have you seen "count subarrays with sum k" using prefix sums?
+  2: |
+    A downward path is a contiguous piece of a root-to-node path. Keep a hash
+    map of the **prefix sums** on the current path. At a node with prefix `P`,
+    every earlier prefix equal to `P − target` starts a valid path ending here.
+  3: |
+    Add the node's prefix to the map before visiting children, and **remove it
+    when you return**, so sibling branches don't see each other's sums.
+    Start the map with `{0: 1}` so paths starting at the root count.
+  4: |
+    ```
+    seen = {0: 1}
+    dfs(node, p):
+        if not node: return 0
+        p += node.val
+        c = seen[p - target]
+        seen[p] += 1
+        c += dfs(left, p) + dfs(right, p)
+        seen[p] -= 1
+        return c
+    ```
+tests:
+  visible:
+    - input: {root: [3, 2, 1, 1, -1, null, 2], target_sum: 3}
+      expected: 3
+    - input: {root: [0, 0], target_sum: 0}
+      expected: 3
+  hidden:
+    - input: {root: [], target_sum: 0}
+      expected: 0
+    - input: {root: [5], target_sum: 5}
+      expected: 1
+    - input: {root: [5], target_sum: 4}
+      expected: 0
+    - input: {root: [1, -1, 1], target_sum: 0}
+      expected: 1
+    - input: {root: [1, null, 2, null, 3, null, 4], target_sum: 5}
+      expected: 1
+    - input: {root: [1000000000, 1000000000, null, 294967296, null, 1000000000], target_sum: 0}
+      expected: 0
+    - input: {root: [2, 2, 2, 2, 2, 2, 2], target_sum: 4}
+      expected: 6
+    - input: {root: [-2, 3, -1, 1, null, 2, 4], target_sum: 1}
+      expected: 4

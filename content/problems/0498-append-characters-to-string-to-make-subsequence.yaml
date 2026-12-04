@@ -1,0 +1,96 @@
+slug: append-characters-to-string-to-make-subsequence
+title: Append Characters to String to Make Subsequence
+difficulty: medium
+source: classic
+leetcode: {number: 2486, url: "https://leetcode.com/problems/append-characters-to-string-to-make-subsequence/"}
+lists: []
+concepts: [two-pointers, greedy, strings]
+description: |
+  Return the fewest characters you must append to the **end** of `s` so that
+  `t` becomes a subsequence of `s` (characters of `t` appear in `s` in order,
+  not necessarily next to each other).
+examples:
+  - input: {s: "mango", t: "manager"}
+    output: 4
+    explanation: "\"man\" is already a subsequence of s; append \"ager\"."
+  - input: {s: "abc", t: "c"}
+    output: 0
+constraints:
+  - "1 <= len(s), len(t) <= 10^5; lowercase letters"
+signature:
+  function: append_characters
+  params:
+    - {name: s, type: str}
+    - {name: t, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def append_characters(self, s: str, t: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def append_characters(self, s: str, t: str) -> int:
+            j = 0                             # how much of t is matched as a subsequence of s
+            for ch in s:
+                if j < len(t) and ch == t[j]:
+                    j += 1                    # greedy: match t's next letter as early as possible
+            return len(t) - j
+brute_force:
+  python: |
+    class Solution:
+        def append_characters(self, s, t):
+            def is_subseq(p, text):
+                it = iter(text)
+                return all(c in it for c in p)
+            for keep in range(len(t), -1, -1):    # the longest prefix of t that already fits
+                if is_subseq(t[:keep], s):
+                    return len(t) - keep
+            return len(t)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      m = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      pool = rng.choice(["ab", "abc", "abcdefghij"])
+      return {"s": "".join(rng.choice(pool) for _ in range(n)), "t": "".join(rng.choice(pool) for _ in range(m))}
+complexity: {time: "O(n + m)", space: "O(1)"}
+hints:
+  1: |
+    Whatever you append goes at the end, so it can only cover a **suffix** of t.
+    Which prefix of t must `s` already contain as a subsequence?
+  2: |
+    As long a prefix as possible. Match t's letters greedily while scanning s once
+    (two pointers); the unmatched remainder of t is exactly what you append.
+  3: |
+    "mango" vs "manager": m, a, n match; t's next letter is a, but s has only g, o
+    left → 7 − 3 = 4.
+  4: |
+    ```
+    j = 0
+    for ch in s: if j < len(t) and ch == t[j]: j += 1
+    return len(t) - j
+    ```
+tests:
+  visible:
+    - input: {s: "mango", t: "manager"}
+      expected: 4
+    - input: {s: "abc", t: "c"}
+      expected: 0
+  hidden:
+    - input: {s: "a", t: "a"}
+      expected: 0
+    - input: {s: "a", t: "b"}
+      expected: 1
+    - input: {s: "z", t: "zzz"}
+      expected: 2
+    - input: {s: "abc", t: "abc"}
+      expected: 0
+    - input: {s: "abc", t: "cba"}
+      expected: 2
+    - input: {s: "aaaa", t: "ab"}
+      expected: 1
+    - input: {s: "xaybzc", t: "abcd"}
+      expected: 1
+    - input: {s: "subsequence", t: "sequential"}
+      expected: 4

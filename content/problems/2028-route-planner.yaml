@@ -1,0 +1,162 @@
+slug: route-planner
+title: 'Refactor: Route Planner'
+difficulty: hard
+mode: refactor
+concepts:
+- refactor-duplication
+- refactor-naming
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns the fewest steps from the top-left to the bottom-right cell of `grid` (rows of
+    "." open and "#" wall), moving up, down, left or right through open cells; -1 if there is no
+    route or either end is a wall. It must stay efficient on large grids.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    grid:
+    - ..#
+    - '#..'
+    - '#..'
+  output: 4
+- input: &id002
+    grid:
+    - .#
+    - '#.'
+  output: -1
+constraints: []
+signature:
+  function: shortest
+  params:
+  - name: grid
+    type: list[str]
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def shortest(self, grid: List[str]) -> int:
+            h = len(grid)
+            w = len(grid[0])
+            if grid[0][0] == "#" or grid[h - 1][w - 1] == "#":
+                return -1
+            q = [(0, 0, 0)]
+            s = {(0, 0)}
+            while q:
+                r, c, d = q.pop(0)
+                if r == h - 1 and c == w - 1:
+                    return d
+                if r > 0 and grid[r - 1][c] == "." and (r - 1, c) not in s:
+                    s.add((r - 1, c))
+                    q.append((r - 1, c, d + 1))
+                if r < h - 1 and grid[r + 1][c] == "." and (r + 1, c) not in s:
+                    s.add((r + 1, c))
+                    q.append((r + 1, c, d + 1))
+                if c > 0 and grid[r][c - 1] == "." and (r, c - 1) not in s:
+                    s.add((r, c - 1))
+                    q.append((r, c - 1, d + 1))
+                if c < w - 1 and grid[r][c + 1] == "." and (r, c + 1) not in s:
+                    s.add((r, c + 1))
+                    q.append((r, c + 1, d + 1))
+            return -1
+reference_solution:
+  python: |
+    from collections import deque
+
+    MOVES = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    OPEN = "."
+
+
+    def open_neighbours(grid, row, col, seen):
+        rows, cols = len(grid), len(grid[0])
+        for d_row, d_col in MOVES:
+            nxt = (row + d_row, col + d_col)
+            if 0 <= nxt[0] < rows and 0 <= nxt[1] < cols and grid[nxt[0]][nxt[1]] == OPEN and nxt not in seen:
+                yield nxt
+
+
+    class Solution:
+        def shortest(self, grid: List[str]) -> int:
+            goal = (len(grid) - 1, len(grid[0]) - 1)
+            if grid[0][0] != OPEN or grid[goal[0]][goal[1]] != OPEN:
+                return -1
+            queue = deque([((0, 0), 0)])
+            seen = {(0, 0)}
+            while queue:
+                (row, col), steps = queue.popleft()
+                if (row, col) == goal:
+                    return steps
+                for nxt in open_neighbours(grid, row, col, seen):
+                    seen.add(nxt)
+                    queue.append((nxt, steps + 1))
+            return -1
+refactor_goals:
+- The four moves as data, with one bounds/visited check
+- A deque instead of list.pop(0) (O(1) instead of O(n))
+- Descriptive names
+complexity:
+  time: O(rows*cols)
+  space: O(rows*cols)
+hints:
+  1: Four blocks differ only in the direction. Which two numbers change between them?
+  2: A MOVES list of (row offset, col offset); a helper yields the open, unvisited neighbours.
+  3: '`list.pop(0)` shifts every element: on a big grid that''s slow. `collections.deque.popleft()` is O(1).'
+  4: 'BFS loop: popleft, check the goal, then `for nxt in open_neighbours(...)`: mark seen and append.'
+tests:
+  visible:
+  - input: *id001
+    expected: 4
+  - input: *id002
+    expected: -1
+  hidden:
+  - input:
+      grid:
+      - .
+    expected: 0
+  - input:
+      grid:
+      - '#'
+    expected: -1
+  - input:
+      grid:
+      - '....'
+    expected: 3
+  - input:
+      grid:
+      - .
+      - .
+      - .
+    expected: 2
+  - input:
+      grid:
+      - ..
+      - .#
+    expected: -1
+  - input:
+      grid:
+      - '....'
+      - '###.'
+      - '....'
+      - .###
+      - '....'
+    expected: 13
+  - input:
+      grid:
+      - '.....'
+      - .###.
+      - .#.#.
+      - .#...
+      - '...#.'
+    expected: 8
+  - input:
+      grid:
+      - '#.'
+      - ..
+    expected: -1
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 5), "large": rng.randint(30, 80), "max": 300}[size]
+      cols = {"small": rng.randint(1, 5), "large": rng.randint(30, 80), "max": 300}[size]
+      wall = 0.25
+      grid = ["".join("#" if rng.random() < wall else "." for _ in range(cols)) for _ in range(rows)]
+      return {"grid": grid}

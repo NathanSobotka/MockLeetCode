@@ -1,0 +1,150 @@
+slug: critical-connections-in-a-network
+title: Critical Connections in a Network
+difficulty: hard
+source: classic
+leetcode: {number: 1192, url: "https://leetcode.com/problems/critical-connections-in-a-network/"}
+lists: []
+concepts: [graphs]
+description: |
+  `n` servers `0 … n−1` are joined by undirected `connections` and form one
+  connected network. A connection is **critical** if removing it disconnects
+  some servers from others. Return all critical connections, in any order
+  (each as `[a, b]` in either order).
+examples:
+  - input: {n: 5, connections: [[2, 3], [3, 4], [4, 2], [1, 2], [0, 1]]}
+    output: [[1, 2], [0, 1]]
+    explanation: "Edges of the triangle 2–3–4 are safe; the tail 0–1–2 isn't."
+  - input: {n: 3, connections: [[0, 2], [2, 1]]}
+    output: [[0, 2], [2, 1]]
+    explanation: "A path: every connection is critical."
+constraints:
+  - "2 <= n <= 10^4; n − 1 <= len(connections) <= 2 * 10^4"
+  - "the network is connected; no repeated connections or self-loops"
+signature:
+  function: critical_connections
+  params:
+    - {name: n, type: int}
+    - {name: connections, type: "list[list[int]]"}
+  returns: "list[list[int]]"
+comparator: unordered_nested
+starter_code:
+  python: |
+    class Solution:
+        def critical_connections(self, n: int, connections: List[List[int]]) -> List[List[int]]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def critical_connections(self, n: int, connections: List[List[int]]) -> List[List[int]]:
+            graph = [[] for _ in range(n)]
+            for i, (a, b) in enumerate(connections):
+                graph[a].append((b, i))
+                graph[b].append((a, i))
+            disc = [-1] * n      # discovery time
+            low = [0] * n        # earliest discovery time reachable from v's subtree via one back edge
+            bridges = []
+            timer = 0
+            for root in range(n):
+                if disc[root] != -1:
+                    continue
+                disc[root] = low[root] = timer; timer += 1
+                stack = [(root, -1, 0)]          # (node, edge id used to enter, next neighbour index)
+                while stack:                     # iterative Tarjan, to avoid deep recursion
+                    v, via, i = stack[-1]
+                    if i < len(graph[v]):
+                        stack[-1] = (v, via, i + 1)
+                        w, eid = graph[v][i]
+                        if eid == via:
+                            continue
+                        if disc[w] == -1:
+                            disc[w] = low[w] = timer; timer += 1
+                            stack.append((w, eid, 0))
+                        else:
+                            low[v] = min(low[v], disc[w])
+                    else:
+                        stack.pop()
+                        if stack:
+                            p = stack[-1][0]
+                            low[p] = min(low[p], low[v])
+                            if low[v] > disc[p]:  # v's subtree can't reach p or above without this edge
+                                bridges.append([p, v])
+            return bridges
+brute_force:
+  python: |
+    class Solution:
+        def critical_connections(self, n, connections):
+            out = []
+            for skip, (a, b) in enumerate(connections):
+                graph = [[] for _ in range(n)]
+                for i, (x, y) in enumerate(connections):
+                    if i != skip:
+                        graph[x].append(y); graph[y].append(x)
+                seen, stack = {a}, [a]
+                while stack:
+                    v = stack.pop()
+                    for w in graph[v]:
+                        if w not in seen:
+                            seen.add(w); stack.append(w)
+                if b not in seen:
+                    out.append([a, b])
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 7), "large": rng.randint(2, 60), "max": 10000}[size]
+      edges = set()
+      for v in range(1, n):                      # spanning tree keeps it connected
+          u = rng.randrange(v)
+          edges.add((u, v))
+      extra = {"small": rng.randint(0, 4), "large": rng.randint(0, 40), "max": 10000}[size]
+      extra = min(extra, n * (n - 1) // 2 - len(edges))
+      while extra > 0:
+          a, b = rng.randrange(n), rng.randrange(n)
+          if a != b and (min(a, b), max(a, b)) not in edges:
+              edges.add((min(a, b), max(a, b))); extra -= 1
+      out = [list(e) if rng.random() < 0.5 else [e[1], e[0]] for e in edges]
+      rng.shuffle(out)
+      return {"n": n, "connections": out}
+complexity: {time: "O(V + E)", space: "O(V + E)"}
+hints:
+  1: |
+    An edge is critical exactly when it lies on **no cycle**. How can a DFS
+    tell whether a subtree has another way back up?
+  2: |
+    **Tarjan's bridge algorithm**: give each node a discovery time `disc`, and
+    compute `low[v]`, the earliest discovery time reachable from v's DFS
+    subtree using at most one non-tree edge. A tree edge p–v is a bridge iff
+    `low[v] > disc[p]`.
+  3: |
+    DFS from 0: 0 (0) → 1 (1) → 2 (2) → 3 (3) → 4 (4). 4 sees 2, so low[4] = 2,
+    then low[3] = 2 and low[2] = 2. Back at 1: low[2] = 2 > disc[1] = 1 → bridge
+    1–2. low[1] = 1 > disc[0] = 0 → bridge 0–1.
+  4: |
+    ```
+    dfs(v, parent edge): disc[v] = low[v] = timer++
+      for each (w, edge) except the parent edge:
+        unvisited: dfs(w); low[v] = min(low[v], low[w]); if low[w] > disc[v]: bridge
+        visited:   low[v] = min(low[v], disc[w])
+    ```
+tests:
+  visible:
+    - input: {n: 5, connections: [[2, 3], [3, 4], [4, 2], [1, 2], [0, 1]]}
+      expected: [[1, 2], [0, 1]]
+    - input: {n: 3, connections: [[0, 2], [2, 1]]}
+      expected: [[0, 2], [2, 1]]
+  hidden:
+    - input: {n: 3, connections: [[0, 1], [1, 2]]}
+      expected: [[0, 1], [1, 2]]
+    - input: {n: 3, connections: [[0, 1], [1, 2], [2, 0]]}
+      expected: []
+    - input: {n: 4, connections: [[0, 1], [1, 2], [2, 3], [3, 0]]}
+      expected: []
+    - input: {n: 4, connections: [[0, 1], [0, 2], [0, 3]]}
+      expected: [[0, 1], [0, 2], [0, 3]]
+    - input: {n: 6, connections: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]]}
+      expected: [[2, 3]]
+    - input: {n: 6, connections: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 3]]}
+      expected: [[0, 3]]
+    - input: {n: 5, connections: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [3, 4]]}
+      expected: [[3, 4]]
+    - input: {n: 7, connections: [[0, 1], [1, 2], [2, 3], [3, 1], [3, 4], [4, 5], [5, 6], [6, 4], [0, 6]]}
+      expected: []

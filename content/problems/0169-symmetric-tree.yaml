@@ -1,0 +1,179 @@
+slug: symmetric-tree
+title: Symmetric Tree
+difficulty: easy
+source: classic
+leetcode: {number: 101, url: "https://leetcode.com/problems/symmetric-tree/"}
+lists: []
+concepts: [trees]
+description: |
+  Return `true` if the binary tree is a mirror image of itself around its
+  center: the left subtree is the mirror of the right subtree.
+examples:
+  - input: {root: [3, 5, 5, 1, 2, 2, 1]}
+    output: true
+  - input: {root: [3, 5, 5, null, 1, null, 1]}
+    output: false
+constraints:
+  - "1 <= number of nodes <= 1000"
+  - "-100 <= val <= 100"
+signature:
+  function: is_symmetric
+  params:
+    - {name: root, type: TreeNode}
+  returns: bool
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def is_symmetric(self, root: Optional[TreeNode]) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def is_symmetric(self, root: Optional[TreeNode]) -> bool:
+            def mirror(a, b):
+                if not a or not b:
+                    return a is b
+                # outer pair and inner pair must both mirror each other
+                return a.val == b.val and mirror(a.left, b.right) and mirror(a.right, b.left)
+            return mirror(root.left, root.right)
+brute_force:
+  python: |
+    class Solution:
+        def is_symmetric(self, root):
+            level = [root]
+            while any(level):
+                vals = [n.val if n else None for n in level]
+                if vals != vals[::-1]:
+                    return False
+                level = [c for n in level if n for c in (n.left, n.right)]
+            return True
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 4), "large": rng.randint(0, 100), "max": 499}[size]
+      half = random_tree(rng, n, -3, 3) if size == "small" else random_tree(rng, n, -100, 100)
+      # build a symmetric tree: root with `half` on the left and its mirror on the right
+      from collections import deque
+      def to_nodes(arr):
+          if not arr:
+              return None
+          nodes = [None if v is None else [v, None, None] for v in arr]
+          kids = deque(nodes[1:])
+          for node in nodes:
+              if node is None:
+                  continue
+              if kids:
+                  node[1] = kids.popleft()
+              if kids:
+                  node[2] = kids.popleft()
+          return nodes[0]
+      def mirror(t):
+          return None if t is None else [t[0], mirror(t[2]), mirror(t[1])]
+      def copy(t):
+          return None if t is None else [t[0], copy(t[1]), copy(t[2])]
+      left = to_nodes(half)
+      root = [rng.randint(-100, 100), left, mirror(copy(left))]
+      if rng.random() < 0.5 and left:
+          left[0] += 1
+      out, queue = [], [root]
+      while queue:
+          nxt = []
+          for t in queue:
+              if t is None:
+                  out.append(None)
+                  continue
+              out.append(t[0])
+              nxt += [t[1], t[2]]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return {"root": out}
+complexity: {time: "O(n)", space: "O(h)"}
+hints:
+  1: |
+    Symmetric means the left subtree mirrors the right one. What does it take
+    for two trees to be mirrors of each other?
+  2: |
+    Two trees A and B are mirrors if their roots are equal, A's left mirrors
+    B's right, and A's right mirrors B's left. Check `mirror(root.left,
+    root.right)` recursively.
+  3: |
+    [3, 5, 5, 1, 2, 2, 1]: (5, 5) equal; outer pair (1, 1) ✓; inner pair (2, 2) ✓.
+    [3, 5, 5, null, 1, null, 1]: outer pair (null, 1) ✗.
+  4: |
+    ```
+    mirror(a, b):
+        if not a or not b: return a is b
+        return a.val == b.val and mirror(a.left, b.right) and mirror(a.right, b.left)
+    return mirror(root.left, root.right)
+    ```
+tests:
+  visible:
+    - input: {root: [3, 5, 5, 1, 2, 2, 1]}
+      expected: true
+    - input: {root: [3, 5, 5, null, 1, null, 1]}
+      expected: false
+  hidden:
+    - input: {root: [1]}
+      expected: true
+    - input: {root: [1, 2]}
+      expected: false
+    - input: {root: [1, 2, 2]}
+      expected: true
+    - input: {root: [1, 2, 3]}
+      expected: false
+    - input: {root: [1, 2, 2, 3, null, null, 3]}
+      expected: true
+    - input: {root: [1, 2, 2, null, 3, 3]}
+      expected: true
+    - input: {root: [1, 2, 2, 3, null, 3]}
+      expected: false
+    - input: {root: [0, -4, -4, 7, 8, 8, 7, 1, null, null, 2, 2, null, null, 1]}
+      expected: true

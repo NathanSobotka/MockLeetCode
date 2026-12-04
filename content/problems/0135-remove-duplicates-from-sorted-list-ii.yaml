@@ -1,0 +1,113 @@
+slug: remove-duplicates-from-sorted-list-ii
+title: Remove Duplicates from Sorted List II
+difficulty: medium
+source: classic
+leetcode: {number: 82, url: "https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/"}
+lists: []
+concepts: [linked-lists, two-pointers]
+description: |
+  `head` is a sorted linked list. Delete **every** node whose value appears
+  more than once, keeping only values that were unique to begin with.
+  Return the head of the result.
+examples:
+  - input: {head: [1, 3, 3, 4, 7, 7, 8]}
+    output: [1, 4, 8]
+  - input: {head: [2, 2, 2, 5]}
+    output: [5]
+constraints:
+  - "0 <= number of nodes <= 300"
+  - "-100 <= val <= 100, sorted"
+signature:
+  function: delete_duplicates
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def delete_duplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def delete_duplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            dummy = ListNode(0, head)   # the head itself may be deleted
+            prev = dummy                # last node known to be kept
+            cur = head
+            while cur:
+                if cur.next and cur.next.val == cur.val:
+                    value = cur.val
+                    while cur and cur.val == value:   # skip the whole run
+                        cur = cur.next
+                    prev.next = cur
+                else:
+                    prev, cur = cur, cur.next
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def delete_duplicates(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            keep = [v for v in vals if vals.count(v) == 1]
+            dummy = cur = ListNode()
+            for v in keep:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 150), "max": 300}[size]
+      span = 4 if size == "small" else 100
+      return {"head": sorted(rng.randint(-span, span) for _ in range(n))}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Now the first copy has to go too, which means the head itself might be
+    deleted. What trick avoids a special case for that?
+  2: |
+    Put a **dummy node** before the head and keep `prev` = the last node you
+    are sure to keep. When `cur` starts a run of equal values, skip the whole
+    run and link `prev.next` past it.
+  3: |
+    [1, 3, 3, 4]: prev = dummy. 1 is unique → prev = 1. 3 starts a run → skip
+    both 3s → prev(1).next = 4. 4 unique → keep.
+  4: |
+    ```
+    dummy = ListNode(0, head); prev = dummy; cur = head
+    while cur:
+        if cur.next and cur.next.val == cur.val:
+            v = cur.val; while cur and cur.val == v: cur = cur.next
+            prev.next = cur
+        else: prev, cur = cur, cur.next
+    return dummy.next
+    ```
+tests:
+  visible:
+    - input: {head: [1, 3, 3, 4, 7, 7, 8]}
+      expected: [1, 4, 8]
+    - input: {head: [2, 2, 2, 5]}
+      expected: [5]
+  hidden:
+    - input: {head: []}
+      expected: []
+    - input: {head: [9]}
+      expected: [9]
+    - input: {head: [9, 9]}
+      expected: []
+    - input: {head: [1, 2, 3]}
+      expected: [1, 2, 3]
+    - input: {head: [1, 1, 2, 2]}
+      expected: []
+    - input: {head: [1, 2, 2]}
+      expected: [1]
+    - input: {head: [-3, -3, 0, 4, 4, 6, 6, 6, 10]}
+      expected: [0, 10]
+    - input: {head: [5, 6, 6, 7, 8, 8]}
+      expected: [5, 7]

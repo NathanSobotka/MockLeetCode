@@ -1,0 +1,114 @@
+slug: profitable-schemes
+title: Profitable Schemes
+difficulty: hard
+source: classic
+leetcode: {number: 879, url: "https://leetcode.com/problems/profitable-schemes/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  A club has `n` members. Project `i` needs `group[i]` members (each member
+  can join at most one project) and earns `profit[i]`. A **scheme** is any
+  set of projects using at most `n` members in total and earning at least
+  `min_profit`. Count the schemes, modulo `10^9 + 7`. The empty set counts
+  when `min_profit` is 0.
+examples:
+  - input: {n: 4, min_profit: 2, group: [1, 2, 3], profit: [1, 2, 2]}
+    output: 4
+    explanation: "{1}, {2}, {0, 1}, {0, 2}."
+  - input: {n: 1, min_profit: 0, group: [2], profit: [5]}
+    output: 1
+    explanation: "Only the empty scheme fits: the one project needs 2 members."
+constraints:
+  - "1 <= n <= 100; 0 <= min_profit <= 100; 1 <= len(group) == len(profit) <= 100; 1 <= group[i] <= 100; 0 <= profit[i] <= 100"
+signature:
+  function: profitable_schemes
+  params:
+    - {name: n, type: int}
+    - {name: min_profit, type: int}
+    - {name: group, type: "list[int]"}
+    - {name: profit, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def profitable_schemes(self, n: int, min_profit: int, group: List[int], profit: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def profitable_schemes(self, n: int, min_profit: int, group: List[int], profit: List[int]) -> int:
+            MOD = 10**9 + 7
+            # ways[g][p]: schemes using exactly g members with profit min(actual, min_profit)
+            # (capping the profit keeps the table small: anything above the target is "enough")
+            ways = [[0] * (min_profit + 1) for _ in range(n + 1)]
+            ways[0][0] = 1
+            for need, gain in zip(group, profit):
+                for g in range(n, need - 1, -1):          # downwards: each project used once
+                    src, dst = ways[g - need], ways[g]
+                    for p in range(min_profit, -1, -1):
+                        if src[p]:
+                            q = min(min_profit, p + gain)
+                            dst[q] = (dst[q] + src[p]) % MOD
+            return sum(ways[g][min_profit] for g in range(n + 1)) % MOD
+brute_force:
+  python: |
+    class Solution:
+        def profitable_schemes(self, n, min_profit, group, profit):
+            count = 0
+            k = len(group)
+            for mask in range(1 << k):                    # every set of projects
+                members = sum(group[i] for i in range(k) if mask >> i & 1)
+                gain = sum(profit[i] for i in range(k) if mask >> i & 1)
+                if members <= n and gain >= min_profit:
+                    count += 1
+            return count % (10**9 + 7)
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 8), "large": rng.randint(1, 12), "max": 100}[size]
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 30), "max": 100}[size]
+      mp = {"small": rng.randint(0, 6), "large": rng.randint(0, 30), "max": 100}[size]
+      gtop = {"small": 5, "large": 10, "max": 10}[size]
+      return {"n": n, "min_profit": mp,
+              "group": [rng.randint(1, gtop) for _ in range(k)],
+              "profit": [rng.randint(0, 10) for _ in range(k)]}
+complexity: {time: "O(k · n · min_profit)", space: "O(n · min_profit)"}
+hints:
+  1: |
+    Each project is taken or not, and it has two "dimensions": members used and
+    profit earned. What table can you build, knapsack-style?
+  2: |
+    `ways[g][p]` = number of project sets using g members with profit p. Profit
+    beyond `min_profit` doesn't matter, so cap it at `min_profit`. Process each
+    project once, iterating g downwards.
+  3: |
+    Example 1 (need profit ≥ 2, at most 4 members): {1} (2 members, profit 2),
+    {2} (3, 2), {0, 1} (3, 3), {0, 2} (4, 3). {1, 2} needs 5 members.
+  4: |
+    ```
+    ways[0][0] = 1
+    for project: for g from n down to need: for p: ways[g][min(P, p+gain)] += ways[g-need][p]
+    return sum(ways[g][P] for all g)
+    ```
+tests:
+  visible:
+    - input: {n: 4, min_profit: 2, group: [1, 2, 3], profit: [1, 2, 2]}
+      expected: 4
+    - input: {n: 1, min_profit: 0, group: [2], profit: [5]}
+      expected: 1
+  hidden:
+    - input: {n: 1, min_profit: 1, group: [1], profit: [1]}
+      expected: 1
+    - input: {n: 1, min_profit: 2, group: [1], profit: [1]}
+      expected: 0
+    - input: {n: 3, min_profit: 0, group: [1, 1, 1], profit: [0, 0, 0]}
+      expected: 8
+    - input: {n: 5, min_profit: 3, group: [2, 3], profit: [3, 2]}
+      expected: 2
+    - input: {n: 6, min_profit: 5, group: [1, 2, 3, 4], profit: [2, 3, 4, 5]}
+      expected: 7
+    - input: {n: 10, min_profit: 0, group: [3, 3, 3, 3], profit: [1, 1, 1, 1]}
+      expected: 15
+    - input: {n: 8, min_profit: 6, group: [2, 5, 1, 3, 4], profit: [3, 1, 2, 4, 2]}
+      expected: 7
+    - input: {n: 12, min_profit: 10, group: [4, 2, 6, 3, 1, 5], profit: [5, 3, 6, 2, 1, 4]}
+      expected: 15

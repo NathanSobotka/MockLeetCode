@@ -1,0 +1,123 @@
+slug: product-of-array-except-self
+title: Product of Array Except Self
+difficulty: medium
+source: classic
+leetcode: {number: 238, url: "https://leetcode.com/problems/product-of-array-except-self/"}
+lists: [blind75, neetcode150]
+concepts: [arrays]
+description: |
+  Given a list of integers `nums`, return a list `answer` of the same length
+  where `answer[i]` is the product of every entry of `nums` **except**
+  `nums[i]`.
+
+  Solve it in O(n) time **without using division** (division also breaks down
+  when the list contains zeros).
+examples:
+  - input: {nums: [2, 3, 4, 5]}
+    output: [60, 40, 30, 24]
+    explanation: "answer[0] = 3·4·5 = 60, answer[1] = 2·4·5 = 40, and so on."
+  - input: {nums: [3, 0, 2]}
+    output: [0, 6, 0]
+constraints:
+  - "2 <= len(nums) <= 100000"
+  - "-30 <= nums[i] <= 30"
+  - "Every prefix and suffix product fits in a 32-bit signed integer."
+signature:
+  function: product_except_self
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def product_except_self(self, nums: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def product_except_self(self, nums: List[int]) -> List[int]:
+            n = len(nums)
+            answer = [1] * n
+            left = 1
+            for i in range(n):          # answer[i] = product of everything left of i
+                answer[i] = left
+                left *= nums[i]
+            right = 1
+            for i in range(n - 1, -1, -1):  # times product of everything right of i
+                answer[i] *= right
+                right *= nums[i]
+            return answer
+brute_force:
+  python: |
+    class Solution:
+        def product_except_self(self, nums):
+            out = []
+            for i in range(len(nums)):
+                p = 1
+                for j, x in enumerate(nums):
+                    if j != i:
+                        p *= x
+                out.append(p)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(2, 7), "large": rng.randint(2, 3000), "max": 100000}[size]
+      # mostly ±1 with a few larger values and zeros keeps products small
+      nums = []
+      big = 0
+      for _ in range(n):
+          r = rng.random()
+          if r < 0.05 and big < 6:
+              nums.append(rng.choice([-3, -2, 2, 3, 4]))
+              big += 1
+          elif r < 0.08:
+              nums.append(0)
+          else:
+              nums.append(rng.choice([1, -1]))
+      return {"nums": nums}
+complexity: {time: "O(n)", space: "O(1) extra (the output list doesn't count)"}
+hints:
+  1: |
+    The product of everything except position i splits into two parts. What
+    are they?
+  2: |
+    answer[i] = (product of everything **left** of i) × (product of everything
+    **right** of i). Both can be built up in one pass each: prefix products
+    from the left, suffix products from the right.
+  3: |
+    nums = [2, 3, 4, 5].
+    Left products:  [1, 2, 6, 24].
+    Right products: [60, 20, 5, 1].
+    Multiply them position by position: [60, 40, 30, 24].
+  4: |
+    ```
+    answer = [1] * n; left = 1
+    for i in 0..n-1:   answer[i] = left;  left *= nums[i]
+    right = 1
+    for i in n-1..0:   answer[i] *= right; right *= nums[i]
+    ```
+tests:
+  visible:
+    - input: {nums: [2, 3, 4, 5]}
+      expected: [60, 40, 30, 24]
+    - input: {nums: [3, 0, 2]}
+      expected: [0, 6, 0]
+  hidden:
+    - input: {nums: [1, 1]}
+      expected: [1, 1]
+    - input: {nums: [0, 0]}
+      expected: [0, 0]
+    - input: {nums: [0, 5]}
+      expected: [5, 0]
+    - input: {nums: [-1, 2, -3, 4]}
+      expected: [-24, 12, -8, 6]
+    - input: {nums: [0, 2, 0, 3]}
+      expected: [0, 0, 0, 0]
+    - input: {nums: [1, 2, 3, 4, 5, 6]}
+      expected: [720, 360, 240, 180, 144, 120]
+    - input: {nums: [-30, 30]}
+      expected: [30, -30]
+    - input: {nums: [7, -1, 1, 0, 2]}
+      expected: [0, 0, 0, -14, 0]
+    - input: {nums: [-2, -2, -2]}
+      expected: [4, 4, 4]

@@ -1,0 +1,119 @@
+slug: remove-k-digits
+title: Remove K Digits
+difficulty: medium
+source: classic
+leetcode: {number: 402, url: "https://leetcode.com/problems/remove-k-digits/"}
+lists: []
+concepts: [stacks, greedy, strings]
+description: |
+  `num` is a non-negative integer written as a string of digits (no leading
+  zeros unless it is `"0"`). Delete exactly `k` of its digits so that the
+  remaining number is as **small** as possible, keeping the remaining digits
+  in their original order.
+
+  Return the result as a string with no leading zeros, or `"0"` if nothing
+  (or only zeros) remains.
+examples:
+  - input: {num: "4825", k: 1}
+    output: "425"
+    explanation: "Removing the 8 gives 425, the smallest of 825, 425, 485 and 482."
+  - input: {num: "30200", k: 1}
+    output: "200"
+    explanation: '"0200" loses its leading zero.'
+  - input: {num: "15", k: 2}
+    output: "0"
+constraints:
+  - "1 <= k <= len(num) <= 100000"
+  - "num contains only digits and has no leading zeros except for '0' itself"
+signature:
+  function: remove_kdigits
+  params:
+    - {name: num, type: str}
+    - {name: k, type: int}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def remove_kdigits(self, num: str, k: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def remove_kdigits(self, num: str, k: int) -> str:
+            stack = []
+            for d in num:
+                # a bigger digit followed by a smaller one: drop the bigger one
+                while k and stack and stack[-1] > d:
+                    stack.pop()
+                    k -= 1
+                stack.append(d)
+            if k:
+                stack = stack[:-k]  # digits are non-decreasing now: cut from the end
+            return "".join(stack).lstrip("0") or "0"
+brute_force:
+  python: |
+    class Solution:
+        def remove_kdigits(self, num, k):
+            # try every choice of which len(num) - k digits to keep
+            from itertools import combinations
+            keep = len(num) - k
+            if keep == 0:
+                return "0"
+            best = min(int("".join(num[i] for i in idx)) for idx in combinations(range(len(num)), keep))
+            return str(best)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 300), "max": 100000}[size]
+      digits = [rng.choice("123456789")] + [rng.choice("0123456789") for _ in range(n - 1)]
+      if size == "small" and rng.random() < 0.15:
+          digits = ["0"]
+          n = 1
+      k = rng.randint(1, n) if size != "max" else n // 2
+      return {"num": "".join(digits), "k": k}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Compare 4825 → 425 (drop 8) with 482 (drop 5). Which matters more: the
+    early digits or the late ones? Where is it best to remove a digit?
+  2: |
+    Greedy with a **monotonic stack**: whenever a digit is smaller than the
+    top of the stack and deletions are left, pop the top. Then push the digit.
+    If deletions remain at the end, remove them from the tail.
+  3: |
+    "4825", k = 1: push 4, push 8. 2 < 8 → pop 8 (k = 0). Push 2, push 5 →
+    "425". Finally strip leading zeros ("0200" → "200"), and return "0" if
+    nothing is left.
+  4: |
+    ```
+    stack = []
+    for d in num:
+        while k > 0 and stack and stack.top > d: pop; k--
+        push d
+    drop the last k digits
+    result = join(stack) with leading zeros removed, or "0"
+    ```
+tests:
+  visible:
+    - input: {num: "4825", k: 1}
+      expected: "425"
+    - input: {num: "30200", k: 1}
+      expected: "200"
+    - input: {num: "15", k: 2}
+      expected: "0"
+  hidden:
+    - input: {num: "0", k: 1}
+      expected: "0"
+    - input: {num: "9", k: 1}
+      expected: "0"
+    - input: {num: "123456", k: 3}
+      expected: "123"
+    - input: {num: "654321", k: 3}
+      expected: "321"
+    - input: {num: "100", k: 1}
+      expected: "0"
+    - input: {num: "11111", k: 2}
+      expected: "111"
+    - input: {num: "7302091", k: 3}
+      expected: "91"
+    - input: {num: "52660469", k: 2}
+      expected: "260469"

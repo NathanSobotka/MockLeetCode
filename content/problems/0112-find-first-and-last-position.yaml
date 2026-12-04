@@ -1,0 +1,105 @@
+slug: find-first-and-last-position
+title: Find First and Last Position of Element in Sorted Array
+difficulty: medium
+source: classic
+leetcode: {number: 34, url: "https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/"}
+lists: []
+concepts: [binary-search, arrays]
+description: |
+  `nums` is sorted in non-decreasing order and may contain repeats. Return
+  `[first, last]`: the first and last index at which `target` appears, or
+  `[-1, -1]` if it doesn't appear. Use O(log n) time.
+examples:
+  - input: {nums: [1, 3, 3, 3, 6, 9], target: 3}
+    output: [1, 3]
+  - input: {nums: [1, 3, 3, 3, 6, 9], target: 4}
+    output: [-1, -1]
+constraints:
+  - "0 <= len(nums) <= 10^5"
+  - "-10^9 <= nums[i], target <= 10^9"
+signature:
+  function: search_range
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: target, type: int}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def search_range(self, nums: List[int], target: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def search_range(self, nums: List[int], target: int) -> List[int]:
+            def first_at_least(x):
+                """Smallest index i with nums[i] >= x (len(nums) if none)."""
+                lo, hi = 0, len(nums)
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    if nums[mid] < x:
+                        lo = mid + 1
+                    else:
+                        hi = mid
+                return lo
+
+            start = first_at_least(target)
+            if start == len(nums) or nums[start] != target:
+                return [-1, -1]
+            return [start, first_at_least(target + 1) - 1]
+brute_force:
+  python: |
+    class Solution:
+        def search_range(self, nums, target):
+            idx = [i for i, x in enumerate(nums) if x == target]
+            return [idx[0], idx[-1]] if idx else [-1, -1]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 3000), "max": 100000}[size]
+      span = 4 if size == "small" else 50
+      nums = sorted(rng.randint(-span, span) for _ in range(n))
+      return {"nums": nums, "target": rng.randint(-span - 1, span + 1)}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    A normal binary search stops at *some* copy of the target. How could you
+    change it so it keeps going toward the **leftmost** copy?
+  2: |
+    Write a "lower bound" search: the first index whose value is **≥ x**.
+    The first position is `lower_bound(target)`; the last is
+    `lower_bound(target + 1) − 1`. Check the first one actually holds the target.
+  3: |
+    [1, 3, 3, 3, 6, 9]: lower_bound(3) = 1, lower_bound(4) = 4 → [1, 3].
+    target 4: lower_bound(4) = 4, but nums[4] = 6 ≠ 4 → [−1, −1].
+  4: |
+    ```
+    lower_bound(x): lo, hi = 0, n
+        while lo < hi: mid; if nums[mid] < x: lo = mid+1 else: hi = mid
+        return lo
+    s = lower_bound(target)
+    if s == n or nums[s] != target: return [-1, -1]
+    return [s, lower_bound(target + 1) - 1]
+    ```
+tests:
+  visible:
+    - input: {nums: [1, 3, 3, 3, 6, 9], target: 3}
+      expected: [1, 3]
+    - input: {nums: [1, 3, 3, 3, 6, 9], target: 4}
+      expected: [-1, -1]
+  hidden:
+    - input: {nums: [], target: 0}
+      expected: [-1, -1]
+    - input: {nums: [2], target: 2}
+      expected: [0, 0]
+    - input: {nums: [2], target: 3}
+      expected: [-1, -1]
+    - input: {nums: [4, 4, 4, 4], target: 4}
+      expected: [0, 3]
+    - input: {nums: [1, 2, 3], target: 1}
+      expected: [0, 0]
+    - input: {nums: [1, 2, 3], target: 3}
+      expected: [2, 2]
+    - input: {nums: [-1000000000, 0, 1000000000], target: 1000000000}
+      expected: [2, 2]
+    - input: {nums: [0, 0, 1, 1, 1, 2, 5, 5], target: 5}
+      expected: [6, 7]

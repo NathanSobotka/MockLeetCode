@@ -1,0 +1,145 @@
+slug: word-frequency
+title: 'Refactor: Word Frequency'
+difficulty: easy
+mode: refactor
+concepts:
+- refactor-pythonic
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** returns the `k` most common words of `text` (case-insensitive, split on spaces) as
+    `[word, count]` pairs, most common first, ties broken alphabetically.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    text: the cat and the hat
+    k: 2
+  output: &id002
+  - - the
+    - 2
+  - - and
+    - 1
+- input: &id003
+    text: B a b A
+    k: 5
+  output: &id004
+  - - a
+    - 2
+  - - b
+    - 2
+constraints: []
+signature:
+  function: top_words
+  params:
+  - name: text
+    type: str
+  - name: k
+    type: int
+  returns: list[list]
+starter_code:
+  python: |
+    class Solution:
+        def top_words(self, text: str, k: int) -> list:
+            d = {}
+            for w in text.lower().split():
+                if w in d:
+                    d[w] = d[w] + 1
+                else:
+                    d[w] = 1
+            p = []
+            for w in d:
+                p.append([w, d[w]])
+            for i in range(len(p)):
+                for j in range(len(p) - 1 - i):
+                    if p[j][1] < p[j + 1][1] or (p[j][1] == p[j + 1][1] and p[j][0] > p[j + 1][0]):
+                        p[j], p[j + 1] = p[j + 1], p[j]
+            return p[:k]
+reference_solution:
+  python: |
+    from collections import Counter
+
+
+    class Solution:
+        def top_words(self, text: str, k: int) -> list:
+            counts = Counter(text.lower().split())
+            ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+            return [[word, count] for word, count in ranked[:k]]
+refactor_goals:
+- Count with collections.Counter
+- Sort with sorted(key=...) instead of a hand-written bubble sort
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: 'Two jobs: counting and ranking. Does the standard library do either?'
+  2: '`collections.Counter(words)` counts in one line.'
+  3: '`sorted(items, key=lambda kv: (-kv[1], kv[0]))` sorts by count descending, then word.'
+  4: Counter, sorted with that key, then a comprehension building `[word, count]` lists for the first k.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      text: ''
+      k: 3
+    expected: []
+  - input:
+      text: one
+      k: 1
+    expected:
+    - - one
+      - 1
+  - input:
+      text: x y z
+      k: 2
+    expected:
+    - - x
+      - 1
+    - - y
+      - 1
+  - input:
+      text: a a a b b c
+      k: 3
+    expected:
+    - - a
+      - 3
+    - - b
+      - 2
+    - - c
+      - 1
+  - input:
+      text: Go go GO stop
+      k: 1
+    expected:
+    - - go
+      - 3
+  - input:
+      text: red blue red green blue red
+      k: 0
+    expected: []
+  - input:
+      text: '  spaced   out  words '
+      k: 3
+    expected:
+    - - out
+      - 1
+    - - spaced
+      - 1
+    - - words
+      - 1
+  - input:
+      text: q w e r t y q
+      k: 4
+    expected:
+    - - q
+      - 2
+    - - e
+      - 1
+    - - r
+      - 1
+    - - t
+      - 1

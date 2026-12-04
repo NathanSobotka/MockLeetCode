@@ -1,0 +1,108 @@
+slug: best-team-with-no-conflicts
+title: Best Team With No Conflicts
+difficulty: medium
+source: classic
+leetcode: {number: 1626, url: "https://leetcode.com/problems/best-team-with-no-conflicts/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  Player `i` has score `scores[i]` and age `ages[i]`. Pick a team so that
+  there is no **conflict**: a younger player never has a strictly higher
+  score than an older player (players of the same age never conflict).
+  Return the largest possible total score of the team.
+examples:
+  - input: {scores: [6, 2, 5, 9], ages: [3, 1, 2, 3]}
+    output: 22
+    explanation: "Everyone fits: ages 1, 2, 3, 3 have scores 2, 5, 6, 9."
+  - input: {scores: [4], ages: [2]}
+    output: 4
+constraints:
+  - "1 <= len(scores) == len(ages) <= 1000; 1 <= scores[i] <= 10^6; 1 <= ages[i] <= 1000"
+signature:
+  function: best_team_score
+  params:
+    - {name: scores, type: "list[int]"}
+    - {name: ages, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def best_team_score(self, scores: List[int], ages: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def best_team_score(self, scores: List[int], ages: List[int]) -> int:
+            # sort by age, then score: a valid team is now a subsequence with non-decreasing scores
+            players = sorted(zip(ages, scores))
+            n = len(players)
+            best = [0] * n                    # best team whose last (oldest/highest) player is i
+            for i in range(n):
+                s = players[i][1]
+                top = 0
+                for j in range(i):
+                    if players[j][1] <= s and best[j] > top:
+                        top = best[j]
+                best[i] = top + s
+            return max(best)
+brute_force:
+  python: |
+    class Solution:
+        def best_team_score(self, scores, ages):
+            n, best = len(scores), 0
+            for mask in range(1, 1 << n):     # every team, checked pair by pair
+                team = [i for i in range(n) if mask >> i & 1]
+                ok = all(not (ages[a] < ages[b] and scores[a] > scores[b]) and
+                         not (ages[b] < ages[a] and scores[b] > scores[a])
+                         for x, a in enumerate(team) for b in team[x + 1:])
+                if ok:
+                    best = max(best, sum(scores[i] for i in team))
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 13), "max": 1000}[size]
+      atop = {"small": 4, "large": 8, "max": 1000}[size]
+      stop = {"small": 9, "large": 50, "max": 10**6}[size]
+      return {"scores": [rng.randint(1, stop) for _ in range(n)], "ages": [rng.randint(1, atop) for _ in range(n)]}
+complexity: {time: "O(n²)", space: "O(n)"}
+hints:
+  1: |
+    Sort the players by age (and by score within an age). What does "no
+    conflict" mean for the scores along that order?
+  2: |
+    The chosen scores must be non-decreasing. So it's a "maximum-sum
+    non-decreasing subsequence": `best[i] = score[i] + max(best[j])` over `j < i`
+    with `score[j] ≤ score[i]`.
+  3: |
+    Sorting by (age, score) makes same-age players line up by score, so taking
+    several of them never looks like a conflict. Example 1 sorted: (1, 2), (2, 5),
+    (3, 6), (3, 9): already non-decreasing → 22.
+  4: |
+    ```
+    players = sorted(zip(ages, scores))
+    best[i] = s_i + max(best[j] for j < i if s_j <= s_i, default 0)
+    return max(best)
+    ```
+tests:
+  visible:
+    - input: {scores: [6, 2, 5, 9], ages: [3, 1, 2, 3]}
+      expected: 22
+    - input: {scores: [4], ages: [2]}
+      expected: 4
+  hidden:
+    - input: {scores: [5, 5], ages: [1, 2]}
+      expected: 10
+    - input: {scores: [9, 1], ages: [1, 2]}
+      expected: 9
+    - input: {scores: [3, 3, 3], ages: [5, 5, 5]}
+      expected: 9
+    - input: {scores: [10, 1, 1, 1], ages: [1, 2, 2, 2]}
+      expected: 10
+    - input: {scores: [8, 3, 7, 2, 6], ages: [1, 2, 3, 4, 5]}
+      expected: 10
+    - input: {scores: [2, 4, 6, 8, 10], ages: [5, 4, 3, 2, 1]}
+      expected: 10
+    - input: {scores: [7, 7, 3, 9, 4, 6], ages: [2, 1, 1, 3, 2, 3]}
+      expected: 26
+    - input: {scores: [1000000, 5, 6, 7], ages: [1000, 1, 2, 3]}
+      expected: 1000018

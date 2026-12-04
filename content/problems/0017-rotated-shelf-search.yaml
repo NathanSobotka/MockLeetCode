@@ -1,0 +1,120 @@
+slug: rotated-shelf-search
+title: Rotated Shelf Search
+difficulty: medium
+concepts: [binary-search]
+description: |
+  Books were sorted by catalog number (all numbers different), but then
+  someone lifted a block of books off the **front** of the shelf and put it
+  back at the **end**. So the shelf might look like `[40, 52, 67, 3, 11, 25]`.
+  It may also not have been moved at all.
+
+  Return the position of the book with number `code`, or `-1` if it isn't on
+  the shelf. Your solution should run in `O(log n)` time.
+examples:
+  - input: {shelf: [40, 52, 67, 3, 11, 25], code: 11}
+    output: 4
+  - input: {shelf: [40, 52, 67, 3, 11, 25], code: 50}
+    output: -1
+  - input: {shelf: [2, 4, 6], code: 2}
+    output: 0
+constraints:
+  - "0 <= len(shelf) <= 100000"
+  - "all values are distinct"
+  - "-1000000000 <= shelf[i], code <= 1000000000"
+signature:
+  function: find_book
+  params:
+    - {name: shelf, type: "list[int]"}
+    - {name: code, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def find_book(self, shelf: List[int], code: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_book(self, shelf: List[int], code: int) -> int:
+            lo, hi = 0, len(shelf) - 1
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                if shelf[mid] == code:
+                    return mid
+                if shelf[lo] <= shelf[mid]:  # left half is sorted
+                    if shelf[lo] <= code < shelf[mid]:
+                        hi = mid - 1
+                    else:
+                        lo = mid + 1
+                else:  # right half is sorted
+                    if shelf[mid] < code <= shelf[hi]:
+                        lo = mid + 1
+                    else:
+                        hi = mid - 1
+            return -1
+brute_force:
+  python: |
+    class Solution:
+        def find_book(self, shelf, code):
+            return shelf.index(code) if code in shelf else -1
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(0, 8), "large": rng.randint(0, 3000), "max": 100000}[size]
+      span = 30 if size == "small" else 10**9
+      vals = sorted(rng.sample(range(-span, span), min(n, 2 * span)))
+      if vals:
+          r = rng.randrange(len(vals))
+          vals = vals[r:] + vals[:r]
+      code = rng.choice(vals) if vals and rng.random() < 0.6 else rng.randint(-span, span)
+      return {"shelf": vals, "code": code}
+complexity: {time: "O(log n)", space: "O(1)"}
+hints:
+  1: |
+    Cut the shelf in the middle. At least one of the two halves is still
+    perfectly sorted. How can you tell which one by comparing just two numbers?
+  2: |
+    **Binary search** with one extra step: find the sorted half, check whether
+    `code` falls inside its range, and keep that half or the other one.
+  3: |
+    shelf = [40, 52, 67, 3, 11, 25], code = 11. lo=0, hi=5, mid=2 (67).
+    shelf[0]=40 <= 67, so the left half [40..67] is sorted. 11 isn't in
+    [40, 67), go right: lo = 3. mid = 4 (11): found, return 4.
+  4: |
+    ```
+    lo = 0, hi = n - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if shelf[mid] == code: return mid
+        if shelf[lo] <= shelf[mid]:
+            if shelf[lo] <= code < shelf[mid]: hi = mid - 1 else: lo = mid + 1
+        else:
+            if shelf[mid] < code <= shelf[hi]: lo = mid + 1 else: hi = mid - 1
+    return -1
+    ```
+tests:
+  visible:
+    - input: {shelf: [40, 52, 67, 3, 11, 25], code: 11}
+      expected: 4
+    - input: {shelf: [40, 52, 67, 3, 11, 25], code: 50}
+      expected: -1
+    - input: {shelf: [2, 4, 6], code: 2}
+      expected: 0
+  hidden:
+    - input: {shelf: [], code: 1}
+      expected: -1
+    - input: {shelf: [5], code: 5}
+      expected: 0
+    - input: {shelf: [5], code: 6}
+      expected: -1
+    - input: {shelf: [3, 1], code: 1}
+      expected: 1
+    - input: {shelf: [3, 1], code: 3}
+      expected: 0
+    - input: {shelf: [6, 7, 1, 2, 3, 4, 5], code: 7}
+      expected: 1
+    - input: {shelf: [6, 7, 1, 2, 3, 4, 5], code: 5}
+      expected: 6
+    - input: {shelf: [2, 3, 4, 5, 6, 7, 1], code: 1}
+      expected: 6
+    - input: {shelf: [-5, -2, 0, -9, -7], code: -9}
+      expected: 3

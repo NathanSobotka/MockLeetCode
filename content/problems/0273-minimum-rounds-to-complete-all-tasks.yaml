@@ -1,0 +1,106 @@
+slug: minimum-rounds-to-complete-all-tasks
+title: Minimum Rounds to Complete All Tasks
+difficulty: medium
+source: classic
+leetcode: {number: 2244, url: "https://leetcode.com/problems/minimum-rounds-to-complete-all-tasks/"}
+lists: []
+concepts: [greedy, hash-maps]
+description: |
+  `tasks[i]` is the difficulty level of task `i`. Each round you complete
+  either **2 or 3** tasks of the **same** level. Return the minimum number of
+  rounds to complete every task, or `-1` if it can't be done.
+examples:
+  - input: {tasks: [3, 3, 3, 7, 7, 9, 9, 9, 9]}
+    output: 4
+    explanation: "Level 3: one round of 3. Level 7: one round of 2. Level 9: two rounds of 2."
+  - input: {tasks: [8, 1, 1, 1]}
+    output: -1
+    explanation: The single level-8 task can't be done.
+constraints:
+  - "1 <= len(tasks) <= 10^5"
+  - "1 <= tasks[i] <= 10^9"
+signature:
+  function: minimum_rounds
+  params:
+    - {name: tasks, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def minimum_rounds(self, tasks: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import Counter
+
+    class Solution:
+        def minimum_rounds(self, tasks: List[int]) -> int:
+            rounds = 0
+            for c in Counter(tasks).values():
+                if c == 1:
+                    return -1
+                rounds += (c + 2) // 3      # as many 3s as possible; a remainder fixes itself with 2s
+            return rounds
+brute_force:
+  python: |
+    class Solution:
+        def minimum_rounds(self, tasks):
+            counts = {}
+            for t in tasks:
+                counts[t] = counts.get(t, 0) + 1
+            top = max(counts.values())
+            INF = float("inf")
+            best = [0] + [INF] * top          # best[c] = fewest rounds for c tasks of one level
+            for c in range(1, top + 1):
+                for take in (2, 3):
+                    if c >= take and best[c - take] + 1 < best[c]:
+                        best[c] = best[c - take] + 1
+            total = sum(best[c] for c in counts.values())
+            return -1 if total == INF else total
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 100000}[size]
+      levels = rng.randint(1, 4 if size == "small" else 40)
+      pool = [rng.randint(1, 10**9) for _ in range(levels)]
+      return {"tasks": [rng.choice(pool) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    Different levels don't interact. So for one level with `c` tasks, what's
+    the fewest rounds of 2 or 3?
+  2: |
+    `c = 1` is impossible. Otherwise use as many 3s as you can: `c % 3 == 0`
+    → c/3 rounds; a remainder of 1 or 2 costs one extra round (for remainder 1,
+    turn one 3 + 1 into 2 + 2). That's `ceil(c / 3)` in all cases.
+  3: |
+    Counts: level 3 → 3 → 1 round. Level 7 → 2 → 1. Level 9 → 4 → ceil(4/3) = 2.
+    Total 4.
+  4: |
+    ```
+    for c in Counter(tasks).values():
+        if c == 1: return -1
+        rounds += (c + 2) // 3
+    ```
+tests:
+  visible:
+    - input: {tasks: [3, 3, 3, 7, 7, 9, 9, 9, 9]}
+      expected: 4
+    - input: {tasks: [8, 1, 1, 1]}
+      expected: -1
+  hidden:
+    - input: {tasks: [1]}
+      expected: -1
+    - input: {tasks: [1, 1]}
+      expected: 1
+    - input: {tasks: [1, 1, 1]}
+      expected: 1
+    - input: {tasks: [4, 4, 4, 4]}
+      expected: 2
+    - input: {tasks: [8, 8, 8, 8, 8]}
+      expected: 2
+    - input: {tasks: [2, 2, 2, 2, 2, 2, 2]}
+      expected: 3
+    - input: {tasks: [1000000000, 1000000000, 5, 5, 5, 5, 5, 5]}
+      expected: 3
+    - input: {tasks: [6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 8]}
+      expected: -1

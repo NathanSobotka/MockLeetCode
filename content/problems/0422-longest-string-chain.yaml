@@ -1,0 +1,105 @@
+slug: longest-string-chain
+title: Longest String Chain
+difficulty: medium
+source: classic
+leetcode: {number: 1048, url: "https://leetcode.com/problems/longest-string-chain/"}
+lists: []
+concepts: [dynamic-programming, hash-maps, strings]
+description: |
+  Word `a` is a **predecessor** of word `b` if inserting exactly one letter
+  anywhere in `a` produces `b`. A **chain** is a sequence of words where each
+  one is a predecessor of the next. Using words from `words`, return the
+  length of the longest chain.
+examples:
+  - input: {words: ["x", "xy", "xyz", "axyz", "b"]}
+    output: 4
+    explanation: "x → xy → xyz → axyz."
+  - input: {words: ["cat", "dog"]}
+    output: 1
+constraints:
+  - "1 <= len(words) <= 1000; 1 <= len(words[i]) <= 16; lowercase letters"
+signature:
+  function: longest_str_chain
+  params:
+    - {name: words, type: "list[str]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_str_chain(self, words: List[str]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def longest_str_chain(self, words: List[str]) -> int:
+            best = {}                                 # word -> longest chain ending in it
+            for w in sorted(set(words), key=len):     # shorter words are finished first
+                # delete each letter in turn to find possible predecessors
+                best[w] = 1 + max((best.get(w[:i] + w[i + 1:], 0) for i in range(len(w))), default=0)
+            return max(best.values())
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def longest_str_chain(self, words):
+            uniq = list(set(words))
+            def is_pred(a, b):                        # insert one letter into a to get b?
+                return len(b) == len(a) + 1 and any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+            @lru_cache(maxsize=None)
+            def longest_from(w):                      # forward search over all words
+                return 1 + max((longest_from(v) for v in uniq if is_pred(w, v)), default=0)
+            return max(longest_from(w) for w in uniq)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 60), "max": 1000}[size]
+      words = set()
+      while len(words) < n:
+          w = rng.choice("abc")
+          for _ in range(rng.randint(0, {"small": 4, "large": 8, "max": 15}[size])):
+              k = rng.randint(0, len(w))
+              w = w[:k] + rng.choice("abc") + w[k:]
+              if rng.random() < 0.5:
+                  words.add(w)                        # keep some intermediate words: real chains
+          words.add(w)
+      return {"words": sorted(words)[:n]}
+complexity: {time: "O(n · L²)", space: "O(n · L)"}
+hints:
+  1: |
+    A chain grows one letter at a time, so a word's predecessors are always one
+    letter shorter. In what order should you process the words?
+  2: |
+    Sort by length. For each word, try **deleting** each letter: if the result is
+    a known word, `best[w] = max(best[w], best[shorter] + 1)`. A dictionary
+    makes each lookup O(L).
+  3: |
+    "axyz": deleting "a" gives "xyz" (chain 3) → 4. "b" has no predecessor → 1.
+  4: |
+    ```
+    for w in words sorted by length:
+        best[w] = 1 + max(best.get(w without letter i, 0) for each i)
+    return max(best.values())
+    ```
+tests:
+  visible:
+    - input: {words: ["x", "xy", "xyz", "axyz", "b"]}
+      expected: 4
+    - input: {words: ["cat", "dog"]}
+      expected: 1
+  hidden:
+    - input: {words: ["a"]}
+      expected: 1
+    - input: {words: ["a", "a"]}
+      expected: 1
+    - input: {words: ["ab", "a"]}
+      expected: 2
+    - input: {words: ["a", "ab", "abc", "abcd"]}
+      expected: 4
+    - input: {words: ["m", "mn", "omn", "omnp", "onp"]}
+      expected: 4
+    - input: {words: ["ab", "cd", "abc", "bcd", "abcd"]}
+      expected: 3
+    - input: {words: ["k", "ki", "kit", "kite", "kites", "z", "zz", "zzz"]}
+      expected: 5
+    - input: {words: ["p", "q", "pq", "qp", "pqr", "rqp", "pqrs"]}
+      expected: 4

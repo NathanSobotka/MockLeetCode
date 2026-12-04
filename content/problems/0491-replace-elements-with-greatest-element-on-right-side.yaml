@@ -1,0 +1,85 @@
+slug: replace-elements-with-greatest-element-on-right-side
+title: Replace Elements with Greatest Element on Right Side
+difficulty: easy
+source: classic
+leetcode: {number: 1299, url: "https://leetcode.com/problems/replace-elements-with-greatest-element-on-right-side/"}
+lists: []
+concepts: [arrays]
+description: |
+  Return a new array where each element is replaced by the largest element
+  strictly to its right, and the last element is replaced by `-1`.
+examples:
+  - input: {arr: [5, 3, 9, 1, 2]}
+    output: [9, 9, 2, 2, -1]
+  - input: {arr: [4]}
+    output: [-1]
+constraints:
+  - "1 <= len(arr) <= 10^4; 1 <= arr[i] <= 10^5"
+signature:
+  function: replace_elements
+  params:
+    - {name: arr, type: "list[int]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def replace_elements(self, arr: List[int]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def replace_elements(self, arr: List[int]) -> List[int]:
+            out = [0] * len(arr)
+            best = -1                         # the largest value seen to the right so far
+            for i in range(len(arr) - 1, -1, -1):
+                out[i] = best
+                best = max(best, arr[i])
+            return out
+brute_force:
+  python: |
+    class Solution:
+        def replace_elements(self, arr):
+            return [max(arr[i + 1:]) if i + 1 < len(arr) else -1 for i in range(len(arr))]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 10000}[size]
+      return {"arr": [rng.randint(1, 100000) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1) besides the output"}
+hints:
+  1: |
+    For each element you need the maximum of everything after it. In which
+    direction should you scan so that this maximum is easy to keep up to date?
+  2: |
+    Right to left: keep the running maximum of the elements already passed
+    (starting at −1). Write it into the current position, then fold the current
+    element into the maximum.
+  3: |
+    From the right: 2 → −1 (best 2), 1 → 2 (best 2), 9 → 2 (best 9), 3 → 9, 5 → 9.
+  4: |
+    ```
+    best = -1
+    for i from n-1 down to 0: out[i] = best; best = max(best, arr[i])
+    ```
+tests:
+  visible:
+    - input: {arr: [5, 3, 9, 1, 2]}
+      expected: [9, 9, 2, 2, -1]
+    - input: {arr: [4]}
+      expected: [-1]
+  hidden:
+    - input: {arr: [1, 1]}
+      expected: [1, -1]
+    - input: {arr: [1, 2, 3, 4]}
+      expected: [4, 4, 4, -1]
+    - input: {arr: [4, 3, 2, 1]}
+      expected: [3, 2, 1, -1]
+    - input: {arr: [7, 7, 7]}
+      expected: [7, 7, -1]
+    - input: {arr: [2, 8, 1, 8, 3]}
+      expected: [8, 8, 8, 3, -1]
+    - input: {arr: [100000, 1, 50000]}
+      expected: [50000, 50000, -1]
+    - input: {arr: [6, 9, 2, 5, 4, 3, 1]}
+      expected: [9, 5, 5, 4, 3, 1, -1]
+    - input: {arr: [3, 10, 1, 1, 10, 2]}
+      expected: [10, 10, 10, 10, 2, -1]

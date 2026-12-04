@@ -1,0 +1,112 @@
+slug: longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
+title: Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit
+difficulty: medium
+source: classic
+leetcode: {number: 1438, url: "https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/"}
+lists: []
+concepts: [queues, sliding-window]
+description: |
+  Return the length of the longest contiguous subarray of `nums` in which the
+  difference between any two elements (that is, maximum − minimum) is at
+  most `limit`.
+examples:
+  - input: {nums: [7, 3, 4, 9, 5, 6], limit: 2}
+    output: 2
+    explanation: "[3, 4] or [5, 6]."
+  - input: {nums: [5, 5, 5], limit: 0}
+    output: 3
+constraints:
+  - "1 <= len(nums) <= 10^5; 1 <= nums[i] <= 10^9; 0 <= limit <= 10^9"
+signature:
+  function: longest_subarray
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: limit, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def longest_subarray(self, nums: List[int], limit: int) -> int:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def longest_subarray(self, nums: List[int], limit: int) -> int:
+            maxq, minq = deque(), deque()     # decreasing / increasing values in the window
+            left = best = 0
+            for right, x in enumerate(nums):
+                while maxq and maxq[-1] < x:
+                    maxq.pop()
+                maxq.append(x)
+                while minq and minq[-1] > x:
+                    minq.pop()
+                minq.append(x)
+                while maxq[0] - minq[0] > limit:      # too wide: shrink from the left
+                    if nums[left] == maxq[0]:
+                        maxq.popleft()
+                    if nums[left] == minq[0]:
+                        minq.popleft()
+                    left += 1
+                best = max(best, right - left + 1)
+            return best
+brute_force:
+  python: |
+    class Solution:
+        def longest_subarray(self, nums, limit):
+            best = 0
+            for i in range(len(nums)):
+                lo = hi = nums[i]
+                for j in range(i, len(nums)):
+                    lo, hi = min(lo, nums[j]), max(hi, nums[j])
+                    if hi - lo > limit:
+                        break
+                    best = max(best, j - i + 1)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 100000}[size]
+      top = rng.choice([5, 50, 10**9])
+      return {"nums": [rng.randint(1, top) for _ in range(n)], "limit": rng.randint(0, top // 2 + 1)}
+complexity: {time: "O(n)", space: "O(n)"}
+hints:
+  1: |
+    A sliding window works if you can read the window's maximum and minimum
+    quickly as it grows and shrinks. Which structure gives that?
+  2: |
+    Two monotonic deques: one with decreasing values (front = max), one with
+    increasing values (front = min). Extend the window on the right; while
+    `max − min > limit`, move the left edge and pop the deque fronts that leave.
+  3: |
+    [7, 3, 4, 9, 5, 6], limit 2: [7, 3] is too wide → [3, 4] (length 2) → adding 9 forces
+    the window down to [9] → [9, 5] too wide → [5, 6] (length 2).
+  4: |
+    ```
+    for right: push x into both deques (popping dominated values)
+        while maxq[0] - minq[0] > limit: drop nums[left] from the fronts if equal; left++
+        best = max(best, right - left + 1)
+    ```
+tests:
+  visible:
+    - input: {nums: [7, 3, 4, 9, 5, 6], limit: 2}
+      expected: 2
+    - input: {nums: [5, 5, 5], limit: 0}
+      expected: 3
+  hidden:
+    - input: {nums: [1], limit: 0}
+      expected: 1
+    - input: {nums: [1, 2], limit: 0}
+      expected: 1
+    - input: {nums: [1, 2], limit: 1}
+      expected: 2
+    - input: {nums: [1, 5, 9, 13], limit: 3}
+      expected: 1
+    - input: {nums: [2, 2, 3, 3, 2, 9], limit: 1}
+      expected: 5
+    - input: {nums: [6, 1, 2, 3, 4, 5, 9], limit: 4}
+      expected: 5
+    - input: {nums: [1000000000, 1, 1000000000], limit: 999999999}
+      expected: 3
+    - input: {nums: [4, 8, 5, 6, 7, 3, 5, 4], limit: 3}
+      expected: 4

@@ -1,0 +1,403 @@
+slug: rule-interpreter
+title: 'Pattern: Rule Engine (Interpreter)'
+difficulty: hard
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-advanced
+pattern: interpreter
+description: |
+  Evaluate small business rules with the **Interpreter** pattern.
+
+  A rule is a nested list:
+  - `["var", key]`: the context value for `key` is truthy
+  - `["gt", key, n]`: the context value (0 if missing) is greater than n
+  - `["eq", key, value]`: the context value equals `value`
+  - `["and", r1, r2, ...]`, `["or", r1, r2, ...]`, `["not", r]`
+
+  | Call | Returns |
+  |---|---|
+  | `RuleEngine()` | |
+  | `add_rule(name, rule)` | stores (or replaces) a named rule |
+  | `check(name, context)` | the rule's result for that context; False for an unknown rule |
+  | `matching(context)` | names of the rules that are true, in the order they were first added |
+
+  **Design goal:** one class per grammar rule (Var, Greater, Equals, And, Or, Not), each with
+  `interpret(context)`; a `parse` function turns the lists into those objects once, when the rule is added.
+examples:
+- input: &id001
+    operations:
+    - RuleEngine
+    - add_rule
+    - add_rule
+    - check
+    - matching
+    arguments:
+    - []
+    - - adult
+      - - gt
+        - age
+        - 17
+    - - vip
+      - - and
+        - - var
+          - member
+        - - eq
+          - country
+          - US
+    - - adult
+      - age: 20
+    - - age: 30
+        member: true
+        country: US
+  output: &id002
+  - null
+  - null
+  - null
+  - true
+  - - adult
+    - vip
+constraints: []
+signature:
+  class_name: RuleEngine
+  returns: list
+starter_code:
+  python: |
+    class RuleEngine:
+        """Interpreter: one class per grammar rule with interpret(context), and a parse(rule)
+        function that builds the object tree once when the rule is added."""
+
+        def add_rule(self, name: str, rule: list) -> None:
+            raise NotImplementedError
+
+        def check(self, name: str, context: dict) -> bool:
+            raise NotImplementedError
+
+        def matching(self, context: dict) -> list:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Var:
+        def __init__(self, key):
+            self.key = key
+
+        def interpret(self, context):
+            return bool(context.get(self.key))
+
+
+    class Greater:
+        def __init__(self, key, limit):
+            self.key, self.limit = key, limit
+
+        def interpret(self, context):
+            return context.get(self.key, 0) > self.limit
+
+
+    class Equals:
+        def __init__(self, key, value):
+            self.key, self.value = key, value
+
+        def interpret(self, context):
+            return context.get(self.key) == self.value
+
+
+    class And:
+        def __init__(self, parts):
+            self.parts = parts
+
+        def interpret(self, context):
+            return all(part.interpret(context) for part in self.parts)
+
+
+    class Or:
+        def __init__(self, parts):
+            self.parts = parts
+
+        def interpret(self, context):
+            return any(part.interpret(context) for part in self.parts)
+
+
+    class Not:
+        def __init__(self, inner):
+            self.inner = inner
+
+        def interpret(self, context):
+            return not self.inner.interpret(context)
+
+
+    LEAVES = {"var": Var, "gt": Greater, "eq": Equals}
+    GROUPS = {"and": And, "or": Or}
+
+
+    def parse(rule):
+        op, *args = rule
+        if op in LEAVES:
+            return LEAVES[op](*args)
+        if op in GROUPS:
+            return GROUPS[op]([parse(arg) for arg in args])
+        if op == "not":
+            return Not(parse(args[0]))
+        raise ValueError(f"unknown rule {op!r}")
+
+
+    class RuleEngine:
+        def __init__(self):
+            self.rules = {}
+
+        def add_rule(self, name: str, rule: list) -> None:
+            self.rules[name] = parse(rule)
+
+        def check(self, name: str, context: dict) -> bool:
+            rule = self.rules.get(name)
+            return rule is not None and rule.interpret(context)
+
+        def matching(self, context: dict) -> list:
+            return [name for name, rule in self.rules.items() if rule.interpret(context)]
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      terms = implementers(tree, "interpret")
+      if len(terms) < 5:
+          issues.append(f"Expected one class per grammar rule with interpret(context) (found {len(terms)}, need at least 5).")
+      parsers = [n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith(("parse", "build", "compile"))]
+      if not parsers:
+          issues.append("Expected a parse(rule) function that turns the nested lists into rule objects.")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: The grammar has six kinds of rule. What would each one need to store, and how does it decide True/False?
+  2: 'One class per kind with interpret(context): leaves read the context; And/Or/Not combine their children''s
+    results.'
+  3: 'parse(rule) is recursive: build the children first, then the combining node. Parse once in add_rule, not on
+    every check.'
+  4: Store parsed rules in a dict (it keeps insertion order); replacing a rule keeps its original position.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - RuleEngine
+      - check
+      arguments:
+      - []
+      - - missing
+        - {}
+    expected:
+    - null
+    - false
+  hidden:
+  - input:
+      operations:
+      - RuleEngine
+      - add_rule
+      - check
+      - check
+      arguments:
+      - []
+      - - r
+        - - not
+          - - var
+            - banned
+      - - r
+        - {}
+      - - r
+        - banned: true
+    expected:
+    - null
+    - null
+    - true
+    - false
+  - input:
+      operations:
+      - RuleEngine
+      - add_rule
+      - check
+      - check
+      arguments:
+      - []
+      - - r
+        - - or
+          - - gt
+            - score
+            - 90
+          - - eq
+            - role
+            - admin
+      - - r
+        - score: 50
+          role: admin
+      - - r
+        - score: 50
+    expected:
+    - null
+    - null
+    - true
+    - false
+  - input:
+      operations:
+      - RuleEngine
+      - add_rule
+      - check
+      arguments:
+      - []
+      - - r
+        - - gt
+          - n
+          - 0
+      - - r
+        - {}
+    expected:
+    - null
+    - null
+    - false
+  - input:
+      operations:
+      - RuleEngine
+      - add_rule
+      - add_rule
+      - add_rule
+      - matching
+      arguments:
+      - []
+      - - a
+        - - var
+          - x
+      - - b
+        - - var
+          - y
+      - - a
+        - - var
+          - y
+      - - y: 1
+    expected:
+    - null
+    - null
+    - null
+    - null
+    - - a
+      - b
+  - input:
+      operations:
+      - RuleEngine
+      - add_rule
+      - check
+      - check
+      arguments:
+      - []
+      - - deep
+        - - and
+          - - or
+            - - var
+              - a
+            - - var
+              - b
+          - - not
+            - - and
+              - - var
+                - c
+              - - var
+                - d
+      - - deep
+        - b: true
+          c: true
+      - - deep
+        - a: true
+          c: true
+          d: true
+    expected:
+    - null
+    - null
+    - true
+    - false
+  - input:
+      operations:
+      - RuleEngine
+      - add_rule
+      - check
+      - check
+      arguments:
+      - []
+      - - e
+        - - eq
+          - tier
+          - 2
+      - - e
+        - tier: 2
+      - - e
+        - tier: '2'
+    expected:
+    - null
+    - null
+    - true
+    - false
+  - input:
+      operations:
+      - RuleEngine
+      - matching
+      arguments:
+      - []
+      - - {}
+    expected:
+    - null
+    - []
+  - input:
+      operations:
+      - RuleEngine
+      - add_rule
+      - add_rule
+      - matching
+      arguments:
+      - []
+      - - empty_and
+        - - and
+      - - empty_or
+        - - or
+      - - {}
+    expected:
+    - null
+    - null
+    - null
+    - - empty_and

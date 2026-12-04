@@ -1,0 +1,123 @@
+slug: restore-ip-addresses
+title: Restore IP Addresses
+difficulty: medium
+source: classic
+leetcode: {number: 93, url: "https://leetcode.com/problems/restore-ip-addresses/"}
+lists: []
+concepts: [backtracking, strings]
+description: |
+  A valid IPv4 address is four numbers from `0` to `255` joined by dots,
+  where no number has a leading zero (so `0` is fine but `01` isn't). `s`
+  contains only digits. Insert exactly three dots into `s` to make valid
+  addresses, and return all of them in any order. You may not reorder or
+  remove digits.
+examples:
+  - input: {s: "19216811"}
+    output: ["1.92.168.11", "19.2.168.11", "19.21.68.11", "19.216.8.11", "19.216.81.1", "192.1.68.11", "192.16.8.11", "192.16.81.1", "192.168.1.1"]
+  - input: {s: "1000"}
+    output: ["1.0.0.0"]
+constraints:
+  - "1 <= len(s) <= 20; digits only"
+signature:
+  function: restore_ip_addresses
+  params:
+    - {name: s, type: str}
+  returns: "list[str]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def restore_ip_addresses(self, s: str) -> List[str]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def restore_ip_addresses(self, s: str) -> List[str]:
+            result, parts = [], []
+
+            def build(start):
+                left = 4 - len(parts)
+                if left == 0:
+                    if start == len(s):
+                        result.append(".".join(parts))
+                    return
+                remaining = len(s) - start
+                if remaining < left or remaining > 3 * left:
+                    return                         # can't spread the rest over the parts left
+                for length in (1, 2, 3):
+                    piece = s[start:start + length]
+                    if len(piece) < length:
+                        break
+                    if (piece[0] == "0" and length > 1) or int(piece) > 255:
+                        break                      # longer pieces would be invalid too
+                    parts.append(piece)
+                    build(start + length)
+                    parts.pop()
+
+            build(0)
+            return result
+brute_force:
+  python: |
+    class Solution:
+        def restore_ip_addresses(self, s):
+            n, out = len(s), []
+            def ok(p):
+                return p != "" and len(p) <= 3 and (p == "0" or p[0] != "0") and int(p) <= 255
+            for i in range(1, n):                  # every way to place three dots
+                for j in range(i + 1, n):
+                    for k in range(j + 1, n):
+                        parts = [s[:i], s[i:j], s[j:k], s[k:]]
+                        if all(ok(p) for p in parts):
+                            out.append(".".join(parts))
+            return out
+generator: |
+  def generate(rng, size):
+      if rng.random() < 0.6:                       # a real address, glued together
+          parts = [str(rng.choice([0, rng.randint(0, 9), rng.randint(10, 99), rng.randint(100, 255)])) for _ in range(4)]
+          return {"s": "".join(parts)}
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 13), "max": 20}[size]
+      return {"s": "".join(rng.choice("0125") for _ in range(n))}
+complexity: {time: "O(3^4)", space: "O(1) besides the output"}
+hints:
+  1: |
+    There are only four parts, each 1 to 3 digits long. What makes a single
+    part valid?
+  2: |
+    **Backtrack** over the length (1, 2 or 3) of each part in turn. A part is
+    valid if it has no leading zero (unless it's exactly "0") and is at most
+    255. Prune when the remaining digits can't fill the remaining parts (fewer
+    than 1 or more than 3 digits each).
+  3: |
+    "1000": first part "1" leaves "000" for three parts → "0", "0", "0" ✓. First part
+    "10" leaves only 2 digits for 3 parts, and "100" only 1 → pruned. Answer
+    ["1.0.0.0"].
+  4: |
+    ```
+    def build(start):
+        if 4 parts: save if start == n; return
+        prune by remaining length
+        for L in 1..3: piece = s[start:start+L]; stop if invalid; push; build(start + L); pop
+    ```
+tests:
+  visible:
+    - input: {s: "19216811"}
+      expected: ["1.92.168.11", "19.2.168.11", "19.21.68.11", "19.216.8.11", "19.216.81.1", "192.1.68.11", "192.16.8.11", "192.16.81.1", "192.168.1.1"]
+    - input: {s: "1000"}
+      expected: ["1.0.0.0"]
+  hidden:
+    - input: {s: "1"}
+      expected: []
+    - input: {s: "1111"}
+      expected: ["1.1.1.1"]
+    - input: {s: "255255255255"}
+      expected: ["255.255.255.255"]
+    - input: {s: "256256256256"}
+      expected: []
+    - input: {s: "1234567890123"}
+      expected: []
+    - input: {s: "10010"}
+      expected: ["1.0.0.10", "10.0.1.0"]
+    - input: {s: "172160"}
+      expected: ["1.7.2.160", "1.7.21.60", "1.7.216.0", "1.72.1.60", "1.72.16.0", "17.2.1.60", "17.2.16.0", "17.21.6.0", "172.1.6.0"]
+    - input: {s: "999000"}
+      expected: ["99.90.0.0"]

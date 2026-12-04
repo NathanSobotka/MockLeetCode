@@ -1,0 +1,120 @@
+slug: number-of-closed-islands
+title: Number of Closed Islands
+difficulty: medium
+source: classic
+leetcode: {number: 1254, url: "https://leetcode.com/problems/number-of-closed-islands/"}
+lists: []
+concepts: [graphs, arrays]
+description: |
+  Careful, the colours are swapped here: in `grid`, **`0` is land** and `1`
+  is water. An island is a group of land cells connected up, down, left or
+  right. A **closed** island doesn't touch the border of the grid. Return the
+  number of closed islands.
+examples:
+  - input: {grid: [[1, 1, 1, 1, 1], [1, 0, 0, 1, 1], [1, 0, 1, 0, 1], [1, 1, 1, 1, 1]]}
+    output: 2
+    explanation: "The island (1,1), (1,2), (2,1) and the single cell (2,3)."
+  - input: {grid: [[0, 1], [1, 1]]}
+    output: 0
+constraints:
+  - "1 <= rows, cols <= 100"
+signature:
+  function: closed_island
+  params:
+    - {name: grid, type: "list[list[int]]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def closed_island(self, grid: List[List[int]]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def closed_island(self, grid: List[List[int]]) -> int:
+            rows, cols = len(grid), len(grid[0])
+            seen = [[False] * cols for _ in range(rows)]
+            closed = 0
+            for r in range(rows):
+                for c in range(cols):
+                    if grid[r][c] != 0 or seen[r][c]:
+                        continue
+                    seen[r][c] = True
+                    stack, touches_border = [(r, c)], False
+                    while stack:                      # explore the whole island, even after touching
+                        y, x = stack.pop()
+                        if y in (0, rows - 1) or x in (0, cols - 1):
+                            touches_border = True
+                        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                            if 0 <= ny < rows and 0 <= nx < cols and grid[ny][nx] == 0 and not seen[ny][nx]:
+                                seen[ny][nx] = True
+                                stack.append((ny, nx))
+                    closed += not touches_border
+            return closed
+brute_force:
+  python: |
+    class Solution:
+        def closed_island(self, grid):
+            rows, cols = len(grid), len(grid[0])
+            parent = {}
+            def find(a):
+                while parent[a] != a:
+                    a = parent[a]
+                return a
+            for r in range(rows):
+                for c in range(cols):
+                    if grid[r][c] == 0:
+                        parent[(r, c)] = (r, c)
+            for (r, c) in list(parent):
+                for nb in ((r + 1, c), (r, c + 1)):
+                    if nb in parent:
+                        parent[find(nb)] = find((r, c))
+            open_roots = {find((r, c)) for (r, c) in parent if r in (0, rows - 1) or c in (0, cols - 1)}
+            return len({find(cell) for cell in parent} - open_roots)
+generator: |
+  def generate(rng, size):
+      rows = {"small": rng.randint(1, 5), "large": rng.randint(1, 15), "max": 100}[size]
+      cols = {"small": rng.randint(1, 5), "large": rng.randint(1, 15), "max": 100}[size]
+      p = rng.choice([0.3, 0.5, 0.6])
+      return {"grid": [[0 if rng.random() < p else 1 for _ in range(cols)] for _ in range(rows)]}
+complexity: {time: "O(rows · cols)", space: "O(rows · cols)"}
+hints:
+  1: |
+    It's island counting with one extra condition. What information does each
+    island's flood fill need to return?
+  2: |
+    Flood fill each island completely and remember whether any of its cells
+    lies on the border. Count only islands that never touched it. (Or first
+    sink every island touching the border, then count what's left.)
+  3: |
+    Don't stop the flood fill early when you hit the border: the rest of the
+    island would be counted again as a separate "island" later.
+  4: |
+    ```
+    for each unvisited land cell:
+        flood fill the island, touches = any cell on the border
+        if not touches: closed += 1
+    ```
+tests:
+  visible:
+    - input: {grid: [[1, 1, 1, 1, 1], [1, 0, 0, 1, 1], [1, 0, 1, 0, 1], [1, 1, 1, 1, 1]]}
+      expected: 2
+    - input: {grid: [[0, 1], [1, 1]]}
+      expected: 0
+  hidden:
+    - input: {grid: [[0]]}
+      expected: 0
+    - input: {grid: [[1]]}
+      expected: 0
+    - input: {grid: [[1, 1, 1], [1, 0, 1], [1, 1, 1]]}
+      expected: 1
+    - input: {grid: [[1, 1, 1], [1, 0, 0], [1, 1, 1]]}
+      expected: 0
+    - input: {grid: [[1, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 1]]}
+      expected: 2
+    - input: {grid: [[0, 0, 0], [0, 1, 0], [0, 0, 0]]}
+      expected: 0
+    - input: {grid: [[1, 1, 1, 1, 1, 1], [1, 0, 0, 0, 0, 1], [1, 0, 1, 1, 0, 1], [1, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1]]}
+      expected: 1
+    - input: {grid: [[1, 0, 1, 1, 1], [1, 0, 1, 0, 1], [1, 1, 1, 0, 1], [1, 0, 1, 1, 1], [1, 1, 1, 1, 1]]}
+      expected: 2

@@ -1,0 +1,104 @@
+slug: delete-operation-for-two-strings
+title: Delete Operation for Two Strings
+difficulty: medium
+source: classic
+leetcode: {number: 583, url: "https://leetcode.com/problems/delete-operation-for-two-strings/"}
+lists: []
+concepts: [dynamic-programming, strings]
+description: |
+  In one step you delete one character from either `word1` or `word2`.
+  Return the fewest steps to make the two words equal.
+examples:
+  - input: {word1: "heart", word2: "earth"}
+    output: 2
+    explanation: "Delete h from heart and h from earth: both become \"eart\"."
+  - input: {word1: "mm", word2: "m"}
+    output: 1
+constraints:
+  - "1 <= len(word1), len(word2) <= 500; lowercase letters"
+signature:
+  function: min_distance
+  params:
+    - {name: word1, type: str}
+    - {name: word2, type: str}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def min_distance(self, word1: str, word2: str) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def min_distance(self, word1: str, word2: str) -> int:
+            # what survives is a common subsequence, so keep the longest one
+            m = len(word2)
+            prev = [0] * (m + 1)
+            for a in word1:
+                cur = [0] * (m + 1)
+                for j in range(m):
+                    cur[j + 1] = prev[j] + 1 if a == word2[j] else max(prev[j + 1], cur[j])
+                prev = cur
+            return len(word1) + len(word2) - 2 * prev[m]
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def min_distance(self, word1, word2):
+            @lru_cache(maxsize=None)
+            def steps(i, j):                  # deletions to make word1[i:] and word2[j:] equal
+                if i == len(word1):
+                    return len(word2) - j
+                if j == len(word2):
+                    return len(word1) - i
+                if word1[i] == word2[j]:
+                    return steps(i + 1, j + 1)
+                return 1 + min(steps(i + 1, j), steps(i, j + 1))
+            return steps(0, 0)
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 40), "max": 500}[size]
+      m = {"small": rng.randint(1, 7), "large": rng.randint(1, 40), "max": 500}[size]
+      pool = rng.choice(["ab", "abc", "abcdefghij"])
+      return {"word1": "".join(rng.choice(pool) for _ in range(n)),
+              "word2": "".join(rng.choice(pool) for _ in range(m))}
+complexity: {time: "O(n · m)", space: "O(m)"}
+hints:
+  1: |
+    After the deletions both words are the same string, and that string is a
+    subsequence of each. Which such string is best to keep?
+  2: |
+    Keep the **longest common subsequence**. Everything else is deleted, so the
+    answer is `len(word1) + len(word2) − 2 · LCS`. (Or DP directly on
+    deletions: matching letters cost 0, otherwise 1 + the better deletion.)
+  3: |
+    heart / earth: LCS "eart" has length 4 → 5 + 5 − 8 = 2.
+  4: |
+    ```
+    l = lcs(word1, word2)
+    return len(word1) + len(word2) - 2 * l
+    ```
+tests:
+  visible:
+    - input: {word1: "heart", word2: "earth"}
+      expected: 2
+    - input: {word1: "mm", word2: "m"}
+      expected: 1
+  hidden:
+    - input: {word1: "a", word2: "a"}
+      expected: 0
+    - input: {word1: "a", word2: "b"}
+      expected: 2
+    - input: {word1: "abc", word2: "abc"}
+      expected: 0
+    - input: {word1: "abc", word2: "def"}
+      expected: 6
+    - input: {word1: "planet", word2: "plant"}
+      expected: 1
+    - input: {word1: "flow", word2: "wolf"}
+      expected: 6
+    - input: {word1: "aaaaab", word2: "baaaaa"}
+      expected: 2
+    - input: {word1: "pneumonia", word2: "monopoly"}
+      expected: 11

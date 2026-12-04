@@ -1,0 +1,97 @@
+slug: move-zeroes
+title: Move Zeroes
+difficulty: easy
+source: classic
+leetcode: {number: 283, url: "https://leetcode.com/problems/move-zeroes/"}
+lists: []
+concepts: [two-pointers, arrays]
+description: |
+  Move every `0` in the list `nums` to the end, keeping the non-zero values in
+  their original relative order.
+
+  Do it **in place**: modify `nums` directly and return nothing. The tests read
+  `nums` after your function runs.
+examples:
+  - input: {nums: [0, 4, 0, 2, 7]}
+    output: [4, 2, 7, 0, 0]
+  - input: {nums: [0]}
+    output: [0]
+constraints:
+  - "1 <= len(nums) <= 100000"
+  - "-10^9 <= nums[i] <= 10^9"
+signature:
+  function: move_zeroes
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: "list[int]"
+  mutates: nums
+starter_code:
+  python: |
+    class Solution:
+        def move_zeroes(self, nums: List[int]) -> None:
+            """Modify nums in place."""
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def move_zeroes(self, nums: List[int]) -> None:
+            write = 0  # next slot for a non-zero value
+            for read in range(len(nums)):
+                if nums[read] != 0:
+                    nums[write], nums[read] = nums[read], nums[write]
+                    write += 1
+brute_force:
+  python: |
+    class Solution:
+        def move_zeroes(self, nums):
+            for _ in range(len(nums)):
+                for i in range(len(nums) - 1):
+                    if nums[i] == 0 and nums[i + 1] != 0:
+                        nums[i], nums[i + 1] = nums[i + 1], nums[i]
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 2000), "max": 100000}[size]
+      span = 5 if size == "small" else 10**9
+      return {"nums": [0 if rng.random() < 0.4 else rng.randint(-span, span) for _ in range(n)]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Think of the non-zero values as needing to be packed to the front. Where
+    should the next non-zero value go?
+  2: |
+    Use **two pointers**: `write` marks where the next non-zero value belongs,
+    `read` scans every position. When `read` finds a non-zero, swap it into
+    `write` and advance `write`.
+  3: |
+    [0, 4, 0, 2, 7]: read 1 (4) swaps with write 0 → [4,0,0,2,7], write 1.
+    read 3 (2) → [4,2,0,0,7], write 2. read 4 (7) → [4,2,7,0,0].
+  4: |
+    ```
+    write = 0
+    for read in 0..n-1:
+        if nums[read] != 0:
+            swap nums[write], nums[read]; write += 1
+    ```
+tests:
+  visible:
+    - input: {nums: [0, 4, 0, 2, 7]}
+      expected: [4, 2, 7, 0, 0]
+    - input: {nums: [0]}
+      expected: [0]
+  hidden:
+    - input: {nums: [5]}
+      expected: [5]
+    - input: {nums: [0, 0, 0]}
+      expected: [0, 0, 0]
+    - input: {nums: [1, 2, 3]}
+      expected: [1, 2, 3]
+    - input: {nums: [0, 0, 1]}
+      expected: [1, 0, 0]
+    - input: {nums: [1, 0, 0]}
+      expected: [1, 0, 0]
+    - input: {nums: [-1, 0, -2, 0, -3]}
+      expected: [-1, -2, -3, 0, 0]
+    - input: {nums: [0, 9, 0, 2, 14]}
+      expected: [9, 2, 14, 0, 0]
+    - input: {nums: [4, 0, 5, 0, 0, 6, 0]}
+      expected: [4, 5, 6, 0, 0, 0, 0]

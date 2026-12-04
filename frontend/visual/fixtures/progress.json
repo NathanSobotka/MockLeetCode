@@ -1,0 +1,760 @@
+{
+  "/api/progress": {
+    "today": "2026-12-03",
+    "progress": {
+      "solved": 14,
+      "total": 30,
+      "attempted": 17,
+      "mastered": 3,
+      "by_difficulty": {
+        "easy": {
+          "solved": 7,
+          "total": 10
+        },
+        "medium": {
+          "solved": 6,
+          "total": 14
+        },
+        "hard": {
+          "solved": 1,
+          "total": 6
+        }
+      }
+    },
+    "acceptance": {
+      "submits": 41,
+      "accepted": 28,
+      "pct": 68
+    },
+    "concepts": [
+      {
+        "slug": "arrays",
+        "name": "Arrays",
+        "tier": "foundation",
+        "order": 0,
+        "score": 70,
+        "attempts": 3,
+        "mastered": true,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "mastered",
+        "problem_count": 3,
+        "solved_count": 3,
+        "prereqs": []
+      },
+      {
+        "slug": "strings",
+        "name": "Strings",
+        "tier": "foundation",
+        "order": 1,
+        "score": 70,
+        "attempts": 2,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "in_progress",
+        "problem_count": 3,
+        "solved_count": 2,
+        "prereqs": []
+      },
+      {
+        "slug": "hash-maps-and-sets",
+        "name": "Hash Maps and Sets",
+        "tier": "foundation",
+        "order": 2,
+        "score": 70,
+        "attempts": 3,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "in_progress",
+        "problem_count": 4,
+        "solved_count": 3,
+        "prereqs": []
+      },
+      {
+        "slug": "two-pointers",
+        "name": "Two Pointers",
+        "tier": "foundation",
+        "order": 3,
+        "score": 70,
+        "attempts": 2,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "in_progress",
+        "problem_count": 3,
+        "solved_count": 2,
+        "prereqs": []
+      },
+      {
+        "slug": "stacks",
+        "name": "Stacks",
+        "tier": "foundation",
+        "order": 4,
+        "score": 70,
+        "attempts": 1,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "in_progress",
+        "problem_count": 4,
+        "solved_count": 1,
+        "prereqs": []
+      },
+      {
+        "slug": "sliding-window",
+        "name": "Sliding Window",
+        "tier": "foundation",
+        "order": 5,
+        "score": 70,
+        "attempts": 1,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "in_progress",
+        "problem_count": 3,
+        "solved_count": 1,
+        "prereqs": []
+      },
+      {
+        "slug": "binary-search",
+        "name": "Binary Search",
+        "tier": "foundation",
+        "order": 6,
+        "score": 70,
+        "attempts": 1,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "in_progress",
+        "problem_count": 2,
+        "solved_count": 1,
+        "prereqs": []
+      },
+      {
+        "slug": "intervals",
+        "name": "Intervals",
+        "tier": "foundation",
+        "order": 7,
+        "score": 70,
+        "attempts": 1,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "in_progress",
+        "problem_count": 2,
+        "solved_count": 1,
+        "prereqs": []
+      },
+      {
+        "slug": "graphs",
+        "name": "Graphs",
+        "tier": "foundation",
+        "order": 8,
+        "score": null,
+        "attempts": 0,
+        "mastered": false,
+        "weak": false,
+        "clean_day_streak": 1,
+        "status": "available",
+        "problem_count": 3,
+        "solved_count": 0,
+        "prereqs": []
+      }
+    ],
+    "heatmap": [
+      {
+        "date": "2026-09-14",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-15",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-09-16",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-17",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-18",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-19",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-20",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-21",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-09-22",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-09-23",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-09-24",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-25",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-26",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-27",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-09-28",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-09-29",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-09-30",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-01",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-02",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-03",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-04",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-05",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-06",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-07",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-08",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-09",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-10",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-11",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-12",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-13",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-14",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-15",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-16",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-17",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-18",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-19",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-20",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-21",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-22",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-23",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-24",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-25",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-26",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-27",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-28",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-29",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-10-30",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-10-31",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-01",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-02",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-03",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-04",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-05",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-06",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-07",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-08",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-09",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-10",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-11",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-12",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-13",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-14",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-15",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-16",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-17",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-18",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-19",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-20",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-21",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-22",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-23",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-24",
+        "submissions": 7,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-25",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-26",
+        "submissions": 4,
+        "solved": 1
+      },
+      {
+        "date": "2026-11-27",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-28",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-29",
+        "submissions": 1,
+        "solved": 0
+      },
+      {
+        "date": "2026-11-30",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-12-01",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-12-02",
+        "submissions": 0,
+        "solved": 0
+      },
+      {
+        "date": "2026-12-03",
+        "submissions": 0,
+        "solved": 0
+      }
+    ],
+    "streak": {
+      "current": 6,
+      "longest": 9,
+      "active_days": 31
+    },
+    "weekly": [
+      {
+        "week_start": "2026-09-07",
+        "solved": 1,
+        "minutes": 40,
+        "submissions": 6
+      },
+      {
+        "week_start": "2026-09-14",
+        "solved": 0,
+        "minutes": 10,
+        "submissions": 2
+      },
+      {
+        "week_start": "2026-09-21",
+        "solved": 2,
+        "minutes": 75,
+        "submissions": 9
+      },
+      {
+        "week_start": "2026-09-28",
+        "solved": 1,
+        "minutes": 30,
+        "submissions": 4
+      },
+      {
+        "week_start": "2026-10-05",
+        "solved": 3,
+        "minutes": 110,
+        "submissions": 14
+      },
+      {
+        "week_start": "2026-10-12",
+        "solved": 1,
+        "minutes": 45,
+        "submissions": 5
+      },
+      {
+        "week_start": "2026-10-19",
+        "solved": 0,
+        "minutes": 0,
+        "submissions": 0
+      },
+      {
+        "week_start": "2026-10-26",
+        "solved": 2,
+        "minutes": 60,
+        "submissions": 8
+      },
+      {
+        "week_start": "2026-11-02",
+        "solved": 1,
+        "minutes": 35,
+        "submissions": 5
+      },
+      {
+        "week_start": "2026-11-09",
+        "solved": 1,
+        "minutes": 50,
+        "submissions": 6
+      },
+      {
+        "week_start": "2026-11-16",
+        "solved": 2,
+        "minutes": 80,
+        "submissions": 10
+      },
+      {
+        "week_start": "2026-11-23",
+        "solved": 0,
+        "minutes": 25,
+        "submissions": 3
+      }
+    ],
+    "lists": [
+      {
+        "key": "blind75",
+        "name": "Blind 75",
+        "total": 75,
+        "solved": 9
+      },
+      {
+        "key": "neetcode150",
+        "name": "NeetCode 150",
+        "total": 150,
+        "solved": 12
+      }
+    ]
+  },
+  "/api/history": {
+    "total": 5,
+    "items": [
+      {
+        "kind": "problem",
+        "id": 5,
+        "slug": "next-taller-building",
+        "title": "Next Taller Building",
+        "difficulty": "medium",
+        "status": "in_progress",
+        "started_at": "2026-12-03T20:00:00",
+        "ended_at": null,
+        "active_seconds": 600,
+        "struggle": null,
+        "max_help_level": 0,
+        "submits": 1,
+        "last_verdict": "wrong_answer",
+        "rubric_pct": null,
+        "is_review": false
+      },
+      {
+        "kind": "problem",
+        "id": 4,
+        "slug": "pair-to-target",
+        "title": "Pair to Target",
+        "difficulty": "medium",
+        "status": "solved",
+        "started_at": "2026-12-03T20:00:00",
+        "ended_at": null,
+        "active_seconds": 600,
+        "struggle": null,
+        "max_help_level": 0,
+        "submits": 1,
+        "last_verdict": "passed",
+        "rubric_pct": null,
+        "is_review": false
+      },
+      {
+        "kind": "problem",
+        "id": 3,
+        "slug": "longest-calm-stretch",
+        "title": "Longest Calm Stretch",
+        "difficulty": "medium",
+        "status": "in_progress",
+        "started_at": "2026-12-03T20:00:00",
+        "ended_at": null,
+        "active_seconds": 600,
+        "struggle": null,
+        "max_help_level": 0,
+        "submits": 1,
+        "last_verdict": "time_limit_exceeded",
+        "rubric_pct": null,
+        "is_review": false
+      },
+      {
+        "kind": "problem",
+        "id": 2,
+        "slug": "balanced-brackets",
+        "title": "Balanced Brackets",
+        "difficulty": "medium",
+        "status": "solved",
+        "started_at": "2026-12-03T20:00:00",
+        "ended_at": null,
+        "active_seconds": 600,
+        "struggle": null,
+        "max_help_level": 0,
+        "submits": 1,
+        "last_verdict": "passed",
+        "rubric_pct": null,
+        "is_review": false
+      },
+      {
+        "kind": "problem",
+        "id": 1,
+        "slug": "anagram-buckets",
+        "title": "Anagram Buckets",
+        "difficulty": "medium",
+        "status": "solved",
+        "started_at": "2026-12-03T20:00:00",
+        "ended_at": null,
+        "active_seconds": 600,
+        "struggle": null,
+        "max_help_level": 0,
+        "submits": 1,
+        "last_verdict": "passed",
+        "rubric_pct": null,
+        "is_review": false
+      }
+    ]
+  },
+  "/api/meta": {
+    "sandbox_mode": "docker"
+  }
+}

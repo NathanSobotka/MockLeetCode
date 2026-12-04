@@ -1,0 +1,174 @@
+slug: bank-ledger
+title: 'Refactor: Bank Ledger'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-data-driven
+- refactor-guard-clauses
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** processes commands like "deposit 50", "withdraw 20" and "fee 3" on a balance starting at 0.
+    A withdrawal or fee larger than the balance is rejected; unknown commands and non-positive
+    amounts are rejected too. It returns `[balance, rejected_count]`.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    commands:
+    - deposit 50
+    - withdraw 20
+    - fee 3
+  output: &id002
+  - 27
+  - 0
+- input: &id003
+    commands:
+    - withdraw 5
+    - bonus 10
+  output: &id004
+  - 0
+  - 2
+constraints: []
+signature:
+  function: ledger
+  params:
+  - name: commands
+    type: list[str]
+  returns: list[int]
+starter_code:
+  python: |
+    class Solution:
+        def ledger(self, commands: List[str]) -> List[int]:
+            b = 0
+            r = 0
+            for c in commands:
+                p = c.split()
+                if p[0] == "deposit":
+                    a = int(p[1])
+                    if a > 0:
+                        b = b + a
+                    else:
+                        r = r + 1
+                elif p[0] == "withdraw":
+                    a = int(p[1])
+                    if a > 0:
+                        if a <= b:
+                            b = b - a
+                        else:
+                            r = r + 1
+                    else:
+                        r = r + 1
+                elif p[0] == "fee":
+                    a = int(p[1])
+                    if a > 0:
+                        if a <= b:
+                            b = b - a
+                        else:
+                            r = r + 1
+                    else:
+                        r = r + 1
+                else:
+                    r = r + 1
+            return [b, r]
+reference_solution:
+  python: |
+    SIGN = {"deposit": +1, "withdraw": -1, "fee": -1}
+
+
+    def apply(balance: int, command: str):
+        """The new balance, or None if the command is rejected."""
+        action, amount_text = command.split()
+        amount = int(amount_text)
+        if action not in SIGN or amount <= 0:
+            return None
+        new_balance = balance + SIGN[action] * amount
+        return new_balance if new_balance >= 0 else None
+
+
+    class Solution:
+        def ledger(self, commands: List[str]) -> List[int]:
+            balance, rejected = 0, 0
+            for command in commands:
+                result = apply(balance, command)
+                if result is None:
+                    rejected += 1
+                else:
+                    balance = result
+            return [balance, rejected]
+refactor_goals:
+- withdraw and fee share one rule; don't copy it
+- Validate with guard clauses
+- Parse each command in one place
+complexity:
+  time: O(n)
+  space: O(n)
+hints:
+  1: Compare the withdraw and fee blocks line by line.
+  2: 'They''re identical: both subtract. A table of signs (deposit +1, withdraw/fee -1) captures the difference.'
+  3: Extract `apply(balance, command)` that returns the new balance or None if rejected, using guard clauses.
+  4: The main loop then only counts rejections and updates the balance.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      commands: []
+    expected:
+    - 0
+    - 0
+  - input:
+      commands:
+      - deposit 0
+    expected:
+    - 0
+    - 1
+  - input:
+      commands:
+      - deposit -5
+    expected:
+    - 0
+    - 1
+  - input:
+      commands:
+      - deposit 10
+      - withdraw 10
+    expected:
+    - 0
+    - 0
+  - input:
+      commands:
+      - deposit 10
+      - fee 11
+    expected:
+    - 10
+    - 1
+  - input:
+      commands:
+      - deposit 100
+      - withdraw 30
+      - withdraw 80
+      - fee 70
+      - fee 1
+    expected:
+    - 0
+    - 2
+  - input:
+      commands:
+      - withdraw 0
+      - fee -1
+    expected:
+    - 0
+    - 2
+  - input:
+      commands:
+      - deposit 7
+      - deposit 8
+      - transfer 3
+      - withdraw 15
+    expected:
+    - 0
+    - 1

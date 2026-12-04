@@ -1,0 +1,154 @@
+slug: range-sum-of-bst
+title: Range Sum of BST
+difficulty: easy
+source: classic
+leetcode: {number: 938, url: "https://leetcode.com/problems/range-sum-of-bst/"}
+lists: []
+concepts: [trees]
+description: |
+  Return the sum of all values in the binary search tree that lie in the
+  range `[low, high]` (inclusive). Use the BST ordering to skip subtrees that
+  can't contain values in range.
+examples:
+  - input: {root: [12, 6, 20, 3, 9, 15, 25], low: 8, high: 16}
+    output: 36
+    explanation: "9 + 12 + 15."
+  - input: {root: [12, 6, 20], low: 1, high: 5}
+    output: 0
+constraints:
+  - "1 <= number of nodes <= 2 * 10^4"
+  - "1 <= values <= 10^5, distinct; 1 <= low <= high <= 10^5"
+signature:
+  function: range_sum_bst
+  params:
+    - {name: root, type: TreeNode}
+    - {name: low, type: int}
+    - {name: high, type: int}
+  returns: int
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def range_sum_bst(self, root: Optional[TreeNode], low: int, high: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def range_sum_bst(self, root: Optional[TreeNode], low: int, high: int) -> int:
+            total, stack = 0, [root]
+            while stack:
+                node = stack.pop()
+                if not node:
+                    continue
+                if low <= node.val <= high:
+                    total += node.val
+                if node.val > low:      # smaller values (left side) may still be in range
+                    stack.append(node.left)
+                if node.val < high:     # larger values (right side) may still be in range
+                    stack.append(node.right)
+            return total
+brute_force:
+  python: |
+    class Solution:
+        def range_sum_bst(self, root, low, high):
+            if not root:
+                return 0
+            here = root.val if low <= root.val <= high else 0
+            return here + self.range_sum_bst(root.left, low, high) + self.range_sum_bst(root.right, low, high)
+generator: |
+  def level_order(children, vals):
+      out, queue = [], [0]
+      while queue:
+          nxt = []
+          for v in queue:
+              if v is None:
+                  out.append(None)
+                  continue
+              out.append(vals[v])
+              nxt += children[v]
+          queue = nxt if any(x is not None for x in nxt) else []
+      while out and out[-1] is None:
+          out.pop()
+      return out
+
+  def random_shape(rng, n):
+      children, free = {0: [None, None]}, [(0, 0), (0, 1)]
+      for v in range(1, n):
+          parent, side = free.pop(rng.randrange(len(free)))
+          children[parent][side] = v
+          children[v] = [None, None]
+          free += [(v, 0), (v, 1)]
+      return children
+
+  def random_tree(rng, n, lo, hi):
+      if n == 0:
+          return []
+      children = random_shape(rng, n)
+      return level_order(children, {v: rng.randint(lo, hi) for v in children})
+
+  def random_bst(rng, values):
+      if not values:
+          return []
+      children, vals = {0: [None, None]}, {0: values[0]}
+      for i, x in enumerate(values[1:], 1):
+          vals[i], children[i], cur = x, [None, None], 0
+          while True:
+              side = 0 if x < vals[cur] else 1
+              if children[cur][side] is None:
+                  children[cur][side] = i
+                  break
+              cur = children[cur][side]
+      return level_order(children, vals)
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 500), "max": 20000}[size]
+      top = 30 if size == "small" else 10**5
+      values = rng.sample(range(1, top + 1), n)
+      low = rng.randint(1, top)
+      return {"root": random_bst(rng, values), "low": low, "high": rng.randint(low, top)}
+complexity: {time: "O(n) worst case, less when whole subtrees are skipped", space: "O(h)"}
+hints:
+  1: |
+    If a node's value is below `low`, can anything in its left subtree be in
+    range?
+  2: |
+    No: its left subtree is even smaller. So only go left when `val > low` and
+    only go right when `val < high`; add the node's value if it's in range.
+  3: |
+    [12, 6, 20, 3, 9, 15, 25], [8, 16]: 12 ✓ (go both ways). 6 < 8 → skip its
+    left (3), go right → 9 ✓. 20 > 16 → skip its right (25), go left → 15 ✓. Sum 36.
+  4: |
+    ```
+    dfs(node):
+        if not node: return 0
+        s = node.val if low <= node.val <= high else 0
+        if node.val > low: s += dfs(node.left)
+        if node.val < high: s += dfs(node.right)
+        return s
+    ```
+tests:
+  visible:
+    - input: {root: [12, 6, 20, 3, 9, 15, 25], low: 8, high: 16}
+      expected: 36
+    - input: {root: [12, 6, 20], low: 1, high: 5}
+      expected: 0
+  hidden:
+    - input: {root: [7], low: 7, high: 7}
+      expected: 7
+    - input: {root: [7], low: 8, high: 9}
+      expected: 0
+    - input: {root: [12, 6, 20, 3, 9, 15, 25], low: 1, high: 100000}
+      expected: 90
+    - input: {root: [12, 6, 20, 3, 9, 15, 25], low: 20, high: 25}
+      expected: 45
+    - input: {root: [12, 6, 20, 3, 9, 15, 25], low: 10, high: 11}
+      expected: 0
+    - input: {root: [5, 3, 8, 1, 4, 7, 10], low: 4, high: 7}
+      expected: 16
+    - input: {root: [50, 25, null, 10, 30], low: 26, high: 50}
+      expected: 80
+    - input: {root: [100000, 1], low: 1, high: 100000}
+      expected: 100001

@@ -1,0 +1,110 @@
+slug: minimum-cost-to-connect-sticks
+title: Minimum Cost to Connect Sticks
+difficulty: medium
+source: classic
+leetcode: {number: 1167, url: "https://leetcode.com/problems/minimum-cost-to-connect-sticks/"}
+lists: []
+concepts: [heaps, greedy]
+description: |
+  You have sticks with positive integer lengths. Joining two sticks of lengths
+  `x` and `y` makes one stick of length `x + y` and costs `x + y`. Keep joining
+  until one stick is left.
+
+  Return the minimum total cost.
+examples:
+  - input: {sticks: [3, 6, 2]}
+    output: 16
+    explanation: "Join 2 + 3 = 5 (cost 5), then 5 + 6 = 11 (cost 11). Total 16."
+  - input: {sticks: [8]}
+    output: 0
+constraints:
+  - "1 <= len(sticks) <= 10^4"
+  - "1 <= sticks[i] <= 10^4"
+signature:
+  function: connect_sticks
+  params:
+    - {name: sticks, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def connect_sticks(self, sticks: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+
+    class Solution:
+        def connect_sticks(self, sticks: List[int]) -> int:
+            heap = list(sticks)
+            heapq.heapify(heap)
+            cost = 0
+            while len(heap) > 1:
+                joined = heapq.heappop(heap) + heapq.heappop(heap)   # always join the two shortest
+                cost += joined
+                heapq.heappush(heap, joined)
+            return cost
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def connect_sticks(self, sticks):
+            @lru_cache(maxsize=None)
+            def best(state):
+                if len(state) == 1:
+                    return 0
+                out = float("inf")
+                for i in range(len(state)):
+                    for j in range(i + 1, len(state)):
+                        rest = list(state[:i] + state[i + 1:j] + state[j + 1:]) + [state[i] + state[j]]
+                        out = min(out, state[i] + state[j] + best(tuple(sorted(rest))))
+                return out
+            return best(tuple(sorted(sticks)))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 7), "max": 10000}[size]
+      top = 10 if size == "small" else 10**4
+      return {"sticks": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n log n)", space: "O(n)"}
+hints:
+  1: |
+    A stick's length is paid again every time the stick it's part of is
+    joined. Which sticks should be joined early, and which late?
+  2: |
+    Short sticks should take part in many joins, long ones in few. Greedy:
+    always join the **two shortest** sticks (a min-heap), push the result back.
+    This is the same idea as building a Huffman code.
+  3: |
+    [3, 6, 2]: join 2 + 3 → 5 (cost 5), heap {5, 6}. Join → 11 (cost 11). Total 16.
+    Joining 3 + 6 first would cost 9 + 11 = 20.
+  4: |
+    ```
+    heapify(sticks); cost = 0
+    while len(heap) > 1:
+        s = pop() + pop(); cost += s; push(s)
+    return cost
+    ```
+tests:
+  visible:
+    - input: {sticks: [3, 6, 2]}
+      expected: 16
+    - input: {sticks: [8]}
+      expected: 0
+  hidden:
+    - input: {sticks: [1, 1]}
+      expected: 2
+    - input: {sticks: [5, 5, 5, 5]}
+      expected: 40
+    - input: {sticks: [1, 2, 3, 4, 5]}
+      expected: 33
+    - input: {sticks: [10000, 1, 1]}
+      expected: 10004
+    - input: {sticks: [7, 3, 9, 4, 1]}
+      expected: 51
+    - input: {sticks: [2, 2, 3, 3, 4, 4]}
+      expected: 46
+    - input: {sticks: [20, 4, 8, 2]}
+      expected: 54
+    - input: {sticks: [10000, 10000, 10000]}
+      expected: 50000

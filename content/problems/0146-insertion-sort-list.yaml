@@ -1,0 +1,121 @@
+slug: insertion-sort-list
+title: Insertion Sort List
+difficulty: medium
+source: classic
+leetcode: {number: 147, url: "https://leetcode.com/problems/insertion-sort-list/"}
+lists: []
+concepts: [linked-lists]
+description: |
+  Sort the linked list in increasing order using **insertion sort**: take
+  nodes one by one from the input and insert each into its correct place in
+  a growing sorted list. Return the sorted head.
+examples:
+  - input: {head: [9, 4, 7, 1]}
+    output: [1, 4, 7, 9]
+  - input: {head: [2, -5, 2]}
+    output: [-5, 2, 2]
+constraints:
+  - "1 <= number of nodes <= 5000"
+  - "-5000 <= val <= 5000"
+signature:
+  function: insertion_sort_list
+  params:
+    - {name: head, type: ListNode}
+  returns: ListNode
+time_limit_ms: 4000
+starter_code:
+  python: |
+    # class ListNode:
+    #     def __init__(self, val=0, next=None):
+    #         self.val = val
+    #         self.next = next
+    class Solution:
+        def insertion_sort_list(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def insertion_sort_list(self, head: Optional[ListNode]) -> Optional[ListNode]:
+            dummy = ListNode()          # head of the sorted part
+            last = dummy                # tail of the sorted part (fast path for ascending input)
+            cur = head
+            while cur:
+                nxt = cur.next
+                if last is not dummy and last.val <= cur.val:
+                    last.next, cur.next, last = cur, None, cur    # belongs at the end
+                else:
+                    prev = dummy
+                    while prev.next and prev.next.val <= cur.val:   # <= keeps it stable
+                        prev = prev.next
+                    cur.next = prev.next
+                    prev.next = cur
+                    if cur.next is None:
+                        last = cur
+                cur = nxt
+            return dummy.next
+brute_force:
+  python: |
+    class Solution:
+        def insertion_sort_list(self, head):
+            vals = []
+            while head:
+                vals.append(head.val)
+                head = head.next
+            vals = sorted(vals)
+            dummy = cur = ListNode()
+            for v in vals:
+                cur.next = ListNode(v)
+                cur = cur.next
+            return dummy.next
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 500), "max": 5000}[size]
+      span = 5 if size == "small" else 5000
+      return {"head": [rng.randint(-span, span) for _ in range(n)]}
+complexity: {time: "O(n²) worst case", space: "O(1)"}
+hints:
+  1: |
+    Keep a separate sorted list, starting empty. For each node of the input,
+    where does it go in the sorted list?
+  2: |
+    Use a dummy head for the sorted list. For each input node, walk from the
+    dummy until the next node is bigger, then splice the node in there. Save
+    `cur.next` before you splice, or you lose the rest of the input.
+  3: |
+    [9, 4, 7, 1]: sorted [9] → [4, 9] → [4, 7, 9] → [1, 4, 7, 9].
+    Optional speed-up: remember the sorted tail; if the node is ≥ it, append
+    directly without scanning.
+  4: |
+    ```
+    dummy = ListNode(); cur = head
+    while cur:
+        nxt = cur.next
+        prev = dummy
+        while prev.next and prev.next.val <= cur.val: prev = prev.next
+        cur.next = prev.next; prev.next = cur
+        cur = nxt
+    return dummy.next
+    ```
+tests:
+  visible:
+    - input: {head: [9, 4, 7, 1]}
+      expected: [1, 4, 7, 9]
+    - input: {head: [2, -5, 2]}
+      expected: [-5, 2, 2]
+  hidden:
+    - input: {head: [1]}
+      expected: [1]
+    - input: {head: [1, 2]}
+      expected: [1, 2]
+    - input: {head: [2, 1]}
+      expected: [1, 2]
+    - input: {head: [5, 4, 3, 2, 1]}
+      expected: [1, 2, 3, 4, 5]
+    - input: {head: [1, 2, 3, 4, 5]}
+      expected: [1, 2, 3, 4, 5]
+    - input: {head: [0, 0, -1, -1]}
+      expected: [-1, -1, 0, 0]
+    - input: {head: [5000, -5000, 0]}
+      expected: [-5000, 0, 5000]
+    - input: {head: [3, 8, 1, 9, 4, 4, 2, 7]}
+      expected: [1, 2, 3, 4, 4, 7, 8, 9]

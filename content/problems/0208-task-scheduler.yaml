@@ -1,0 +1,120 @@
+slug: task-scheduler
+title: Task Scheduler
+difficulty: medium
+source: classic
+leetcode: {number: 621, url: "https://leetcode.com/problems/task-scheduler/"}
+lists: [neetcode150]
+concepts: [heaps, greedy, queues]
+description: |
+  A CPU must run every task in `tasks` (each is a capital letter; repeats are
+  separate tasks). Each time unit it either runs one task or sits idle.
+  Two tasks with the **same letter** must have at least `n` time units between
+  them. Tasks may run in any order.
+
+  Return the minimum number of time units needed to finish everything.
+examples:
+  - input: {tasks: [X, X, X, Y, Y], n: 2}
+    output: 7
+    explanation: "X Y idle X Y idle X."
+  - input: {tasks: [X, Y, Z, X], n: 1}
+    output: 4
+    explanation: "X Y X Z needs no idling."
+constraints:
+  - "1 <= len(tasks) <= 10^4, capital letters"
+  - "0 <= n <= 100"
+signature:
+  function: least_interval
+  params:
+    - {name: tasks, type: "list[str]"}
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def least_interval(self, tasks: List[str], n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    import heapq
+    from collections import Counter, deque
+
+    class Solution:
+        def least_interval(self, tasks: List[str], n: int) -> int:
+            heap = [-c for c in Counter(tasks).values()]   # remaining counts, most first
+            heapq.heapify(heap)
+            cooling = deque()          # (time it may run again, remaining count)
+            time = 0
+            while heap or cooling:
+                time += 1
+                if heap:
+                    left = heapq.heappop(heap) + 1         # run the most frequent available task
+                    if left:
+                        cooling.append((time + n, left))
+                elif cooling:
+                    time = cooling[0][0]                   # nothing available: skip idle time
+                if cooling and cooling[0][0] == time:
+                    heapq.heappush(heap, cooling.popleft()[1])
+            return time
+brute_force:
+  python: |
+    class Solution:
+        def least_interval(self, tasks, n):
+            # simulate one time unit at a time: run the available task with the most copies left
+            counts = {}
+            for t in tasks:
+                counts[t] = counts.get(t, 0) + 1
+            next_ok = {t: 0 for t in counts}
+            time = 0
+            while any(counts.values()):
+                ready = [t for t in counts if counts[t] and next_ok[t] <= time]
+                if ready:
+                    t = max(ready, key=lambda t: (counts[t], t))
+                    counts[t] -= 1
+                    next_ok[t] = time + n + 1
+                time += 1
+            return time
+generator: |
+  def generate(rng, size):
+      length = {"small": rng.randint(1, 8), "large": rng.randint(1, 300), "max": 10000}[size]
+      letters = "ABC" if size == "small" else "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:rng.randint(1, 26)]
+      return {"tasks": [rng.choice(letters) for _ in range(length)], "n": rng.randint(0, 4 if size == "small" else 100)}
+complexity: {time: "O(T log 26)", space: "O(26)"}
+hints:
+  1: |
+    Which task is the bottleneck? Think about the letter that appears most often.
+  2: |
+    Greedy simulation: at each step run the **available** task with the most
+    copies left (a max-heap), and park it in a cooldown queue for n steps.
+    (There's also a formula: `max(len(tasks), (maxCount − 1)·(n + 1) + numberOfLettersWithMaxCount)`.)
+  3: |
+    X×3, Y×2, n = 2: frames "X Y _" "X Y _" "X" → (3 − 1)·3 + 1 = 7. With many
+    different letters, the idle slots fill up and the answer is just len(tasks).
+  4: |
+    ```
+    counts = Counter(tasks)
+    maxc = max(counts.values()); ties = number of letters with count maxc
+    return max(len(tasks), (maxc - 1) * (n + 1) + ties)
+    ```
+tests:
+  visible:
+    - input: {tasks: [X, X, X, Y, Y], n: 2}
+      expected: 7
+    - input: {tasks: [X, Y, Z, X], n: 1}
+      expected: 4
+  hidden:
+    - input: {tasks: [A], n: 5}
+      expected: 1
+    - input: {tasks: [A, A], n: 0}
+      expected: 2
+    - input: {tasks: [A, A], n: 3}
+      expected: 5
+    - input: {tasks: [K, K, K, J, J, J], n: 3}
+      expected: 10
+    - input: {tasks: [A, B, C, D, E, F], n: 2}
+      expected: 6
+    - input: {tasks: [A, A, A, A, B, C, D], n: 2}
+      expected: 10
+    - input: {tasks: [Q, Q, Q, R, R, R, S, S, S, T], n: 3}
+      expected: 11
+    - input: {tasks: [M, M, N, N, O, O, P], n: 4}
+      expected: 8

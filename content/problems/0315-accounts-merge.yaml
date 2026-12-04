@@ -1,0 +1,131 @@
+slug: accounts-merge
+title: Accounts Merge
+difficulty: medium
+source: classic
+leetcode: {number: 721, url: "https://leetcode.com/problems/accounts-merge/"}
+lists: [neetcode150]
+concepts: [graphs, hash-maps]
+description: |
+  Each `accounts[i]` is `[name, email1, email2, …]`. Two accounts belong to
+  the same person if they share **any** email (directly or through a chain
+  of accounts). Accounts of one person always carry the same name, but
+  different people may share a name.
+
+  Merge the accounts of each person and return them as `[name, *emails]`
+  with the emails **sorted** and listed once. The accounts may be returned in
+  any order.
+examples:
+  - input: {accounts: [[Ana, a@x.io, b@x.io], [Ben, c@x.io], [Ana, b@x.io, d@x.io], [Ana, e@x.io]]}
+    output: [[Ana, a@x.io, b@x.io, d@x.io], [Ben, c@x.io], [Ana, e@x.io]]
+    explanation: "The first and third share b@x.io. The last Ana shares nothing, so she's a different person."
+  - input: {accounts: [[Kim, k@y.io, k@y.io]]}
+    output: [[Kim, k@y.io]]
+constraints:
+  - "1 <= len(accounts) <= 1000; 2 <= len(accounts[i]) <= 10"
+signature:
+  function: accounts_merge
+  params:
+    - {name: accounts, type: "list[list[str]]"}
+  returns: "list[list[str]]"
+comparator: unordered
+starter_code:
+  python: |
+    class Solution:
+        def accounts_merge(self, accounts: List[List[str]]) -> List[List[str]]:
+            pass
+reference_solution:
+  python: |
+    from collections import defaultdict
+
+    class Solution:
+        def accounts_merge(self, accounts: List[List[str]]) -> List[List[str]]:
+            parent = list(range(len(accounts)))       # union-find over account indexes
+            def find(x):
+                while parent[x] != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+            owner = {}                                # email -> first account that had it
+            for i, acc in enumerate(accounts):
+                for email in acc[1:]:
+                    if email in owner:
+                        parent[find(i)] = find(owner[email])
+                    else:
+                        owner[email] = i
+            groups = defaultdict(set)
+            for email, i in owner.items():
+                groups[find(i)].add(email)
+            return [[accounts[root][0]] + sorted(emails) for root, emails in groups.items()]
+brute_force:
+  python: |
+    class Solution:
+        def accounts_merge(self, accounts):
+            merged = [(acc[0], set(acc[1:])) for acc in accounts]
+            changed = True
+            while changed:                            # keep merging any two overlapping groups
+                changed = False
+                for i in range(len(merged)):
+                    for j in range(i + 1, len(merged)):
+                        if merged[i][1] & merged[j][1]:
+                            merged[i][1].update(merged[j][1])
+                            del merged[j]
+                            changed = True
+                            break
+                    if changed:
+                        break
+            return [[name] + sorted(emails) for name, emails in merged]
+generator: |
+  def generate(rng, size):
+      people = {"small": rng.randint(1, 3), "large": rng.randint(1, 20), "max": 300}[size]
+      n = {"small": rng.randint(1, 5), "large": rng.randint(1, 60), "max": 1000}[size]
+      names = ["Ana", "Ben", "Cy", "Dee"]
+      own = []                                  # each person: a name and a private pool of emails
+      for p in range(people):
+          own.append((rng.choice(names), [f"p{p}e{j}@m.io" for j in range(rng.randint(1, 6))]))
+      accounts = []
+      for _ in range(n):
+          name, pool = rng.choice(own)
+          accounts.append([name] + [rng.choice(pool) for _ in range(rng.randint(1, 9))])
+      return {"accounts": accounts}
+complexity: {time: "O(E log E) for E emails", space: "O(E)"}
+hints:
+  1: |
+    Accounts are connected through shared emails, and connections chain. What
+    graph structure groups everything that's linked, however indirectly?
+  2: |
+    Connected components. With **union-find**: remember the first account that
+    used each email; whenever another account uses it, union the two accounts.
+    Finally collect each root's emails, sort them and put the name in front.
+    (A DFS over an email graph works too.)
+  3: |
+    a@ and b@ → account 0. b@ appears again in account 2 → union(2, 0). Account
+    2 also brings d@. e@ (account 3) touches nothing. Groups: {0, 2}, {1}, {3}.
+  4: |
+    ```
+    owner = {}; for each account i, email: if email in owner: union(i, owner[email]) else owner[email] = i
+    groups[find(owner[email])].add(email)
+    return [[name of root] + sorted(emails) for each group]
+    ```
+tests:
+  visible:
+    - input: {accounts: [[Ana, a@x.io, b@x.io], [Ben, c@x.io], [Ana, b@x.io, d@x.io], [Ana, e@x.io]]}
+      expected: [["Ana", "a@x.io", "b@x.io", "d@x.io"], ["Ben", "c@x.io"], ["Ana", "e@x.io"]]
+    - input: {accounts: [[Kim, k@y.io, k@y.io]]}
+      expected: [["Kim", "k@y.io"]]
+  hidden:
+    - input: {accounts: [[Al, z@q.io]]}
+      expected: [["Al", "z@q.io"]]
+    - input: {accounts: [[Al, a@q.io], [Al, a@q.io]]}
+      expected: [["Al", "a@q.io"]]
+    - input: {accounts: [[Al, a@q.io], [Al, b@q.io]]}
+      expected: [["Al", "a@q.io"], ["Al", "b@q.io"]]
+    - input: {accounts: [[Al, a@q.io, b@q.io], [Al, c@q.io, d@q.io], [Al, b@q.io, c@q.io]]}
+      expected: [["Al", "a@q.io", "b@q.io", "c@q.io", "d@q.io"]]
+    - input: {accounts: [[Bo, x@q.io, y@q.io], [Cy, w@q.io], [Bo, y@q.io], [Cy, v@q.io, w@q.io]]}
+      expected: [["Bo", "x@q.io", "y@q.io"], ["Cy", "v@q.io", "w@q.io"]]
+    - input: {accounts: [[Di, m3@q.io, m1@q.io], [Di, m2@q.io], [Di, m1@q.io, m2@q.io]]}
+      expected: [["Di", "m1@q.io", "m2@q.io", "m3@q.io"]]
+    - input: {accounts: [[Ed, a@q.io], [Ed, b@q.io], [Ed, c@q.io], [Ed, c@q.io, a@q.io]]}
+      expected: [["Ed", "a@q.io", "c@q.io"], ["Ed", "b@q.io"]]
+    - input: {accounts: [[Fa, f1@q.io, f2@q.io, f3@q.io], [Gu, g1@q.io], [Fa, f4@q.io], [Gu, g2@q.io, g1@q.io], [Fa, f4@q.io, f5@q.io]]}
+      expected: [["Fa", "f1@q.io", "f2@q.io", "f3@q.io"], ["Gu", "g1@q.io", "g2@q.io"], ["Fa", "f4@q.io", "f5@q.io"]]

@@ -1,0 +1,105 @@
+slug: find-k-closest-elements
+title: Find K Closest Elements
+difficulty: medium
+source: classic
+leetcode: {number: 658, url: "https://leetcode.com/problems/find-k-closest-elements/"}
+lists: []
+concepts: [binary-search, two-pointers, sliding-window]
+description: |
+  `arr` is sorted in non-decreasing order. Return the `k` elements of `arr`
+  closest to `x`, sorted in increasing order.
+
+  Element `a` is closer to `x` than `b` if `|a − x| < |b − x|`, or if the
+  distances are equal and `a < b` (ties go to the smaller value).
+examples:
+  - input: {arr: [1, 3, 6, 8, 10], k: 2, x: 7}
+    output: [6, 8]
+  - input: {arr: [1, 3, 6, 8, 10], k: 3, x: 2}
+    output: [1, 3, 6]
+    explanation: "1 and 3 are both 1 away. Then 6 (4 away) beats 8 (6 away)."
+constraints:
+  - "1 <= k <= len(arr) <= 10^4"
+  - "-10^4 <= arr[i], x <= 10^4"
+signature:
+  function: find_closest_elements
+  params:
+    - {name: arr, type: "list[int]"}
+    - {name: k, type: int}
+    - {name: x, type: int}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def find_closest_elements(self, arr: List[int], k: int, x: int) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def find_closest_elements(self, arr: List[int], k: int, x: int) -> List[int]:
+            # binary search the start of the best window arr[start : start + k]
+            lo, hi = 0, len(arr) - k
+            while lo < hi:
+                mid = (lo + hi) // 2
+                # compare the element leaving the window with the one that would enter
+                if x - arr[mid] > arr[mid + k] - x:
+                    lo = mid + 1   # window should move right
+                else:
+                    hi = mid
+            return arr[lo:lo + k]
+brute_force:
+  python: |
+    class Solution:
+        def find_closest_elements(self, arr, k, x):
+            return sorted(sorted(arr, key=lambda a: (abs(a - x), a))[:k])
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 2000), "max": 10000}[size]
+      span = 6 if size == "small" else 10**4
+      arr = sorted(rng.randint(-span, span) for _ in range(n))
+      return {"arr": arr, "k": rng.randint(1, n), "x": rng.randint(-span - 2, span + 2)}
+complexity: {time: "O(log(n − k) + k)", space: "O(1) besides the output"}
+hints:
+  1: |
+    The answer is always a **contiguous window** of k elements in `arr`. Why?
+    So really you only need to find where the window starts.
+  2: |
+    **Binary search the window's start** in `0..n−k`. For a start `mid`,
+    compare `arr[mid]` (would leave if the window shifts right) with
+    `arr[mid+k]` (would enter): if `x − arr[mid] > arr[mid+k] − x`, the window
+    should move right.
+  3: |
+    [1, 3, 6, 8, 10], k = 2, x = 7: starts 0..3. mid 1: 7 − 3 = 4 > 8 − 7 = 1 →
+    lo 2. mid 2: 7 − 6 = 1 > 10 − 7 = 3? No → hi 2. Window [6, 8].
+    Using the *signed* differences (not abs) handles the case where x is
+    outside the window correctly, and ties stay on the left.
+  4: |
+    ```
+    lo, hi = 0, n - k
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if x - arr[mid] > arr[mid + k] - x: lo = mid + 1 else: hi = mid
+    return arr[lo : lo + k]
+    ```
+tests:
+  visible:
+    - input: {arr: [1, 3, 6, 8, 10], k: 2, x: 7}
+      expected: [6, 8]
+    - input: {arr: [1, 3, 6, 8, 10], k: 3, x: 2}
+      expected: [1, 3, 6]
+  hidden:
+    - input: {arr: [5], k: 1, x: -100}
+      expected: [5]
+    - input: {arr: [1, 2, 3], k: 3, x: 50}
+      expected: [1, 2, 3]
+    - input: {arr: [1, 2, 3, 4], k: 2, x: -5}
+      expected: [1, 2]
+    - input: {arr: [1, 2, 3, 4], k: 2, x: 99}
+      expected: [3, 4]
+    - input: {arr: [1, 3], k: 1, x: 2}
+      expected: [1]
+    - input: {arr: [2, 2, 2, 5, 5], k: 3, x: 4}
+      expected: [2, 5, 5]
+    - input: {arr: [-10, -4, 0, 4, 10], k: 2, x: 0}
+      expected: [-4, 0]
+    - input: {arr: [0, 1, 1, 1, 2, 3, 6, 7, 8, 9], k: 9, x: 4}
+      expected: [0, 1, 1, 1, 2, 3, 6, 7, 8]

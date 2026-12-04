@@ -1,0 +1,205 @@
+slug: leaderboard
+title: 'Refactor: Leaderboard'
+difficulty: medium
+mode: refactor
+concepts:
+- refactor-pythonic
+- refactor-extract-function
+description: |
+  **This code works, but it's hard to read and change.** Refactor it without changing what it does: every test must still pass.
+
+  **What it does:** takes `players` as `[name, points, time_seconds]` and returns the names of the top `k`:
+    more points first; equal points -> less time first; still equal -> name alphabetical.
+
+  Press **Run** after each small step to check nothing broke.
+examples:
+- input: &id001
+    players:
+    - - ann
+      - 10
+      - 50
+    - - bob
+      - 12
+      - 70
+    - - cy
+      - 10
+      - 40
+    k: 2
+  output: &id002
+  - bob
+  - cy
+- input: &id003
+    players: []
+    k: 3
+  output: &id004 []
+constraints: []
+signature:
+  function: top
+  params:
+  - name: players
+    type: list[list]
+  - name: k
+    type: int
+  returns: list[str]
+starter_code:
+  python: |
+    class Solution:
+        def top(self, players: list, k: int) -> List[str]:
+            p = []
+            for x in players:
+                p.append(x)
+            for i in range(len(p)):
+                for j in range(len(p) - 1):
+                    a = p[j]
+                    b = p[j + 1]
+                    s = False
+                    if a[1] < b[1]:
+                        s = True
+                    elif a[1] == b[1]:
+                        if a[2] > b[2]:
+                            s = True
+                        elif a[2] == b[2]:
+                            if a[0] > b[0]:
+                                s = True
+                    if s:
+                        p[j] = b
+                        p[j + 1] = a
+            r = []
+            for i in range(min(k, len(p))):
+                r.append(p[i][0])
+            return r
+reference_solution:
+  python: |
+    def rank_key(player):
+        name, points, seconds = player
+        return (-points, seconds, name)
+
+
+    class Solution:
+        def top(self, players: list, k: int) -> List[str]:
+            return [name for name, _points, _seconds in sorted(players, key=rank_key)[:k]]
+refactor_goals:
+- Express the ranking rule as a sort key
+- Use sorted() instead of a bubble sort
+- No swap flag
+complexity:
+  time: O(n log n)
+  space: O(n)
+hints:
+  1: The nested ifs describe an ordering. Python's sorted() can take that ordering as a key.
+  2: 'Keys compare like tuples: `(-points, seconds, name)` sorts points descending, then time ascending, then name.'
+  3: Slicing `[:k]` already handles k larger than the list.
+  4: A `rank_key(player)` function and a one-line comprehension over `sorted(players, key=rank_key)[:k]`.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input: *id003
+    expected: *id004
+  hidden:
+  - input:
+      players:
+      - - solo
+        - 1
+        - 1
+      k: 1
+    expected:
+    - solo
+  - input:
+      players:
+      - - a
+        - 5
+        - 5
+      - - b
+        - 5
+        - 5
+      k: 2
+    expected:
+    - a
+    - b
+  - input:
+      players:
+      - - b
+        - 5
+        - 5
+      - - a
+        - 5
+        - 5
+      k: 1
+    expected:
+    - a
+  - input:
+      players:
+      - - x
+        - 0
+        - 9
+      - - y
+        - 0
+        - 8
+      - - z
+        - 0
+        - 10
+      k: 5
+    expected:
+    - y
+    - x
+    - z
+  - input:
+      players:
+      - - p
+        - 3
+        - 1
+      - - q
+        - 2
+        - 1
+      - - r
+        - 1
+        - 1
+      k: 0
+    expected: []
+  - input:
+      players:
+      - - m
+        - 7
+        - 30
+      - - n
+        - 9
+        - 99
+      - - o
+        - 7
+        - 20
+      - - l
+        - 9
+        - 99
+      k: 3
+    expected:
+    - l
+    - n
+    - o
+  - input:
+      players:
+      - - e
+        - 100
+        - 1
+      - - f
+        - 100
+        - 2
+      - - g
+        - 101
+        - 500
+      k: 2
+    expected:
+    - g
+    - e
+  - input:
+      players:
+      - - c
+        - 1
+        - 2
+      - - d
+        - 2
+        - 1
+      k: 2
+    expected:
+    - d
+    - c

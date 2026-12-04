@@ -1,0 +1,174 @@
+slug: design-circular-queue
+title: Design Circular Queue
+difficulty: medium
+source: classic
+leetcode: {number: 622, url: "https://leetcode.com/problems/design-circular-queue/"}
+lists: []
+concepts: [queues, arrays]
+kind: class
+description: |
+  Build a fixed-capacity queue on top of a single array of size `k`, reusing
+  the slots freed at the front by wrapping around to the start (a "ring
+  buffer"). Don't use a built-in queue.
+
+  Implement `MyCircularQueue`:
+  - `MyCircularQueue(k)`: a queue with room for `k` values.
+  - `en_queue(value)`: add `value` at the back; return `true` on success,
+    `false` if the queue is full.
+  - `de_queue()`: remove the front value; return `true` on success, `false`
+    if the queue is empty.
+  - `front()` / `rear()`: return the front / back value, or `-1` if empty.
+  - `is_empty()` / `is_full()`: report the state.
+
+  Every operation must be O(1).
+examples:
+  - input:
+      operations: [MyCircularQueue, en_queue, en_queue, en_queue, rear, is_full, de_queue, en_queue, front, rear]
+      arguments: [[2], [5], [6], [7], [], [], [], [8], [], []]
+    output: [null, true, true, false, 6, true, true, true, 6, 8]
+    explanation: "Capacity 2: the third en_queue fails. After removing 5, 8 fits in the freed slot."
+constraints:
+  - "1 <= k <= 1000"
+  - "0 <= value <= 1000"
+  - "at most 3000 calls"
+signature:
+  class_name: MyCircularQueue
+  returns: "list"
+starter_code:
+  python: |
+    class MyCircularQueue:
+        def __init__(self, k: int):
+            pass
+
+        def en_queue(self, value: int) -> bool:
+            pass
+
+        def de_queue(self) -> bool:
+            pass
+
+        def front(self) -> int:
+            pass
+
+        def rear(self) -> int:
+            pass
+
+        def is_empty(self) -> bool:
+            pass
+
+        def is_full(self) -> bool:
+            pass
+reference_solution:
+  python: |
+    class MyCircularQueue:
+        def __init__(self, k: int):
+            self.data = [0] * k
+            self.head = 0   # index of the front value
+            self.size = 0
+
+        def en_queue(self, value: int) -> bool:
+            if self.size == len(self.data):
+                return False
+            self.data[(self.head + self.size) % len(self.data)] = value  # wrap around
+            self.size += 1
+            return True
+
+        def de_queue(self) -> bool:
+            if self.size == 0:
+                return False
+            self.head = (self.head + 1) % len(self.data)
+            self.size -= 1
+            return True
+
+        def front(self) -> int:
+            return -1 if self.size == 0 else self.data[self.head]
+
+        def rear(self) -> int:
+            return -1 if self.size == 0 else self.data[(self.head + self.size - 1) % len(self.data)]
+
+        def is_empty(self) -> bool:
+            return self.size == 0
+
+        def is_full(self) -> bool:
+            return self.size == len(self.data)
+brute_force:
+  python: |
+    class MyCircularQueue:
+        def __init__(self, k):
+            self.k = k
+            self.items = []
+
+        def en_queue(self, value):
+            if len(self.items) == self.k:
+                return False
+            self.items.append(value)
+            return True
+
+        def de_queue(self):
+            if not self.items:
+                return False
+            self.items.pop(0)
+            return True
+
+        def front(self):
+            return self.items[0] if self.items else -1
+
+        def rear(self):
+            return self.items[-1] if self.items else -1
+
+        def is_empty(self):
+            return not self.items
+
+        def is_full(self):
+            return len(self.items) == self.k
+generator: |
+  def generate(rng, size):
+      k = {"small": rng.randint(1, 3), "large": rng.randint(1, 50), "max": 1000}[size]
+      calls = {"small": rng.randint(1, 10), "large": rng.randint(1, 500), "max": 2999}[size]
+      names = ["en_queue", "en_queue", "de_queue", "front", "rear", "is_empty", "is_full"]
+      ops, args = ["MyCircularQueue"], [[k]]
+      for _ in range(calls):
+          op = rng.choice(names)
+          ops.append(op)
+          args.append([rng.randint(0, 1000)] if op == "en_queue" else [])
+      return {"operations": ops, "arguments": args}
+complexity: {time: "O(1) per operation", space: "O(k)"}
+hints:
+  1: |
+    Removing from the front of a plain array means shifting everything: O(n).
+    What if, instead, the front just *moved*?
+  2: |
+    Keep a `head` index and a `size`. The back slot is
+    `(head + size) % k`. Enqueue writes there; dequeue advances `head` with
+    `% k`. The **modulo** makes the indexes wrap around the array.
+  3: |
+    k = 2: en 5 → [5, _], head 0, size 1. en 6 → [5, 6], size 2. en 7 → full.
+    de → head 1, size 1. en 8 → slot (1 + 1) % 2 = 0 → [8, 6]. front = data[1] =
+    6, rear = data[(1 + 2 − 1) % 2] = data[0] = 8.
+  4: |
+    ```
+    data = [0]*k; head = 0; size = 0
+    en_queue(v): if full: false; data[(head+size) % k] = v; size++; true
+    de_queue():  if empty: false; head = (head+1) % k; size--; true
+    front(): data[head] or -1;  rear(): data[(head+size-1) % k] or -1
+    ```
+tests:
+  visible:
+    - input: {operations: [MyCircularQueue, en_queue, en_queue, en_queue, rear, is_full, de_queue, en_queue, front, rear], arguments: [[2], [5], [6], [7], [], [], [], [8], [], []]}
+      expected: [null, true, true, false, 6, true, true, true, 6, 8]
+  hidden:
+    - input: {operations: [MyCircularQueue, front, rear, is_empty, is_full, de_queue], arguments: [[1], [], [], [], [], []]}
+      expected: [null, -1, -1, true, false, false]
+    - input: {operations: [MyCircularQueue, en_queue, is_full, en_queue, de_queue, is_empty, en_queue, front], arguments: [[1], [4], [], [9], [], [], [9], []]}
+      expected: [null, true, true, false, true, true, true, 9]
+    - input: {operations: [MyCircularQueue, en_queue, en_queue, en_queue, de_queue, de_queue, en_queue, en_queue, front, rear], arguments: [[3], [1], [2], [3], [], [], [4], [5], [], []]}
+      expected: [null, true, true, true, true, true, true, true, 3, 5]
+    - input: {operations: [MyCircularQueue, en_queue, de_queue, en_queue, de_queue, en_queue, rear, front], arguments: [[2], [10], [], [20], [], [30], [], []]}
+      expected: [null, true, true, true, true, true, 30, 30]
+    - input: {operations: [MyCircularQueue, de_queue, en_queue, rear, de_queue, rear], arguments: [[5], [], [0], [], [], []]}
+      expected: [null, false, true, 0, true, -1]
+    - input: {operations: [MyCircularQueue, en_queue, en_queue, en_queue, en_queue, is_full, rear, de_queue, rear], arguments: [[3], [7], [8], [9], [6], [], [], [], []]}
+      expected: [null, true, true, true, false, true, 9, true, 9]
+    - input: {operations: [MyCircularQueue, en_queue, en_queue, de_queue, en_queue, en_queue, en_queue, front, rear, is_full], arguments: [[3], [1], [2], [], [3], [4], [5], [], [], []]}
+      expected: [null, true, true, true, true, true, false, 2, 4, true]
+    - input: {operations: [MyCircularQueue, en_queue, de_queue, de_queue, is_empty, en_queue, front], arguments: [[2], [1000], [], [], [], [0], []]}
+      expected: [null, true, true, false, true, true, 0]

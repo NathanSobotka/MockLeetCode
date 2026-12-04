@@ -1,0 +1,426 @@
+slug: theater-facade
+title: 'Pattern: Home Theater (Facade)'
+difficulty: easy
+mode: pattern
+kind: class
+concepts:
+- patterns-structural
+pattern: facade
+description: |
+  A home theater has four devices (given below, don't change them). Give it a simple front door with the
+  **Facade** pattern.
+
+  | Call | Returns |
+  |---|---|
+  | `HomeTheater()` | creates its own devices |
+  | `watch(movie)` | the device actions performed, in order (see below) |
+  | `end()` | the shutdown actions, or `[]` if nothing is playing |
+  | `is_playing()` | True while a movie is playing |
+
+  `watch` when nothing is playing performs: lights dim 10, projector on, projector input hdmi, amp on,
+  amp volume 7, streamer play <movie>. `watch` while something is already playing only does
+  streamer stop, then streamer play <movie>. `end` performs: streamer stop, amp off, projector off,
+  lights bright. Each action's text is what the device method returns.
+examples:
+- input: &id001
+    operations:
+    - HomeTheater
+    - watch
+    - is_playing
+    - end
+    - is_playing
+    arguments:
+    - []
+    - - Arrival
+    - []
+    - []
+    - []
+  output: &id002
+  - null
+  - - lights dim 10
+    - projector on
+    - projector input hdmi
+    - amp on
+    - amp volume 7
+    - streamer play Arrival
+  - true
+  - - streamer stop
+    - amp off
+    - projector off
+    - lights bright
+  - false
+constraints: []
+signature:
+  class_name: HomeTheater
+  returns: list
+starter_code:
+  python: |
+    class Lights:
+        def dim(self, level):
+            return f"lights dim {level}"
+
+        def bright(self):
+            return "lights bright"
+
+
+    class Projector:
+        def on(self):
+            return "projector on"
+
+        def input(self, source):
+            return f"projector input {source}"
+
+        def off(self):
+            return "projector off"
+
+
+    class Amplifier:
+        def on(self):
+            return "amp on"
+
+        def volume(self, level):
+            return f"amp volume {level}"
+
+        def off(self):
+            return "amp off"
+
+
+    class Streamer:
+        def play(self, movie):
+            return f"streamer play {movie}"
+
+        def stop(self):
+            return "streamer stop"
+
+
+    class HomeTheater:
+        """Facade: create the four devices once, and offer simple watch()/end() methods that
+        call them in the right order."""
+
+        def watch(self, movie: str) -> list:
+            raise NotImplementedError
+
+        def end(self) -> list:
+            raise NotImplementedError
+
+        def is_playing(self) -> bool:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Lights:
+        def dim(self, level):
+            return f"lights dim {level}"
+
+        def bright(self):
+            return "lights bright"
+
+
+    class Projector:
+        def on(self):
+            return "projector on"
+
+        def input(self, source):
+            return f"projector input {source}"
+
+        def off(self):
+            return "projector off"
+
+
+    class Amplifier:
+        def on(self):
+            return "amp on"
+
+        def volume(self, level):
+            return f"amp volume {level}"
+
+        def off(self):
+            return "amp off"
+
+
+    class Streamer:
+        def play(self, movie):
+            return f"streamer play {movie}"
+
+        def stop(self):
+            return "streamer stop"
+
+
+    MOVIE_LIGHT_LEVEL = 10
+    MOVIE_VOLUME = 7
+
+
+    class HomeTheater:
+        def __init__(self):
+            self.lights = Lights()
+            self.projector = Projector()
+            self.amp = Amplifier()
+            self.streamer = Streamer()
+            self.playing = False
+
+        def watch(self, movie: str) -> list:
+            if self.playing:
+                return [self.streamer.stop(), self.streamer.play(movie)]
+            self.playing = True
+            return [
+                self.lights.dim(MOVIE_LIGHT_LEVEL),
+                self.projector.on(),
+                self.projector.input("hdmi"),
+                self.amp.on(),
+                self.amp.volume(MOVIE_VOLUME),
+                self.streamer.play(movie),
+            ]
+
+        def end(self) -> list:
+            if not self.playing:
+                return []
+            self.playing = False
+            return [self.streamer.stop(), self.amp.off(), self.projector.off(), self.lights.bright()]
+
+        def is_playing(self) -> bool:
+            return self.playing
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      cls, ms = entry(tree, "HomeTheater")
+      device_classes = set(classes(tree)) - {"HomeTheater"}
+      init = ms.get("__init__")
+      created = set()
+      if init:
+          created = {n.func.id for n in ast.walk(init) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                     and n.func.id in device_classes}
+      if len(created) < 4:
+          return [f"HomeTheater should create and keep its devices in __init__ (found {len(created)} of 4), "
+                  "so callers never have to deal with them."]
+      return []
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: The callers just want 'watch a movie'. Which object should know the six steps and their order?
+  2: HomeTheater creates the four devices once in __init__ and keeps them as attributes.
+  3: Track whether something is playing; watch() and end() return the list of device method results.
+  4: 'watch(): if already playing return [stop, play]; else set playing and return the six actions. end(): [] if
+    idle, else the four shutdown actions.'
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - HomeTheater
+      - end
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - []
+  hidden:
+  - input:
+      operations:
+      - HomeTheater
+      - is_playing
+      arguments:
+      - []
+      - []
+    expected:
+    - null
+    - false
+  - input:
+      operations:
+      - HomeTheater
+      - watch
+      - watch
+      arguments:
+      - []
+      - - A
+      - - B
+    expected:
+    - null
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - streamer play A
+    - - streamer stop
+      - streamer play B
+  - input:
+      operations:
+      - HomeTheater
+      - watch
+      - end
+      - end
+      arguments:
+      - []
+      - - A
+      - []
+      - []
+    expected:
+    - null
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - streamer play A
+    - - streamer stop
+      - amp off
+      - projector off
+      - lights bright
+    - []
+  - input:
+      operations:
+      - HomeTheater
+      - watch
+      - end
+      - watch
+      arguments:
+      - []
+      - - A
+      - []
+      - - C
+    expected:
+    - null
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - streamer play A
+    - - streamer stop
+      - amp off
+      - projector off
+      - lights bright
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - streamer play C
+  - input:
+      operations:
+      - HomeTheater
+      - watch
+      arguments:
+      - []
+      - - ''
+    expected:
+    - null
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - 'streamer play '
+  - input:
+      operations:
+      - HomeTheater
+      - watch
+      - watch
+      - end
+      - is_playing
+      arguments:
+      - []
+      - - Long Movie Title
+      - - Second
+      - []
+      - []
+    expected:
+    - null
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - streamer play Long Movie Title
+    - - streamer stop
+      - streamer play Second
+    - - streamer stop
+      - amp off
+      - projector off
+      - lights bright
+    - false
+  - input:
+      operations:
+      - HomeTheater
+      - end
+      - watch
+      - is_playing
+      arguments:
+      - []
+      - []
+      - - x
+      - []
+    expected:
+    - null
+    - []
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - streamer play x
+    - true
+  - input:
+      operations:
+      - HomeTheater
+      - watch
+      - watch
+      - watch
+      arguments:
+      - []
+      - - '1'
+      - - '2'
+      - - '3'
+    expected:
+    - null
+    - - lights dim 10
+      - projector on
+      - projector input hdmi
+      - amp on
+      - amp volume 7
+      - streamer play 1
+    - - streamer stop
+      - streamer play 2
+    - - streamer stop
+      - streamer play 3

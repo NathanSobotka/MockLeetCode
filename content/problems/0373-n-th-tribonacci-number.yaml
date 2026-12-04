@@ -1,0 +1,90 @@
+slug: n-th-tribonacci-number
+title: N-th Tribonacci Number
+difficulty: easy
+source: classic
+leetcode: {number: 1137, url: "https://leetcode.com/problems/n-th-tribonacci-number/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  The Tribonacci sequence starts `T0 = 0, T1 = 1, T2 = 1`, and every later
+  term is the sum of the three before it: `T(n) = T(n−1) + T(n−2) + T(n−3)`.
+  Return `T(n)`.
+examples:
+  - input: {n: 6}
+    output: 13
+    explanation: "0, 1, 1, 2, 4, 7, 13."
+  - input: {n: 0}
+    output: 0
+constraints:
+  - "0 <= n <= 37 (the answer fits in a 32-bit integer)"
+signature:
+  function: tribonacci
+  params:
+    - {name: n, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def tribonacci(self, n: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def tribonacci(self, n: int) -> int:
+            a, b, c = 0, 1, 1                 # T(i), T(i+1), T(i+2)
+            for _ in range(n):
+                a, b, c = b, c, a + b + c     # slide the window one step
+            return a
+brute_force:
+  python: |
+    from functools import lru_cache
+
+    class Solution:
+        def tribonacci(self, n):
+            @lru_cache(maxsize=None)
+            def t(k):
+                return [0, 1, 1][k] if k < 3 else t(k - 1) + t(k - 2) + t(k - 3)
+            return t(n)
+generator: |
+  def generate(rng, size):
+      return {"n": {"small": rng.randint(0, 10), "large": rng.randint(0, 30), "max": 37}[size]}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Plain recursion recomputes the same terms over and over. How many earlier
+    terms do you actually need at any moment?
+  2: |
+    Only the last three. Keep them in three variables and slide forward n
+    times.
+  3: |
+    (0, 1, 1) → (1, 1, 2) → (1, 2, 4) → (2, 4, 7) → (4, 7, 13) → (7, 13, 24) → (13, …).
+    After 6 steps the first value is 13.
+  4: |
+    ```
+    a, b, c = 0, 1, 1
+    repeat n times: a, b, c = b, c, a + b + c
+    return a
+    ```
+tests:
+  visible:
+    - input: {n: 6}
+      expected: 13
+    - input: {n: 0}
+      expected: 0
+  hidden:
+    - input: {n: 1}
+      expected: 1
+    - input: {n: 2}
+      expected: 1
+    - input: {n: 3}
+      expected: 2
+    - input: {n: 10}
+      expected: 149
+    - input: {n: 20}
+      expected: 66012
+    - input: {n: 30}
+      expected: 29249425
+    - input: {n: 36}
+      expected: 1132436852
+    - input: {n: 37}
+      expected: 2082876103

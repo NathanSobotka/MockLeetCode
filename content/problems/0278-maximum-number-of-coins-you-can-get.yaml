@@ -1,0 +1,101 @@
+slug: maximum-number-of-coins-you-can-get
+title: Maximum Number of Coins You Can Get
+difficulty: medium
+source: classic
+leetcode: {number: 1561, url: "https://leetcode.com/problems/maximum-number-of-coins-you-can-get/"}
+lists: []
+concepts: [greedy, arrays]
+description: |
+  There are `3n` piles of coins. Until the piles run out, you repeatedly pick
+  any **three** piles; Alice takes the largest of them, you take the next
+  largest, and Bob takes the smallest. Return the most coins you can collect.
+examples:
+  - input: {piles: [3, 1, 8, 5, 6, 2]}
+    output: 9
+    explanation: "Pick (8, 6, 1): you get 6. Then (5, 3, 2): you get 3."
+  - input: {piles: [4, 4, 4]}
+    output: 4
+constraints:
+  - "3 <= len(piles) <= 10^5, a multiple of 3"
+  - "1 <= piles[i] <= 10^4"
+signature:
+  function: max_coins
+  params:
+    - {name: piles, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def max_coins(self, piles: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def max_coins(self, piles: List[int]) -> int:
+            piles = sorted(piles)
+            n = len(piles) // 3
+            # Bob gets the n smallest; from the rest (largest first) Alice and you alternate
+            return sum(piles[n::2])
+brute_force:
+  python: |
+    from functools import lru_cache
+    from itertools import combinations
+
+    class Solution:
+        def max_coins(self, piles):
+            @lru_cache(maxsize=None)
+            def best(left):                   # `left` is a sorted tuple of remaining piles
+                if not left:
+                    return 0
+                out = 0
+                for trio in combinations(range(len(left)), 3):
+                    rest = tuple(v for i, v in enumerate(left) if i not in trio)
+                    mid = sorted(left[i] for i in trio)[1]
+                    out = max(out, mid + best(rest))
+                return out
+            return best(tuple(sorted(piles)))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 2), "large": 3, "max": 33333}[size]
+      top = 10 if size == "small" else 10**4
+      return {"piles": [rng.randint(1, top) for _ in range(3 * n)]}
+complexity: {time: "O(n log n)", space: "O(n) for sorting"}
+hints:
+  1: |
+    You can never get the largest pile of a trio. To get large second piles,
+    whom should each trio "waste" its smallest pile on?
+  2: |
+    Give Bob the **smallest** piles overall. Sort; Bob takes the bottom third.
+    From the remaining piles, sorted descending, Alice takes one, you take the
+    next, and so on.
+  3: |
+    Sorted [1, 2, 3, 5, 6, 8], n = 2: Bob gets 1, 2. Remaining 3, 5, 6, 8: Alice 8,
+    you 6, Alice 5, you 3 → 9.
+  4: |
+    ```
+    piles.sort(); n = len(piles) // 3
+    return sum(piles[n::2])
+    ```
+tests:
+  visible:
+    - input: {piles: [3, 1, 8, 5, 6, 2]}
+      expected: 9
+    - input: {piles: [4, 4, 4]}
+      expected: 4
+  hidden:
+    - input: {piles: [1, 2, 3]}
+      expected: 2
+    - input: {piles: [10000, 1, 1]}
+      expected: 1
+    - input: {piles: [10000, 10000, 1]}
+      expected: 10000
+    - input: {piles: [1, 1, 1, 1, 1, 1]}
+      expected: 2
+    - input: {piles: [6, 5, 4, 3, 2, 1]}
+      expected: 8
+    - input: {piles: [7, 9, 1, 3, 8, 2, 6, 4, 10]}
+      expected: 20
+    - input: {piles: [12, 5, 7, 7, 3, 20]}
+      expected: 19
+    - input: {piles: [2, 9, 9, 9, 3, 3, 1, 8, 4]}
+      expected: 20

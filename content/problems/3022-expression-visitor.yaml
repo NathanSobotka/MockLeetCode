@@ -1,0 +1,404 @@
+slug: expression-visitor
+title: 'Pattern: Expression Tools (Visitor)'
+difficulty: hard
+mode: pattern
+kind: class
+concepts:
+- patterns-behavioral-advanced
+pattern: visitor
+description: |
+  Evaluate, print and measure arithmetic expressions with the **Visitor** pattern.
+
+  Expressions are nested lists: `["num", n]`, `["add", a, b]`, `["mul", a, b]`, `["neg", a]`.
+
+  | Call | Returns |
+  |---|---|
+  | `Calculator()` | |
+  | `evaluate(expr)` | the value |
+  | `show(expr)` | text: numbers as-is, `(<a> + <b>)`, `(<a> * <b>)`, `-<a>` |
+  | `count_nodes(expr)` | how many nodes the expression has |
+
+  **Design goal:** turn the lists into node objects (Num, Add, Mul, Neg) that each have `accept(visitor)`.
+  Every operation is a visitor class with `visit_num`, `visit_add`, `visit_mul` and `visit_neg`, so a new
+  operation is a new visitor and the node classes don't change.
+examples:
+- input: &id001
+    operations:
+    - Calculator
+    - evaluate
+    - show
+    arguments:
+    - []
+    - - - add
+        - - num
+          - 3
+        - - mul
+          - - num
+            - 4
+          - - num
+            - 5
+    - - - add
+        - - num
+          - 3
+        - - mul
+          - - num
+            - 4
+          - - num
+            - 5
+  output: &id002
+  - null
+  - 23
+  - (3 + (4 * 5))
+constraints: []
+signature:
+  class_name: Calculator
+  returns: list
+starter_code:
+  python: |
+    class Calculator:
+        """Visitor: node classes (Num, Add, Mul, Neg) with accept(visitor); one visitor class per
+        operation with visit_num / visit_add / visit_mul / visit_neg."""
+
+        def evaluate(self, expr: list):
+            raise NotImplementedError
+
+        def show(self, expr: list) -> str:
+            raise NotImplementedError
+
+        def count_nodes(self, expr: list) -> int:
+            raise NotImplementedError
+reference_solution:
+  python: |
+    class Num:
+        def __init__(self, value):
+            self.value = value
+
+        def accept(self, visitor):
+            return visitor.visit_num(self)
+
+
+    class Add:
+        def __init__(self, left, right):
+            self.left, self.right = left, right
+
+        def accept(self, visitor):
+            return visitor.visit_add(self)
+
+
+    class Mul:
+        def __init__(self, left, right):
+            self.left, self.right = left, right
+
+        def accept(self, visitor):
+            return visitor.visit_mul(self)
+
+
+    class Neg:
+        def __init__(self, inner):
+            self.inner = inner
+
+        def accept(self, visitor):
+            return visitor.visit_neg(self)
+
+
+    def build(expr):
+        kind, *args = expr
+        if kind == "num":
+            return Num(args[0])
+        if kind == "neg":
+            return Neg(build(args[0]))
+        left, right = build(args[0]), build(args[1])
+        return Add(left, right) if kind == "add" else Mul(left, right)
+
+
+    class Evaluate:
+        def visit_num(self, node):
+            return node.value
+
+        def visit_add(self, node):
+            return node.left.accept(self) + node.right.accept(self)
+
+        def visit_mul(self, node):
+            return node.left.accept(self) * node.right.accept(self)
+
+        def visit_neg(self, node):
+            return -node.inner.accept(self)
+
+
+    class Show:
+        def visit_num(self, node):
+            return str(node.value)
+
+        def visit_add(self, node):
+            return f"({node.left.accept(self)} + {node.right.accept(self)})"
+
+        def visit_mul(self, node):
+            return f"({node.left.accept(self)} * {node.right.accept(self)})"
+
+        def visit_neg(self, node):
+            return f"-{node.inner.accept(self)}"
+
+
+    class CountNodes:
+        def visit_num(self, node):
+            return 1
+
+        def visit_add(self, node):
+            return 1 + node.left.accept(self) + node.right.accept(self)
+
+        def visit_mul(self, node):
+            return 1 + node.left.accept(self) + node.right.accept(self)
+
+        def visit_neg(self, node):
+            return 1 + node.inner.accept(self)
+
+
+    class Calculator:
+        def evaluate(self, expr: list):
+            return build(expr).accept(Evaluate())
+
+        def show(self, expr: list) -> str:
+            return build(expr).accept(Show())
+
+        def count_nodes(self, expr: list) -> int:
+            return build(expr).accept(CountNodes())
+structure_check: |
+  # Shared helpers (parse-only: the code is never run here).
+  def classes(tree):
+      return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)}
+
+
+  def methods(cls):
+      return {n.name: n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+  def implementers(tree, *names, exclude=()):
+      """Classes (other than `exclude`) that define every one of the given methods."""
+      return [c for c in classes(tree).values() if c.name not in exclude and all(m in methods(c) for m in names)]
+
+
+  def string_compares(node, values):
+      """Which of `values` appear as string literals in a comparison (==, !=, in) inside node."""
+      found = set()
+      for n in ast.walk(node):
+          if isinstance(n, ast.Compare):
+              for part in [n.left, *n.comparators]:
+                  if isinstance(part, ast.Constant) and part.value in values:
+                      found.add(part.value)
+      return sorted(found)
+
+
+  def calls_attr(node, attr):
+      """Does node contain a call like something.attr(...)?"""
+      return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == attr
+                 for n in ast.walk(node))
+
+
+  def base_names(cls):
+      return [b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in cls.bases]
+
+
+  def entry(tree, name):
+      c = classes(tree).get(name)
+      return c, (methods(c) if c else {})
+
+
+  def check(tree, source):
+      issues = []
+      nodes = implementers(tree, "accept")
+      if len(nodes) < 4:
+          issues.append(f"Expected node classes (Num, Add, Mul, Neg) with accept(visitor) (found {len(nodes)}, need 4).")
+      visitors = [c for c in classes(tree).values() if sum(name.startswith("visit_") for name in methods(c)) >= 4]
+      if len(visitors) < 3:
+          issues.append(f"Expected one visitor class per operation with visit_num/visit_add/visit_mul/visit_neg (found {len(visitors)}, need 3).")
+      return issues
+complexity:
+  time: O(1) per call
+  space: O(n)
+hints:
+  1: 'First turn the nested lists into objects: one class per node kind, built recursively.'
+  2: 'Each node''s accept(visitor) calls the visitor method for its own kind: `visitor.visit_add(self)`.'
+  3: A visitor has one method per node kind; for child nodes it calls `child.accept(self)` to recurse.
+  4: Three visitors (Evaluate, Show, CountNodes); Calculator builds the tree and passes it the right visitor.
+tests:
+  visible:
+  - input: *id001
+    expected: *id002
+  - input:
+      operations:
+      - Calculator
+      - count_nodes
+      - evaluate
+      arguments:
+      - []
+      - - - neg
+          - - num
+            - 7
+      - - - neg
+          - - num
+            - 7
+    expected:
+    - null
+    - 2
+    - -7
+  hidden:
+  - input:
+      operations:
+      - Calculator
+      - evaluate
+      - show
+      - count_nodes
+      arguments:
+      - []
+      - - - num
+          - 0
+      - - - num
+          - 0
+      - - - num
+          - 0
+    expected:
+    - null
+    - 0
+    - '0'
+    - 1
+  - input:
+      operations:
+      - Calculator
+      - show
+      - evaluate
+      arguments:
+      - []
+      - - - neg
+          - - add
+            - - num
+              - 1
+            - - num
+              - 2
+      - - - neg
+          - - add
+            - - num
+              - 1
+            - - num
+              - 2
+    expected:
+    - null
+    - -(1 + 2)
+    - -3
+  - input:
+      operations:
+      - Calculator
+      - evaluate
+      arguments:
+      - []
+      - - - mul
+          - - num
+            - -2
+          - - num
+            - 3
+    expected:
+    - null
+    - -6
+  - input:
+      operations:
+      - Calculator
+      - show
+      arguments:
+      - []
+      - - - mul
+          - - add
+            - - num
+              - 1
+            - - num
+              - 2
+          - - add
+            - - num
+              - 3
+            - - num
+              - 4
+    expected:
+    - null
+    - ((1 + 2) * (3 + 4))
+  - input:
+      operations:
+      - Calculator
+      - count_nodes
+      arguments:
+      - []
+      - - - mul
+          - - add
+            - - num
+              - 1
+            - - num
+              - 2
+          - - neg
+            - - num
+              - 4
+    expected:
+    - null
+    - 6
+  - input:
+      operations:
+      - Calculator
+      - evaluate
+      - show
+      arguments:
+      - []
+      - - - neg
+          - - neg
+            - - num
+              - 5
+      - - - neg
+          - - neg
+            - - num
+              - 5
+    expected:
+    - null
+    - 5
+    - --5
+  - input:
+      operations:
+      - Calculator
+      - evaluate
+      arguments:
+      - []
+      - - - add
+          - - num
+            - 1.5
+          - - num
+            - 2
+    expected:
+    - null
+    - 3.5
+  - input:
+      operations:
+      - Calculator
+      - evaluate
+      - count_nodes
+      arguments:
+      - []
+      - - - add
+          - - add
+            - - add
+              - - num
+                - 1
+              - - num
+                - 1
+            - - num
+              - 1
+          - - num
+            - 1
+      - - - add
+          - - add
+            - - add
+              - - num
+                - 1
+              - - num
+                - 1
+            - - num
+              - 1
+          - - num
+            - 1
+    expected:
+    - null
+    - 4
+    - 7

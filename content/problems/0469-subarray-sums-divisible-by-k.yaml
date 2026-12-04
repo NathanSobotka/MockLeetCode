@@ -1,0 +1,97 @@
+slug: subarray-sums-divisible-by-k
+title: Subarray Sums Divisible by K
+difficulty: medium
+source: classic
+leetcode: {number: 974, url: "https://leetcode.com/problems/subarray-sums-divisible-by-k/"}
+lists: []
+concepts: [hash-maps, arrays]
+description: |
+  Count the non-empty contiguous subarrays of `nums` whose sum is divisible
+  by `k`.
+examples:
+  - input: {nums: [3, 1, 2, -3, 6], k: 3}
+    output: 10
+  - input: {nums: [7], k: 2}
+    output: 0
+constraints:
+  - "1 <= len(nums) <= 3 * 10^4; -10^4 <= nums[i] <= 10^4; 2 <= k <= 10^4"
+signature:
+  function: subarrays_div_by_k
+  params:
+    - {name: nums, type: "list[int]"}
+    - {name: k, type: int}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def subarrays_div_by_k(self, nums: List[int], k: int) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def subarrays_div_by_k(self, nums: List[int], k: int) -> int:
+            seen = [0] * k                    # how many prefixes had each remainder
+            seen[0] = 1                       # the empty prefix
+            prefix = total = 0
+            for x in nums:
+                prefix = (prefix + x) % k     # Python's % is never negative for k > 0
+                total += seen[prefix]         # pair with every earlier prefix of the same remainder
+                seen[prefix] += 1
+            return total
+brute_force:
+  python: |
+    class Solution:
+        def subarrays_div_by_k(self, nums, k):
+            count, n = 0, len(nums)
+            for i in range(n):
+                s = 0
+                for j in range(i, n):
+                    s += nums[j]
+                    if s % k == 0:
+                        count += 1
+            return count
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 10), "large": rng.randint(1, 300), "max": 30000}[size]
+      top = rng.choice([5, 100, 10000])
+      return {"nums": [rng.randint(-top, top) for _ in range(n)], "k": rng.randint(2, {"small": 6, "large": 50, "max": 10000}[size])}
+complexity: {time: "O(n + k)", space: "O(k)"}
+hints:
+  1: |
+    A subarray sum is a difference of two prefix sums. When is that difference
+    divisible by k?
+  2: |
+    When the two prefix sums have the same remainder mod k. Count how many
+    earlier prefixes had each remainder; each new prefix forms a valid subarray
+    with every one of them. Watch out for negative remainders in some languages.
+  3: |
+    [3, 1, 2, −3, 6], k = 3: remainders of the prefixes (with the empty one first)
+    are 0, 0, 1, 0, 0, 0. Remainder 0 appears 5 times → 5·4/2 = 10 pairs.
+  4: |
+    ```
+    seen = [1, 0, ..., 0]; prefix = 0
+    for x: prefix = (prefix + x) % k; total += seen[prefix]; seen[prefix] += 1
+    ```
+tests:
+  visible:
+    - input: {nums: [3, 1, 2, -3, 6], k: 3}
+      expected: 10
+    - input: {nums: [7], k: 2}
+      expected: 0
+  hidden:
+    - input: {nums: [4], k: 2}
+      expected: 1
+    - input: {nums: [0, 0, 0], k: 5}
+      expected: 6
+    - input: {nums: [-1, 1], k: 2}
+      expected: 1
+    - input: {nums: [-5, 5, -5], k: 5}
+      expected: 6
+    - input: {nums: [1, 2, 3, 4, 5], k: 5}
+      expected: 4
+    - input: {nums: [2, -2, 2, -4], k: 6}
+      expected: 2
+    - input: {nums: [7, -3, 9, 1, -6, 2], k: 4}
+      expected: 4
+    - input: {nums: [10000, -10000, 9999], k: 10000}
+      expected: 3

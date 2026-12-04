@@ -1,0 +1,126 @@
+slug: valid-palindrome-ii
+title: Valid Palindrome II
+difficulty: easy
+source: classic
+leetcode: {number: 680, url: "https://leetcode.com/problems/valid-palindrome-ii/"}
+lists: []
+concepts: [two-pointers, strings, greedy]
+description: |
+  Return `true` if the lowercase string `s` reads the same forwards and
+  backwards after deleting **at most one** character from it.
+examples:
+  - input: {s: "level"}
+    output: true
+    explanation: Already a palindrome; nothing needs deleting.
+  - input: {s: "rotxor"}
+    output: true
+    explanation: Delete the "x" to get "rotor".
+  - input: {s: "abcda"}
+    output: false
+constraints:
+  - "1 <= len(s) <= 100000"
+  - "s contains lowercase English letters"
+signature:
+  function: valid_palindrome
+  params:
+    - {name: s, type: str}
+  returns: bool
+starter_code:
+  python: |
+    class Solution:
+        def valid_palindrome(self, s: str) -> bool:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def valid_palindrome(self, s: str) -> bool:
+            def is_pal(lo, hi):
+                while lo < hi:
+                    if s[lo] != s[hi]:
+                        return False
+                    lo += 1
+                    hi -= 1
+                return True
+
+            lo, hi = 0, len(s) - 1
+            while lo < hi:
+                if s[lo] != s[hi]:
+                    # the first mismatch: one of these two must be the deleted character
+                    return is_pal(lo + 1, hi) or is_pal(lo, hi - 1)
+                lo += 1
+                hi -= 1
+            return True
+brute_force:
+  python: |
+    class Solution:
+        def valid_palindrome(self, s):
+            if s == s[::-1]:
+                return True
+            for i in range(len(s)):
+                t = s[:i] + s[i + 1:]
+                if t == t[::-1]:
+                    return True
+            return False
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 1500), "max": 100000}[size]
+      letters = "ab" if size == "small" else "abcde"
+      half = [rng.choice(letters) for _ in range(n // 2)]
+      mid = [rng.choice(letters)] if n % 2 else []
+      s = half + mid + half[::-1]
+      r = rng.random()
+      if r < 0.4 and s:
+          s.insert(rng.randrange(len(s) + 1), rng.choice(letters))  # one extra char
+      elif r < 0.7 and len(s) > 1:
+          s[rng.randrange(len(s))] = rng.choice(letters)  # maybe broken beyond repair
+      elif size == "small":
+          s = [rng.choice(letters) for _ in range(n)]
+      return {"s": "".join(s)}
+complexity: {time: "O(n)", space: "O(1)"}
+hints:
+  1: |
+    Compare from both ends as for a normal palindrome check. What does the
+    first mismatched pair tell you?
+  2: |
+    At the first mismatch `s[lo] != s[hi]`, the deleted character must be one
+    of those two. Check whether `s[lo+1..hi]` **or** `s[lo..hi−1]` is a
+    palindrome; there's no need to try any other deletion.
+  3: |
+    "rotxor": r=r, o=o, then t vs x mismatch at (2, 3).
+    Skip t → "x" alone (lo 3, hi 3) is a palindrome → true.
+  4: |
+    ```
+    lo, hi = 0, n-1
+    while lo < hi:
+        if s[lo] != s[hi]:
+            return is_pal(lo+1, hi) or is_pal(lo, hi-1)
+        lo++; hi--
+    return true
+    ```
+tests:
+  visible:
+    - input: {s: "level"}
+      expected: true
+    - input: {s: "rotxor"}
+      expected: true
+    - input: {s: "abcda"}
+      expected: false
+  hidden:
+    - input: {s: "a"}
+      expected: true
+    - input: {s: "ab"}
+      expected: true
+    - input: {s: "aab"}
+      expected: true
+    - input: {s: "mxadam"}
+      expected: true
+    - input: {s: "abcd"}
+      expected: false
+    - input: {s: "deeee"}
+      expected: true
+    - input: {s: "cbbcc"}
+      expected: true
+    - input: {s: "racecxar"}
+      expected: true
+    - input: {s: "abccbxa"}
+      expected: true

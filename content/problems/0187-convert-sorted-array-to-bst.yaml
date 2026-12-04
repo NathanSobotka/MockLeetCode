@@ -1,0 +1,140 @@
+slug: convert-sorted-array-to-bst
+title: Convert Sorted Array to Binary Search Tree
+difficulty: easy
+source: classic
+leetcode: {number: 108, url: "https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/"}
+lists: []
+concepts: [trees, binary-search]
+description: |
+  `nums` is sorted in strictly increasing order. Build a **height-balanced**
+  binary search tree containing exactly these values (at every node, the
+  heights of the two subtrees differ by at most one) and return its root.
+  Any such tree is accepted.
+examples:
+  - input: {nums: [-4, -1, 0, 6, 9]}
+    output: [0, -4, 6, null, -1, null, 9]
+  - input: {nums: [2, 5]}
+    output: [2, null, 5]
+    explanation: "[5, 2] is also accepted."
+constraints:
+  - "1 <= len(nums) <= 10^4"
+  - "-10^4 <= nums[i] <= 10^4, strictly increasing"
+signature:
+  function: sorted_array_to_bst
+  params:
+    - {name: nums, type: "list[int]"}
+  returns: TreeNode
+comparator:
+  type: checker
+  code: |
+    def parse(arr):
+        """Level-order array -> nested [val, left, right] lists (None for empty)."""
+        if not isinstance(arr, list) or not arr or arr[0] is None:
+            return None
+        nodes = [None if v is None else [v, None, None] for v in arr]
+        kids = iter(nodes[1:])
+        for node in nodes:
+            if node is None:
+                continue
+            node[1] = next(kids, None)
+            node[2] = next(kids, None)
+        return nodes[0]
+
+    def inorder(t):
+        out, stack = [], []
+        while stack or t:
+            while t:
+                stack.append(t)
+                t = t[1]
+            t = stack.pop()
+            out.append(t[0])
+            t = t[2]
+        return out
+
+    def height(t):
+        return 0 if t is None else 1 + max(height(t[1]), height(t[2]))
+
+    def balanced(t):
+        return t is None or (abs(height(t[1]) - height(t[2])) <= 1 and balanced(t[1]) and balanced(t[2]))
+
+    def is_bst(t):
+        vals = inorder(t)
+        return all(a < b for a, b in zip(vals, vals[1:]))
+    def check(input, expected, actual):
+        tree = parse(actual)
+        return inorder(tree) == input["nums"] and balanced(tree)
+starter_code:
+  python: |
+    # class TreeNode:
+    #     def __init__(self, val=0, left=None, right=None):
+    #         self.val = val
+    #         self.left = left
+    #         self.right = right
+    class Solution:
+        def sorted_array_to_bst(self, nums: List[int]) -> Optional[TreeNode]:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def sorted_array_to_bst(self, nums: List[int]) -> Optional[TreeNode]:
+            def build(lo, hi):            # values nums[lo:hi]
+                if lo >= hi:
+                    return None
+                mid = (lo + hi) // 2      # the middle value as root keeps both sides equal-sized
+                return TreeNode(nums[mid], build(lo, mid), build(mid + 1, hi))
+            return build(0, len(nums))
+brute_force:
+  python: |
+    class Solution:
+        def sorted_array_to_bst(self, nums):
+            if not nums:
+                return None
+            mid = len(nums) // 2
+            return TreeNode(nums[mid], self.sorted_array_to_bst(nums[:mid]), self.sorted_array_to_bst(nums[mid + 1:]))
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 8), "large": rng.randint(1, 500), "max": 10000}[size]
+      return {"nums": sorted(rng.sample(range(-10**4, 10**4 + 1), n))}
+complexity: {time: "O(n)", space: "O(log n)"}
+hints:
+  1: |
+    Which value should be the root so that the two sides end up the same
+    size?
+  2: |
+    Pick the **middle** element as the root. Everything left of it forms the
+    left subtree and everything right of it the right subtree; build those the
+    same way, recursively.
+  3: |
+    [−4, −1, 0, 6, 9]: root 0; left [−4, −1] → root −4 with right −1; right
+    [6, 9] → root 6 with right 9.
+    Pass index ranges instead of slicing to avoid copying.
+  4: |
+    ```
+    build(lo, hi):
+        if lo >= hi: return None
+        mid = (lo + hi) // 2
+        return TreeNode(nums[mid], build(lo, mid), build(mid + 1, hi))
+    ```
+tests:
+  visible:
+    - input: {nums: [-4, -1, 0, 6, 9]}
+      expected: [0, -1, 9, -4, null, 6]
+    - input: {nums: [2, 5]}
+      expected: [5, 2]
+  hidden:
+    - input: {nums: [7]}
+      expected: [7]
+    - input: {nums: [1, 2, 3]}
+      expected: [2, 1, 3]
+    - input: {nums: [1, 2, 3, 4]}
+      expected: [3, 2, 4, 1]
+    - input: {nums: [-10000, 10000]}
+      expected: [10000, -10000]
+    - input: {nums: [0, 1, 2, 3, 4, 5, 6]}
+      expected: [3, 1, 5, 0, 2, 4, 6]
+    - input: {nums: [0, 1, 2, 3, 4, 5, 6, 7]}
+      expected: [4, 2, 6, 1, 3, 5, 7, 0]
+    - input: {nums: [-9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]}
+      expected: [1, -5, 7, -7, -1, 5, 11, -9, null, -3, null, 3, null, 9]
+    - input: {nums: [3, 8, 15, 22, 40]}
+      expected: [15, 8, 40, 3, null, 22]

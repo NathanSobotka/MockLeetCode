@@ -1,0 +1,133 @@
+slug: find-eventual-safe-states
+title: Find Eventual Safe States
+difficulty: medium
+source: classic
+leetcode: {number: 802, url: "https://leetcode.com/problems/find-eventual-safe-states/"}
+lists: []
+concepts: [graphs]
+description: |
+  `graph[i]` lists the nodes that node `i` has directed edges to. A node with
+  no outgoing edges is **terminal**. A node is **safe** if every path
+  starting from it ends at a terminal node (so it can never get caught in a
+  cycle). Return all safe nodes in **increasing** order.
+examples:
+  - input: {graph: [[1], [2], [], [4], [3], [2, 3]]}
+    output: [0, 1, 2]
+    explanation: "3 and 4 loop forever, and 5 can step into that loop."
+  - input: {graph: [[], [0]]}
+    output: [0, 1]
+constraints:
+  - "1 <= n <= 10^4; up to 4 * 10^4 edges; graph[i] is sorted with distinct entries and may include i itself"
+signature:
+  function: eventual_safe_nodes
+  params:
+    - {name: graph, type: "list[list[int]]"}
+  returns: "list[int]"
+starter_code:
+  python: |
+    class Solution:
+        def eventual_safe_nodes(self, graph: List[List[int]]) -> List[int]:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class Solution:
+        def eventual_safe_nodes(self, graph: List[List[int]]) -> List[int]:
+            n = len(graph)
+            back = [[] for _ in range(n)]          # reversed edges
+            out_left = [len(g) for g in graph]     # outgoing edges not yet known to be safe
+            for u, targets in enumerate(graph):
+                for v in targets:
+                    back[v].append(u)
+            queue = deque(v for v in range(n) if out_left[v] == 0)
+            safe = [False] * n
+            while queue:                           # peel from the terminal nodes backwards
+                v = queue.popleft()
+                safe[v] = True
+                for u in back[v]:
+                    out_left[u] -= 1
+                    if out_left[u] == 0:
+                        queue.append(u)
+            return [v for v in range(n) if safe[v]]
+brute_force:
+  python: |
+    class Solution:
+        def eventual_safe_nodes(self, graph):
+            n = len(graph)
+            out = []
+            for s in range(n):
+                # s is unsafe iff some node reachable from s lies on a cycle
+                reach, stack = {s}, [s]
+                while stack:
+                    v = stack.pop()
+                    for w in graph[v]:
+                        if w not in reach:
+                            reach.add(w); stack.append(w)
+                def on_cycle(x):
+                    seen, st = set(), list(graph[x])
+                    while st:
+                        y = st.pop()
+                        if y == x:
+                            return True
+                        if y not in seen:
+                            seen.add(y); st.extend(graph[y])
+                    return False
+                if not any(on_cycle(x) for x in reach):
+                    out.append(s)
+            return out
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 6), "large": rng.randint(1, 60), "max": 10000}[size]
+      m = {"small": rng.randint(0, 8), "large": rng.randint(0, 120), "max": 40000}[size]
+      back_p = rng.choice([0.0, 0.05, 0.3])          # chance an edge points "backwards" (may form a cycle)
+      edges = [set() for _ in range(n)]
+      for _ in range(m):
+          u, v = rng.randrange(n), rng.randrange(n)
+          if v < u and rng.random() >= back_p:
+              u, v = v, u
+          if u != v or rng.random() < back_p:
+              edges[u].add(v)
+      return {"graph": [sorted(e) for e in edges]}
+complexity: {time: "O(V + E)", space: "O(V + E)"}
+hints:
+  1: |
+    Terminal nodes are safe. Which other nodes can you immediately call safe,
+    once you know some nodes are?
+  2: |
+    A node is safe iff **all** its outgoing edges lead to safe nodes. Reverse
+    the edges and run Kahn-style peeling from the terminal nodes: when the
+    count of a node's not-yet-safe out-edges hits 0, it's safe. (Or DFS with
+    three colours: nodes still "in progress" are on a cycle.)
+  3: |
+    Terminal: 2 → safe. 1 points only to 2 → safe. 0 → safe. 5 points to 2 and
+    3; 3 never becomes safe, so 5 doesn't either.
+  4: |
+    ```
+    out_left[u] = outdegree; queue = nodes with outdegree 0
+    pop v: safe; for u in reversed edges of v: out_left[u] -= 1; if 0: push u
+    return sorted safe nodes
+    ```
+tests:
+  visible:
+    - input: {graph: [[1], [2], [], [4], [3], [2, 3]]}
+      expected: [0, 1, 2]
+    - input: {graph: [[], [0]]}
+      expected: [0, 1]
+  hidden:
+    - input: {graph: [[]]}
+      expected: [0]
+    - input: {graph: [[0]]}
+      expected: []
+    - input: {graph: [[1], [0]]}
+      expected: []
+    - input: {graph: [[1, 2], [2], []]}
+      expected: [0, 1, 2]
+    - input: {graph: [[1], [2], [0], []]}
+      expected: [3]
+    - input: {graph: [[1, 3], [2], [3], []]}
+      expected: [0, 1, 2, 3]
+    - input: {graph: [[1], [1], [3], [], [0, 2]]}
+      expected: [2, 3]
+    - input: {graph: [[1, 2], [3], [3, 4], [], [4], [0]]}
+      expected: [1, 3]

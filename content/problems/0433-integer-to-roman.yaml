@@ -1,0 +1,91 @@
+slug: integer-to-roman
+title: Integer to Roman
+difficulty: medium
+source: classic
+leetcode: {number: 12, url: "https://leetcode.com/problems/integer-to-roman/"}
+lists: []
+concepts: [strings, greedy]
+description: |
+  Convert `num` to a Roman numeral using the standard symbols (`I`=1, `V`=5,
+  `X`=10, `L`=50, `C`=100, `D`=500, `M`=1000) and the six subtractive pairs
+  (`IV`=4, `IX`=9, `XL`=40, `XC`=90, `CD`=400, `CM`=900). Write the numeral
+  in standard form: largest values first, with a subtractive pair used
+  whenever a digit is 4 or 9, and no symbol repeated more than three times.
+examples:
+  - input: {num: 2024}
+    output: "MMXXIV"
+  - input: {num: 444}
+    output: "CDXLIV"
+constraints:
+  - "1 <= num <= 3999"
+signature:
+  function: int_to_roman
+  params:
+    - {name: num, type: int}
+  returns: str
+starter_code:
+  python: |
+    class Solution:
+        def int_to_roman(self, num: int) -> str:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def int_to_roman(self, num: int) -> str:
+            table = [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"),
+                     (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
+            out = []
+            for value, sym in table:          # greedy: always the largest value that still fits
+                count, num = divmod(num, value)
+                out.append(sym * count)
+            return "".join(out)
+brute_force:
+  python: |
+    class Solution:
+        def int_to_roman(self, num):
+            # digit by digit, using the fixed pattern for each place value
+            ones = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
+            tens = ["", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"]
+            hundreds = ["", "C", "CC", "CCC", "CD", "D", "DC", "DCC", "DCCC", "CM"]
+            thousands = ["", "M", "MM", "MMM"]
+            return thousands[num // 1000] + hundreds[num // 100 % 10] + tens[num // 10 % 10] + ones[num % 10]
+generator: |
+  def generate(rng, size):
+      return {"num": rng.randint(1, 3999)}
+complexity: {time: "O(1)", space: "O(1)"}
+hints:
+  1: |
+    Treat the subtractive pairs (CM, CD, XC, XL, IX, IV) as symbols of their own.
+    Then which symbol should you write first?
+  2: |
+    The largest one that fits. List all 13 symbols with values from 1000 down to
+    1, and greedily write each as many times as it fits, subtracting as you go.
+  3: |
+    444 = 400 (CD) + 40 (XL) + 4 (IV) → CDXLIV.
+  4: |
+    ```
+    for value, sym in table (descending): count, num = divmod(num, value); out += sym * count
+    ```
+tests:
+  visible:
+    - input: {num: 2024}
+      expected: "MMXXIV"
+    - input: {num: 444}
+      expected: "CDXLIV"
+  hidden:
+    - input: {num: 1}
+      expected: "I"
+    - input: {num: 4}
+      expected: "IV"
+    - input: {num: 9}
+      expected: "IX"
+    - input: {num: 14}
+      expected: "XIV"
+    - input: {num: 90}
+      expected: "XC"
+    - input: {num: 400}
+      expected: "CD"
+    - input: {num: 1666}
+      expected: "MDCLXVI"
+    - input: {num: 3999}
+      expected: "MMMCMXCIX"

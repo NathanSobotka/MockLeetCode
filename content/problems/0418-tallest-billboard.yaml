@@ -1,0 +1,111 @@
+slug: tallest-billboard
+title: Tallest Billboard
+difficulty: hard
+source: classic
+leetcode: {number: 956, url: "https://leetcode.com/problems/tallest-billboard/"}
+lists: []
+concepts: [dynamic-programming]
+description: |
+  A billboard needs two steel supports of **equal** height. You have rods of
+  lengths `rods` and may weld rods together; each rod goes into the left
+  support, the right support, or is left unused. Return the tallest possible
+  equal support height, or `0` if no two non-empty supports can match.
+examples:
+  - input: {rods: [2, 3, 4, 5]}
+    output: 7
+    explanation: "2 + 5 and 3 + 4."
+  - input: {rods: [2, 5]}
+    output: 0
+constraints:
+  - "1 <= len(rods) <= 20; 1 <= rods[i] <= 1000; sum(rods) <= 5000"
+signature:
+  function: tallest_billboard
+  params:
+    - {name: rods, type: "list[int]"}
+  returns: int
+starter_code:
+  python: |
+    class Solution:
+        def tallest_billboard(self, rods: List[int]) -> int:
+            pass
+reference_solution:
+  python: |
+    class Solution:
+        def tallest_billboard(self, rods: List[int]) -> int:
+            # best[d]: tallest SHORTER support among ways whose two supports differ by d
+            best = {0: 0}
+            for r in rods:
+                nxt = dict(best)                          # option: leave this rod out
+                for d, short in best.items():
+                    # add to the taller side: difference grows, the shorter side is unchanged
+                    if nxt.get(d + r, -1) < short:
+                        nxt[d + r] = short
+                    # add to the shorter side: it may overtake the taller one
+                    nd = abs(d - r)
+                    ns = short + min(d, r)
+                    if nxt.get(nd, -1) < ns:
+                        nxt[nd] = ns
+                best = nxt
+            return best[0]
+brute_force:
+  python: |
+    class Solution:
+        def tallest_billboard(self, rods):
+            best = 0
+            def go(i, left, right):                       # every rod: left, right or unused
+                nonlocal best
+                if i == len(rods):
+                    if left == right:
+                        best = max(best, left)
+                    return
+                go(i + 1, left + rods[i], right)
+                go(i + 1, left, right + rods[i])
+                go(i + 1, left, right)
+            go(0, 0, 0)
+            return best
+generator: |
+  def generate(rng, size):
+      n = {"small": rng.randint(1, 7), "large": rng.randint(1, 9), "max": 20}[size]
+      top = {"small": 10, "large": 60, "max": 250}[size]
+      return {"rods": [rng.randint(1, top) for _ in range(n)]}
+complexity: {time: "O(n · sum)", space: "O(sum)"}
+hints:
+  1: |
+    Trying all 3ⁿ assignments is too slow for 20 rods. What single quantity about
+    the two supports decides whether they can still end up equal?
+  2: |
+    The **difference** between them. Keep, for each difference d, the tallest
+    shorter support seen so far. Each rod: skip it, add it to the taller side
+    (d + r), or add it to the shorter side (|d − r|, shorter grows by min(d, r)).
+    The answer is the value at d = 0.
+  3: |
+    [2, 3, 4, 5]: 2 + 5 = 7 on one side and 3 + 4 = 7 on the other, using every rod.
+  4: |
+    ```
+    best = {0: 0}
+    for r: nxt = copy; for d, s in best: relax nxt[d + r] with s; relax nxt[|d - r|] with s + min(d, r)
+    return best[0]
+    ```
+tests:
+  visible:
+    - input: {rods: [2, 3, 4, 5]}
+      expected: 7
+    - input: {rods: [2, 5]}
+      expected: 0
+  hidden:
+    - input: {rods: [5]}
+      expected: 0
+    - input: {rods: [4, 4]}
+      expected: 4
+    - input: {rods: [1, 1, 2]}
+      expected: 2
+    - input: {rods: [3, 5, 7]}
+      expected: 0
+    - input: {rods: [1, 2, 4, 7]}
+      expected: 7
+    - input: {rods: [10, 20, 30, 40]}
+      expected: 50
+    - input: {rods: [7, 1, 8, 2, 3, 9]}
+      expected: 15
+    - input: {rods: [100, 1, 2, 4, 8, 16, 32]}
+      expected: 0

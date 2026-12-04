@@ -1,0 +1,63 @@
+# Every weight and threshold used by the learning algorithm lives here.
+# Changing a value takes effect on the next server start. Unit tests in
+# tests/unit/test_learning.py pin the default behaviour.
+
+struggle:
+  # Points by the HIGHEST Need Help level used in the session (0 = no help).
+  help_points: {0: 0, 1: 10, 2: 20, 3: 35, 4: 50, 5: 70}
+  # Each failed Submit (Run is free practice).
+  failed_submit_points: 5
+  failed_submit_cap: 20
+  # Target solving time in minutes. Going over adds up to `overtime_max_points`,
+  # growing linearly and reaching the max at `overtime_full_at` x target.
+  target_minutes: {easy: 20, medium: 35, hard: 50}
+  overtime_max_points: 15
+  overtime_full_at: 2.0
+  # Self-rated confidence after finishing: 0 = confident, 1 = unsure, 2 = not confident.
+  confidence_points: {0: 0, 1: 5, 2: 15}
+  gave_up_score: 100
+  max_score: 100
+
+schedule:
+  # Bands are checked top to bottom; the first whose min_score <= score wins.
+  bands:
+    - {min_score: 75, interval_days: 1}
+    - {min_score: 50, interval_days: 3}
+    - {min_score: 25, interval_days: 7}
+  # Score below the lowest band = a "clean solve". Intervals for the 1st, 2nd,
+  # 3rd... clean solve in a row; the last value repeats.
+  clean_intervals_days: [14, 30, 60]
+  # A problem counts as mastered once its clean streak reaches this.
+  problem_mastered_streak: 3
+
+concepts:
+  # Concept score = weighted average of (100 - struggle) over recent attempts,
+  # weight = recency_decay ** k for the k-th most recent attempt (k = 0 newest).
+  recent_attempts: 10
+  recency_decay: 0.7
+  weak_below: 60
+  weak_min_attempts: 1
+  # Mastery: this many clean solves in a row, each on a different local day.
+  mastery_clean_days: 3
+  # true: a non-clean attempt removes mastery (it must be re-earned).
+  mastery_revocable: true
+
+variants:
+  # When a concept is weak, also schedule a different problem with the same
+  # primary concept, due this many days after the original's review.
+  offset_days: 1
+  max_open_per_concept: 1
+
+recommend:
+  # Clean solves needed at one difficulty (within a concept) before
+  # recommending the next difficulty up.
+  step_up_after_clean: 2
+
+lld:
+  target_minutes: 45
+  # struggle = help_points + rubric_weight * (1 - rubric_pct) + overtime + confidence
+  rubric_weight: 50
+  # The AI interviewer scores each category 0..rubric_max_points.
+  # rubric_pct = points earned / (categories x max). A missing category counts as 0.
+  rubric_max_points: 4
+  rubric_categories: [requirements, class_design, solid, extensibility, edge_cases]

@@ -1,0 +1,141 @@
+slug: implement-stack-using-queues
+title: Implement Stack using Queues
+difficulty: easy
+source: classic
+leetcode: {number: 225, url: "https://leetcode.com/problems/implement-stack-using-queues/"}
+lists: []
+concepts: [queues, stacks]
+kind: class
+description: |
+  Build a last-in-first-out stack `MyStack` using only **queue** operations
+  (add to the back, remove from the front, look at the front, size, is
+  empty). In Python, use `collections.deque` but only call `append`,
+  `popleft`, `[0]` and `len`.
+
+  - `MyStack()` creates an empty stack.
+  - `push(x)` puts `x` on top.
+  - `pop()` removes and returns the top element.
+  - `top()` returns the top element without removing it.
+  - `empty()` returns whether the stack is empty.
+
+  `pop` and `top` are only called on a non-empty stack.
+examples:
+  - input:
+      operations: [MyStack, push, push, push, pop, top, empty, pop, pop, empty]
+      arguments: [[], [4], [7], [1], [], [], [], [], [], []]
+    output: [null, null, null, null, 1, 7, false, 7, 4, true]
+constraints:
+  - "1 <= x <= 9; at most 100 calls"
+signature:
+  class_name: MyStack
+  returns: "list"
+starter_code:
+  python: |
+    class MyStack:
+        def __init__(self):
+            pass
+
+        def push(self, x: int) -> None:
+            pass
+
+        def pop(self) -> int:
+            pass
+
+        def top(self) -> int:
+            pass
+
+        def empty(self) -> bool:
+            pass
+reference_solution:
+  python: |
+    from collections import deque
+
+    class MyStack:
+        def __init__(self):
+            self.q = deque()
+
+        def push(self, x):
+            # add to the back, then rotate everything older behind it: the newest is now at the front
+            self.q.append(x)
+            for _ in range(len(self.q) - 1):
+                self.q.append(self.q.popleft())
+
+        def pop(self):
+            return self.q.popleft()
+
+        def top(self):
+            return self.q[0]
+
+        def empty(self):
+            return len(self.q) == 0
+brute_force:
+  python: |
+    class MyStack:
+        def __init__(self):
+            self.items = []
+
+        def push(self, x):
+            self.items.append(x)
+
+        def pop(self):
+            return self.items.pop()
+
+        def top(self):
+            return self.items[-1]
+
+        def empty(self):
+            return not self.items
+generator: |
+  def generate(rng, size):
+      calls = {"small": rng.randint(1, 10), "large": rng.randint(1, 60), "max": 99}[size]
+      ops, args, height = ["MyStack"], [[]], 0
+      for _ in range(calls):
+          choices = ["push", "push", "empty"] + (["pop", "top"] if height else [])
+          op = rng.choice(choices)
+          ops.append(op)
+          if op == "push":
+              args.append([rng.randint(1, 9)])
+              height += 1
+          else:
+              args.append([])
+              if op == "pop":
+                  height -= 1
+      return {"operations": ops, "arguments": args}
+complexity: {time: "push O(n), others O(1)", space: "O(n)"}
+hints:
+  1: |
+    A queue gives you the oldest element first; a stack needs the newest. Can
+    you keep the queue arranged so that its front is always the newest element?
+  2: |
+    On `push`, append the new element and then move every older element from the
+    front to the back (n − 1 rotations). The new element ends up at the front,
+    so `pop` and `top` just use the front.
+  3: |
+    Push 4, 7, 1: after each push the queue reads [4], [7, 4], [1, 7, 4]. Pop → 1,
+    top → 7.
+  4: |
+    ```
+    push(x): q.append(x); repeat len(q) - 1 times: q.append(q.popleft())
+    pop: q.popleft(); top: q[0]; empty: len(q) == 0
+    ```
+tests:
+  visible:
+    - input: {operations: [MyStack, push, push, push, pop, top, empty, pop, pop, empty], arguments: [[], [4], [7], [1], [], [], [], [], [], []]}
+      expected: [null, null, null, null, 1, 7, false, 7, 4, true]
+  hidden:
+    - input: {operations: [MyStack, empty], arguments: [[], []]}
+      expected: [null, true]
+    - input: {operations: [MyStack, push, top, pop, empty], arguments: [[], [5], [], [], []]}
+      expected: [null, null, 5, 5, true]
+    - input: {operations: [MyStack, push, push, top, push, top, pop, top], arguments: [[], [1], [2], [], [3], [], [], []]}
+      expected: [null, null, null, 2, null, 3, 3, 2]
+    - input: {operations: [MyStack, push, pop, push, pop, push, top], arguments: [[], [9], [], [8], [], [7], []]}
+      expected: [null, null, 9, null, 8, null, 7]
+    - input: {operations: [MyStack, push, push, push, push, pop, pop, pop, pop, empty], arguments: [[], [1], [2], [3], [4], [], [], [], [], []]}
+      expected: [null, null, null, null, null, 4, 3, 2, 1, true]
+    - input: {operations: [MyStack, push, push, pop, push, push, pop, top, empty], arguments: [[], [6], [6], [], [2], [3], [], [], []]}
+      expected: [null, null, null, 6, null, null, 3, 2, false]
+    - input: {operations: [MyStack, push, empty, top, push, top, pop, top], arguments: [[], [3], [], [], [9], [], [], []]}
+      expected: [null, null, false, 3, null, 9, 9, 3]
+    - input: {operations: [MyStack, push, push, push, pop, push, pop, pop, top], arguments: [[], [5], [4], [3], [], [2], [], [], []]}
+      expected: [null, null, null, null, 3, null, 2, 4, 5]
