@@ -3,7 +3,7 @@ title: First Repeated Badge
 difficulty: easy
 concepts: [hash-maps]
 description: |
-  An office door logs badge ids as people tap in during the morning. Security
+  An office door logs badge ids in `taps` as people tap in during the morning. Security
   wants to know which badge was the **first to be tapped a second time**:
   scan the log from the start and return the first id that you have already
   seen earlier in the log.

@@ -12,6 +12,8 @@ kinds of mismatch mechanically:
    that example (its input, output, or simple derived values such as sums, running sums, counts
    and indexes). Unexplained numbers are flagged for a human to read; many are legitimate
    intermediate steps, so this is a pointer, not a verdict.
+3. Consistency (consistency.py): input keys vs the signature, value types, tree/list shapes,
+   contradictory tests, untested smallest sizes, and text hygiene.
 
 Run:  python -m app.content.audit [--only PREFIX] [--no-generated]
 """
@@ -28,6 +30,7 @@ from typing import Any
 import yaml
 
 from app.config import get_settings
+from app.content import consistency
 
 # ------------------------------------------------------------------ constraint parsing
 
@@ -204,7 +207,7 @@ def _chains(text: str) -> list[list[str]]:
 @dataclass
 class Finding:
     slug: str
-    kind: str      # constraint | explanation
+    kind: str      # constraint | explanation | consistency
     where: str
     detail: str
 
@@ -273,7 +276,25 @@ def check_constraints(spec: dict, rep: Report, with_generated: bool = True) -> N
                 if len(bad) > 3:
                     rep.findings.append(Finding(spec["slug"], "constraint", str(text), f"... and {len(bad) - 3} more"))
             except Unparsed:
-                rep.constraints_unparsed.append((spec["slug"], str(text)))
+                if str(text) not in consistency.PROSE.get(spec["slug"], {}):  # else check_prose covers it
+                    rep.constraints_unparsed.append((spec["slug"], str(text)))
+
+
+def check_prose(spec: dict, rep: Report, with_generated: bool = True) -> None:
+    """Constraints written in words, checked through their predicates in consistency.PROSE."""
+    rules = consistency.PROSE.get(spec["slug"], {})
+    if not rules:
+        return
+    texts = {str(t) for t in spec.get("constraints", [])}
+    inputs = _inputs(spec, with_generated)
+    for text, ok in rules.items():
+        if text not in texts:  # the problem's wording changed: the predicate must be updated too
+            rep.findings.append(Finding(spec["slug"], "constraint", text, "PROSE rule no longer matches any constraint line"))
+            continue
+        rep.constraints_checked += 1
+        for where, inp in inputs:
+            if not ok(inp):
+                rep.findings.append(Finding(spec["slug"], "constraint", text, f"{where} breaks it"))
 
 
 # ------------------------------------------------------------------ explanation numbers
@@ -334,7 +355,10 @@ def audit(only: str | None = None, with_generated: bool = True) -> Report:
             continue
         spec = yaml.safe_load(path.read_text(encoding="utf-8"))
         check_constraints(spec, rep, with_generated)
+        check_prose(spec, rep, with_generated)
         check_explanations(spec, rep)
+        for check, where, detail in consistency.check(spec):
+            rep.findings.append(Finding(spec["slug"], "consistency", where, f"[{check}] {detail}"))
     return rep
 
 
@@ -342,7 +366,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only")
     ap.add_argument("--no-generated", action="store_true")
-    ap.add_argument("--kind", choices=["constraint", "explanation"])
+    ap.add_argument("--kind", choices=["constraint", "explanation", "consistency"])
     ap.add_argument("--unparsed", action="store_true", help="list constraints the checker could not read")
     a = ap.parse_args()
     rep = audit(a.only, not a.no_generated)
@@ -354,7 +378,8 @@ def main() -> None:
             print(f"[unparsed] {slug} | {text}")
     print(f"\n{rep.constraints_checked} constraint checks, {len(rep.constraints_unparsed)} unparsed; "
           f"{rep.explanations} explanations; {sum(f.kind == 'constraint' for f in rep.findings)} constraint findings, "
-          f"{sum(f.kind == 'explanation' for f in rep.findings)} explanation flags")
+          f"{sum(f.kind == 'explanation' for f in rep.findings)} explanation flags, "
+          f"{sum(f.kind == 'consistency' for f in rep.findings)} consistency findings")
 
 
 if __name__ == "__main__":

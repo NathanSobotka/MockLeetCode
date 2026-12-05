@@ -8,7 +8,7 @@ concepts: [arrays]
 description: |
   The **pivot index** is an index where the sum of everything strictly to
   its left equals the sum of everything strictly to its right (an empty side
-  sums to 0). Return the leftmost pivot index, or `-1` if there is none.
+  sums to 0). Return the leftmost pivot index of `nums`, or `-1` if there is none.
 examples:
   - input: {nums: [2, 5, 1, 6, 1]}
     output: 2

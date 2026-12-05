@@ -6,7 +6,7 @@ leetcode: {number: 700, url: "https://leetcode.com/problems/search-in-a-binary-s
 lists: []
 concepts: [trees, binary-search]
 description: |
-  Find the node whose value equals `val` in the binary search tree and return
+  Find the node whose value equals `val` in the binary search tree `root` and return
   the subtree rooted at it. Return an empty tree if there is no such node.
 examples:
   - input: {root: [7, 3, 11, 1, 5], val: 3}

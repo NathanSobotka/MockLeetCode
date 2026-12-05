@@ -7,7 +7,7 @@ lists: []
 concepts: [strings]
 description: |
   Spreadsheet columns are labelled `A, B, …, Z, AA, AB, …, AZ, BA, …, ZZ,
-  AAA, …`. Given a column number (`A` is 1), return its label.
+  AAA, …`. Given a column number `column_number` (`A` is 1), return its label.
 examples:
   - input: {column_number: 52}
     output: "AZ"

@@ -6,7 +6,7 @@ leetcode: {number: 725, url: "https://leetcode.com/problems/split-linked-list-in
 lists: []
 concepts: [linked-lists]
 description: |
-  Split the linked list into `k` consecutive parts whose lengths differ by at
+  Split the linked list `head` into `k` consecutive parts whose lengths differ by at
   most one, with **longer parts first**. Return a list of the `k` part heads,
   in order. If there are fewer nodes than `k`, some parts are empty
   (shown as `null`).

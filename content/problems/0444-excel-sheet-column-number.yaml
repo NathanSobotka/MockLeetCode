@@ -6,8 +6,7 @@ leetcode: {number: 171, url: "https://leetcode.com/problems/excel-sheet-column-n
 lists: []
 concepts: [strings]
 description: |
-  Spreadsheet columns are labelled `A, B, …, Z, AA, AB, …`. Given a label,
-  return its column number (`A` is 1, `Z` is 26, `AA` is 27).
+  Spreadsheet columns are labelled `A, B, …, Z, AA, AB, …`. Given a label `column_title`, return its column number (`A` is 1, `Z` is 26, `AA` is 27).
 examples:
   - input: {column_title: "AZ"}
     output: 52

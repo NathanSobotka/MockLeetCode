@@ -3,8 +3,7 @@ title: Running Balance Checkpoints
 difficulty: easy
 concepts: [arrays]
 description: |
-  A savings app starts every account at a balance of `0`. Each day, one
-  transaction is applied: a positive number is a deposit and a negative number
+  A savings app starts every account at a balance of `0`. Each day, one transaction from `changes` is applied: a positive number is a deposit and a negative number
   is a withdrawal.
 
   A day is a **checkpoint** when the balance at the end of that day is

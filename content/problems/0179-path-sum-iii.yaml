@@ -6,7 +6,7 @@ leetcode: {number: 437, url: "https://leetcode.com/problems/path-sum-iii/"}
 lists: []
 concepts: [trees, hash-maps]
 description: |
-  Count the **downward** paths whose values add up to `target_sum`. A path
+  Count the **downward** paths in the tree `root` whose values add up to `target_sum`. A path
   can start at any node and end at any node below it (or at the same node),
   but it must only go from parents to children.
 examples:

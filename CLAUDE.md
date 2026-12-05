@@ -23,7 +23,8 @@ python -m app.db.maintain                # checkpoint WAL, VACUUM, ANALYZE, inte
 
 python -m app.content validate [--only SLUG] [--mode local|docker]
 python -m app.content sync     [--only SLUG] [--mode local|docker] [--force]
-python -m app.content.audit    [--only PREFIX] [--kind constraint|explanation] [--unparsed]
+python -m app.content.audit    [--only PREFIX] [--kind constraint|explanation|consistency] [--unparsed]
+python scripts/doctor.py       # read-only PASS/WARN/FAIL check of the whole environment
 
 pytest                                   # all tests
 pytest -n 4                              # in parallel (pytest-xdist): ~6 min instead of ~21 min serial
@@ -31,6 +32,7 @@ pytest -n 4                              # in parallel (pytest-xdist): ~6 min in
 pytest tests/unit/test_checker.py::test_name
 pytest -m "not content"                  # skip per-problem validation (slow)
 pytest -m "not docker"                   # docker tests also auto-skip if daemon/image missing
+pytest -m blackbox                       # requirement tests over HTTP against a throwaway server
 ```
 
 Build the Docker runner image from the **repo root** (the `.dockerignore` whitelists only `backend/app/sandbox/languages/`):
@@ -55,7 +57,7 @@ Rebuild it whenever `harness.py` changes, or docker-mode tests will run stale co
 - `validator.py` actually **executes** each problem: the starter code must load, the reference must pass examples and the visible and hidden tests (≥8 hand-written hidden tests required), and the optional `generator` (`generate(rng, size)` with sizes `small`/`large`/`max`) produces extra hidden tests whose expected value is the reference output. The optional `brute_force` is cross-checked against the reference on small inputs, and a speed check runs at `max` size. RNG seeds are derived from the slug, so results are deterministic.
 - Trust boundary: generators and `checker` comparators are trusted author code and run **on the host** via `exec`. Reference, brute-force and starter code run in the sandbox.
 - `sync.py` writes only problems that validated. It skips files whose sha256 is unchanged (unless `--force`), replaces child rows (tests, hints, concepts, reference solutions) wholesale, and marks problems whose files were removed `is_active=False` instead of deleting them.
-- `audit.py` checks prose against data: every example/visible/hidden/generated input must satisfy the `constraints:` lines (bounds, `len(x)`, `x[i]`, relations like `days <= len(weights)`, SQL "at most N rows"), and flags explanation numbers it can't derive from the input/output. `tests/content/test_audit.py` requires zero constraint findings. Explanation flags are heuristic: read them, don't trust them. When writing an explanation, restate the rule exactly as the description does (e.g. "letters and digits", not "letters").
+- `audit.py` checks prose against data: every example/visible/hidden/generated input must satisfy the `constraints:` lines (bounds, `len(x)`, `x[i]`, relations like `days <= len(weights)`, SQL "at most N rows"), and flags explanation numbers it can't derive from the input/output. `tests/content/test_audit.py` requires zero constraint findings. Explanation flags are heuristic: read them, don't trust them (all 55 current ones were checked by hand: `content/AUDIT-NOTES.md`). `consistency.py` adds input keys vs signature, strict types (bool is not int), tree/list shapes, contradictory tests, untested smallest sizes, and that solve descriptions name every parameter; `test_audit.py` requires zero findings. Constraints written in words are predicates in `consistency.PROSE`, keyed by the exact constraint text: reword one and update its predicate. When writing an explanation, restate the rule exactly as the description does (e.g. "letters and digits", not "letters").
 
 ### Database (`app/db/`)
 - SQLAlchemy 2.0 models in `models.py`; the schema already covers future phases (progress, submissions, help threads, LLD sessions, spaced-repetition review items, concept stats). SQLite runs with the pragmas in `session.py` `SQLITE_PRAGMAS` (`foreign_keys=ON`, WAL, `synchronous=NORMAL`, busy timeout, cache/mmap sizes).
@@ -76,3 +78,4 @@ Rebuild it whenever `harness.py` changes, or docker-mode tests will run stale co
 ### Tests
 - `tests/conftest.py` `sandbox_modes()` parametrizes tests over `local` and `docker`, and auto-skips docker when the daemon or image is missing. Use it for any behavior that must hold in both runners.
 - `tests/content/test_problems.py` validates every problem file in local mode, so adding a problem adds a test.
+- Requirements live in `docs/SPECIFICATION.md` (IDs like REQ-PREP-03). Black-box tests name the IDs they cover: `tests/blackbox/` (httpx against `scripts/e2e_server.py --demo` in a subprocess, one server per xdist worker on port 8140+n; never import `app` there) and `frontend/requirements/*.req.ts` (`npm run test:req`). `scripts/requirements_report.py` builds `docs/BLACKBOX-REPORT.md` from the result files; regenerate it rather than editing it.

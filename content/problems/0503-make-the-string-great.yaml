@@ -7,8 +7,7 @@ lists: []
 concepts: [stacks, strings]
 description: |
   A string is **bad** if it has two adjacent characters that are the same
-  letter in different cases (like `"qQ"` or `"Qq"`). Repeatedly delete such a
-  pair until none remain, and return the result (possibly empty). The result
+  letter in different cases (like `"qQ"` or `"Qq"`). Starting from `s`, repeatedly delete such a pair until none remain, and return the result (possibly empty). The result
   is the same whatever order you delete pairs in.
 examples:
   - input: {s: "aAbcCD"}

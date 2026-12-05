@@ -6,7 +6,7 @@ leetcode: {number: 103, url: "https://leetcode.com/problems/binary-tree-zigzag-l
 lists: []
 concepts: [trees, queues]
 description: |
-  Return the tree's values level by level, alternating direction: the first
+  Return the values of the tree `root` level by level, alternating direction: the first
   level left to right, the second right to left, the third left to right, and
   so on.
 examples:

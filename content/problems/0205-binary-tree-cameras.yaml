@@ -6,7 +6,7 @@ leetcode: {number: 968, url: "https://leetcode.com/problems/binary-tree-cameras/
 lists: []
 concepts: [trees, greedy, dynamic-programming]
 description: |
-  You may put cameras on nodes of a binary tree. A camera watches its own
+  You may put cameras on nodes of the binary tree `root`. A camera watches its own
   node, its parent and its children. Return the **fewest** cameras needed so
   that every node is watched. (Node values don't matter; they're all 0.)
 examples:

@@ -6,7 +6,7 @@ leetcode: {number: 328, url: "https://leetcode.com/problems/odd-even-linked-list
 lists: []
 concepts: [linked-lists]
 description: |
-  Regroup the linked list so that all nodes at **odd positions** (1st, 3rd,
+  Regroup the linked list `head` so that all nodes at **odd positions** (1st, 3rd,
   5th, …) come first, followed by all nodes at even positions. Keep the
   original relative order inside each group. Positions are about place in
   the list, not the values.

@@ -6,7 +6,7 @@ leetcode: {number: 445, url: "https://leetcode.com/problems/add-two-numbers-ii/"
 lists: []
 concepts: [linked-lists, stacks]
 description: |
-  Two non-negative integers are stored as linked lists of digits, **most
+  Two non-negative integers are stored as linked lists of digits, `l1` and `l2`, **most
   significant digit first**: 382 is `3 → 8 → 2`. There are no leading zeros
   except for the number 0 itself.
 

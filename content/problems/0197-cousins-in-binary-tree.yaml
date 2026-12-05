@@ -6,7 +6,7 @@ leetcode: {number: 993, url: "https://leetcode.com/problems/cousins-in-binary-tr
 lists: []
 concepts: [trees, queues]
 description: |
-  The tree has distinct values, and `x` and `y` are two different values in
+  The tree `root` has distinct values, and `x` and `y` are two different values in
   it. They are **cousins** if their nodes are at the same depth but have
   **different parents**. Return `true` if `x` and `y` are cousins.
 examples:

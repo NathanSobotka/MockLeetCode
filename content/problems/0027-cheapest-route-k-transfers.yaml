@@ -3,8 +3,7 @@ title: Cheapest Route with at Most k Transfers
 difficulty: hard
 concepts: [graphs, dynamic-programming]
 description: |
-  A bus network has `n` stations numbered `0` to `n - 1`. Each route
-  `[from, to, fare]` is a one-way bus from station `from` to station `to`
+  A bus network has `n` stations numbered `0` to `n - 1`. Each route `[from, to, fare]` in `routes` is a one-way bus from station `from` to station `to`
   costing `fare`.
 
   A traveller starts at station `src` and wants to reach station `dst`, but

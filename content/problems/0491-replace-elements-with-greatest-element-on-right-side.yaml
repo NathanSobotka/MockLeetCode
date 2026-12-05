@@ -6,7 +6,7 @@ leetcode: {number: 1299, url: "https://leetcode.com/problems/replace-elements-wi
 lists: []
 concepts: [arrays]
 description: |
-  Return a new array where each element is replaced by the largest element
+  Return a new array where each element of `arr` is replaced by the largest element
   strictly to its right, and the last element is replaced by `-1`.
 examples:
   - input: {arr: [5, 3, 9, 1, 2]}

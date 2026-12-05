@@ -6,7 +6,7 @@ leetcode: {number: 98, url: "https://leetcode.com/problems/validate-binary-searc
 lists: [blind75, neetcode150]
 concepts: [trees]
 description: |
-  Return `true` if the binary tree is a valid **binary search tree**: for every
+  Return `true` if the binary tree `root` is a valid **binary search tree**: for every
   node, **all** values in its left subtree are strictly smaller than the
   node's value, and **all** values in its right subtree are strictly larger.
 examples:

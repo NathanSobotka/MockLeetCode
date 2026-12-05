@@ -62,9 +62,13 @@ def main() -> int:
     args = ap.parse_args()
 
     # Playwright stops this process by killing it, so the cleanup at the bottom may not run:
-    # remove leftovers from earlier runs first.
+    # remove leftovers from earlier runs first. Only ones older than an hour: several servers can
+    # start at once (pytest -n 4 runs one black-box server per worker, maybe beside Playwright's),
+    # and deleting a folder another server just created would pull its database out from under it.
+    import time
     for old in Path(tempfile.gettempdir()).glob("mocklc-e2e-*"):
-        shutil.rmtree(old, ignore_errors=True)
+        if time.time() - old.stat().st_mtime > 3600:
+            shutil.rmtree(old, ignore_errors=True)
     tmp = Path(tempfile.mkdtemp(prefix="mocklc-e2e-"))
     db = (tmp / "e2e.db").resolve()
     if db == REAL_DB:

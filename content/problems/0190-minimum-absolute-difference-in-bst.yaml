@@ -7,7 +7,7 @@ lists: []
 concepts: [trees]
 description: |
   Return the smallest absolute difference between the values of any two
-  different nodes in the binary search tree.
+  different nodes in the binary search tree `root`.
 examples:
   - input: {root: [10, 4, 17, 1, 8]}
     output: 2

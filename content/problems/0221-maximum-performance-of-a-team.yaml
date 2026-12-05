@@ -6,7 +6,7 @@ leetcode: {number: 1383, url: "https://leetcode.com/problems/maximum-performance
 lists: []
 concepts: [heaps, greedy]
 description: |
-  Engineer `i` has `speed[i]` and `efficiency[i]`. Choose a team of **at most
+  There are `n` engineers. Engineer `i` has `speed[i]` and `efficiency[i]`. Choose a team of **at most
   `k`** engineers (at least one). Its performance is the **sum of their
   speeds** times the **minimum efficiency** among them.
 

@@ -6,7 +6,7 @@ leetcode: {number: 452, url: "https://leetcode.com/problems/minimum-number-of-ar
 lists: []
 concepts: [intervals, greedy]
 description: |
-  Each balloon spans `[x_start, x_end]` horizontally. An arrow shot straight
+  Each balloon in `points` spans `[x_start, x_end]` horizontally. An arrow shot straight
   up at position `x` bursts every balloon with `x_start <= x <= x_end`.
   Return the minimum number of arrows needed to burst all balloons.
 examples:

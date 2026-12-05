@@ -120,6 +120,18 @@ npm test           # unit tests
 npm run build      # type check + production build
 ```
 
+## Check your setup
+
+With both servers running, one read-only command checks everything (Python and packages, Node,
+`.env` keys by name only, the database's migrations/integrity/sync state, the sandbox, Docker,
+both servers and the `/api` proxy) and prints PASS / WARN / FAIL with a fix for each problem:
+
+```powershell
+cd backend
+.venv\Scripts\python scripts\doctor.py            # add --build to also build the frontend,
+                                                  # --ai to send one tiny test request to your AI provider
+```
+
 ## Sandbox
 
 Two modes, set with `SANDBOX_MODE` in `.env`:

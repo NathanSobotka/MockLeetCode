@@ -6,7 +6,7 @@ leetcode: {number: 662, url: "https://leetcode.com/problems/maximum-width-of-bin
 lists: []
 concepts: [trees, queues]
 description: |
-  The **width** of a level is the distance between its leftmost and rightmost
+  In the binary tree `root`, the **width** of a level is the distance between its leftmost and rightmost
   nodes, counting the empty positions between them as if the level were part
   of a complete binary tree. Return the largest width over all levels.
 examples:

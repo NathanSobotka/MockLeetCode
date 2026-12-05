@@ -6,7 +6,7 @@ leetcode: {number: 213, url: "https://leetcode.com/problems/house-robber-ii/"}
 lists: [blind75, neetcode150]
 concepts: [dynamic-programming]
 description: |
-  Same as House Robber, but the houses stand in a **circle**: the first and
+  Same as House Robber, but the houses `nums` stand in a **circle**: the first and
   the last house are neighbours too. Return the most money the burglar can
   take without robbing two adjacent houses.
 examples:

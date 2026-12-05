@@ -6,7 +6,7 @@ leetcode: {number: 222, url: "https://leetcode.com/problems/count-complete-tree-
 lists: []
 concepts: [trees, binary-search]
 description: |
-  The tree is **complete**: every level is full except possibly the last,
+  The tree `root` is **complete**: every level is full except possibly the last,
   and the last level's nodes are packed to the left. Return the number of
   nodes in fewer than O(n) steps.
 examples:

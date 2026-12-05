@@ -6,7 +6,7 @@ leetcode: {number: 199, url: "https://leetcode.com/problems/binary-tree-right-si
 lists: [neetcode150]
 concepts: [trees, queues]
 description: |
-  Imagine standing to the right of the binary tree. Return the values you
+  Imagine standing to the right of the binary tree `root`. Return the values you
   can see, from top to bottom: the **rightmost** node of each level.
 examples:
   - input: {root: [4, 2, 6, 1, 3]}

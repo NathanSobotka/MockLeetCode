@@ -6,7 +6,7 @@ leetcode: {number: 13, url: "https://leetcode.com/problems/roman-to-integer/"}
 lists: []
 concepts: [strings, hash-maps]
 description: |
-  Convert a Roman numeral to an integer. The symbols are `I`=1, `V`=5,
+  Convert the Roman numeral `s` to an integer. The symbols are `I`=1, `V`=5,
   `X`=10, `L`=50, `C`=100, `D`=500, `M`=1000. Normally symbols go from
   largest to smallest and are added up, but a smaller symbol placed
   **before** a larger one is subtracted: `IV`=4, `IX`=9, `XL`=40, `XC`=90,

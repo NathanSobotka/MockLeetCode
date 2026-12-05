@@ -6,7 +6,7 @@ leetcode: {number: 101, url: "https://leetcode.com/problems/symmetric-tree/"}
 lists: []
 concepts: [trees]
 description: |
-  Return `true` if the binary tree is a mirror image of itself around its
+  Return `true` if the binary tree `root` is a mirror image of itself around its
   center: the left subtree is the mirror of the right subtree.
 examples:
   - input: {root: [3, 5, 5, 1, 2, 2, 1]}

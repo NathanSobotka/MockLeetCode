@@ -6,7 +6,7 @@ leetcode: {number: 501, url: "https://leetcode.com/problems/find-mode-in-binary-
 lists: []
 concepts: [trees]
 description: |
-  This BST may contain **duplicates**: left subtrees hold values `<=` the node
+  This BST (`root`) may contain **duplicates**: left subtrees hold values `<=` the node
   and right subtrees hold values `>=` the node. Return all **modes** (the
   values that occur most often), in any order.
 

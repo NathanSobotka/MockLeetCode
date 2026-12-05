@@ -6,7 +6,7 @@ leetcode: {number: 938, url: "https://leetcode.com/problems/range-sum-of-bst/"}
 lists: []
 concepts: [trees]
 description: |
-  Return the sum of all values in the binary search tree that lie in the
+  Return the sum of all values in the binary search tree `root` that lie in the
   range `[low, high]` (inclusive). Use the BST ordering to skip subtrees that
   can't contain values in range.
 examples:

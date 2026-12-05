@@ -6,7 +6,7 @@ leetcode: {number: 714, url: "https://leetcode.com/problems/best-time-to-buy-and
 lists: []
 concepts: [dynamic-programming, greedy]
 description: |
-  Trade a stock as many times as you like (at most one share at a time), but
+  `prices[i]` is a stock's price on day `i`. Trade it as many times as you like (at most one share at a time), but
   every completed transaction costs `fee`. Return the largest total profit.
 examples:
   - input: {prices: [2, 6, 3, 9, 4, 10], fee: 2}

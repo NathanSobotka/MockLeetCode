@@ -6,7 +6,7 @@ leetcode: {number: 234, url: "https://leetcode.com/problems/palindrome-linked-li
 lists: []
 concepts: [linked-lists, two-pointers]
 description: |
-  Return `true` if the values of the linked list read the same forwards and
+  Return `true` if the values of the linked list `head` read the same forwards and
   backwards. Can you do it in O(n) time and O(1) extra space?
 examples:
   - input: {head: [3, 7, 7, 3]}

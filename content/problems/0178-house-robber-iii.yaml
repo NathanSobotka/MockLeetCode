@@ -6,7 +6,7 @@ leetcode: {number: 337, url: "https://leetcode.com/problems/house-robber-iii/"}
 lists: []
 concepts: [trees, dynamic-programming]
 description: |
-  Houses are arranged as a binary tree; each node's value is the money in
+  Houses are arranged as the binary tree `root`; each node's value is the money in
   that house. A thief may rob any set of houses as long as no two robbed
   houses are **directly connected** (parent and child). Return the largest
   total the thief can take.

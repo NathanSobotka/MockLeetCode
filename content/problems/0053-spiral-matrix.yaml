@@ -6,7 +6,7 @@ leetcode: {number: 54, url: "https://leetcode.com/problems/spiral-matrix/"}
 lists: [blind75, neetcode150]
 concepts: [arrays]
 description: |
-  Given an `m × n` grid of integers, return all of its values in **clockwise
+  Given an `m × n` grid of integers `matrix`, return all of its values in **clockwise
   spiral order**: start at the top-left, go right along the top row, down the
   right column, left along the bottom row, up the left column, then repeat
   for the next ring inwards.

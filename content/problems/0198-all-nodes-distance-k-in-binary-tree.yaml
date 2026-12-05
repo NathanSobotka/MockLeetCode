@@ -6,7 +6,7 @@ leetcode: {number: 863, url: "https://leetcode.com/problems/all-nodes-distance-k
 lists: []
 concepts: [trees, graphs, queues]
 description: |
-  The tree's values are distinct and `target` is one of them. Return the
+  The values of the tree `root` are distinct and `target` is one of them. Return the
   values of all nodes exactly `k` edges away from the target node, moving
   along tree edges in either direction (up to parents or down to children).
   Any order.

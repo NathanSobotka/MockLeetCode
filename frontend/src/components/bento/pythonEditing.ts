@@ -38,6 +38,18 @@ export function pythonLanguageConfiguration(monaco: typeof Monaco): Monaco.langu
       // The block is finished after these statements.
       { beforeText: /^\s*(return|pass|raise|break|continue)\b.*$/, action: { indentAction: IndentAction.Outdent } },
     ],
+    // Used while typing and when pasting (Monaco's autoIndent 'full'). The important one is
+    // decreaseIndentPattern: when a line you are typing becomes `else:` / `elif ...:` /
+    // `except ...:` / `finally:`, Monaco moves it one level left of the block above it, so
+    //     if x:
+    //         y = 1
+    //         else:      <- typed here (the cursor was still in the if-body)
+    // snaps back under `if`. The pattern requires the ':' so typing `elsewhere = 1` or
+    // `else_count` does not jump around half-way through the word.
+    indentationRules: {
+      increaseIndentPattern: /^\s*(class|def|async\s+def|if|elif|else|for|async\s+for|while|try|except|finally|with|async\s+with|match|case)\b.*:\s*(#.*)?$/,
+      decreaseIndentPattern: /^\s*(elif\b.*|else|except\b.*|finally):\s*(#.*)?$/,
+    },
     folding: { offSide: true },
   }
 }

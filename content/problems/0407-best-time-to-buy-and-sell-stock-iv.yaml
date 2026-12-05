@@ -6,7 +6,7 @@ leetcode: {number: 188, url: "https://leetcode.com/problems/best-time-to-buy-and
 lists: []
 concepts: [dynamic-programming]
 description: |
-  Like the two-transaction version, but now you may complete **at most `k`**
+  Like the two-transaction version (`prices[i]` is the price on day `i`), but now you may complete **at most `k`**
   transactions (buy, then sell later; at most one share held at a time).
   Return the largest total profit.
 examples:

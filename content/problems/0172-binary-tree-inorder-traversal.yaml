@@ -6,7 +6,7 @@ leetcode: {number: 94, url: "https://leetcode.com/problems/binary-tree-inorder-t
 lists: []
 concepts: [trees, stacks]
 description: |
-  Return the node values in **in-order**: for every node, its whole left
+  Return the node values of the tree `root` in **in-order**: for every node, its whole left
   subtree first, then the node itself, then its right subtree. Recursion is
   easy, so try it iteratively with your own stack too.
 examples:

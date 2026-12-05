@@ -6,7 +6,7 @@ leetcode: {number: 2130, url: "https://leetcode.com/problems/maximum-twin-sum-of
 lists: []
 concepts: [linked-lists, two-pointers, stacks]
 description: |
-  The linked list has an **even** length `n`. Node `i` (0-based) and node
+  The linked list `head` has an **even** length `n`. Node `i` (0-based) and node
   `n − 1 − i` are **twins**: the first and last nodes, the second and
   second-to-last, and so on. A twin sum is the sum of a twin pair's values.
 

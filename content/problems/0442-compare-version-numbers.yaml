@@ -7,7 +7,7 @@ lists: []
 concepts: [strings, two-pointers]
 description: |
   A version number is a list of non-negative integers joined by dots, such as
-  `"1.0.12"`. Compare them part by part from the left, as **integers**
+  `"1.0.12"`. Compare `version1` and `version2` part by part from the left, as **integers**
   (leading zeros don't matter: `"01"` equals `"1"`). A missing part counts as
   0, so `"1.2"` equals `"1.2.0"`.
 
@@ -20,7 +20,9 @@ examples:
     output: 1
     explanation: "10 > 9: parts are numbers, not decimals."
 constraints:
-  - "1 <= len(version) <= 500; digits and dots, valid format; every part fits in a 32-bit integer"
+  - "1 <= len(version1) <= 500"
+  - "1 <= len(version2) <= 500"
+  - "both are digits and dots in a valid format; every part fits in a 32-bit integer"
 signature:
   function: compare_version
   params:

@@ -3,7 +3,7 @@ title: Best k-Day Sales Window
 difficulty: easy
 concepts: [sliding-window, arrays]
 description: |
-  A bakery records its profit for each day (a loss is a negative number). The
+  A bakery records its profit for each day in `profits` (a loss is a negative number). The
   owner wants to plan a promotion that lasts exactly `k` **consecutive** days
   and asks: across the history, what is the largest total profit any block of
   `k` consecutive days ever made?

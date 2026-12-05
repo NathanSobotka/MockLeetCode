@@ -111,6 +111,10 @@ tests:
   hidden:
     - input: {pattern: "a", s: "solo"}
       expected: true
+    - input: {pattern: "a", s: "x"}
+      expected: true
+    - input: {pattern: "ab", s: "x"}
+      expected: false
     - input: {pattern: "aa", s: "solo"}
       expected: false
     - input: {pattern: "a", s: "solo duet"}

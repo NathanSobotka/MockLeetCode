@@ -6,7 +6,7 @@ leetcode: {number: 653, url: "https://leetcode.com/problems/two-sum-iv-input-is-
 lists: []
 concepts: [trees, hash-maps, two-pointers]
 description: |
-  Return `true` if two **different** nodes of the binary search tree have
+  Return `true` if two **different** nodes of the binary search tree `root` have
   values that add up to `k`.
 examples:
   - input: {root: [8, 3, 10, 1, 6, null, 14], k: 17}

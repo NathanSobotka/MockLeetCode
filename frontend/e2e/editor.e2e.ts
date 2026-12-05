@@ -64,3 +64,110 @@ test('code in the editor survives leaving the page and a brand-new browser', asy
   await expect(other.locator('.monaco-editor .view-lines')).toContainText('autosave-check-42')
   await fresh.close()
 })
+
+// ---- More of the VS Code behaviour (docs/SPECIFICATION.md REQ-EDIT-01..06) -----------------
+
+/** The editor's text, as rendered (Monaco shows spaces as non-breaking spaces). */
+async function editorText(page: import('@playwright/test').Page) {
+  return (await page.locator('.monaco-editor').first().locator('.view-line').allInnerTexts())
+    .map((line) => line.replace(/\u00a0/g, ' ').trimEnd())
+    .join('\n')
+    .trimEnd()
+}
+
+/** Type each line, pressing Enter between them; a line may be a key name like 'Shift+Tab'. */
+async function typeLines(page: import('@playwright/test').Page, lines: string[]) {
+  for (const [i, line] of lines.entries()) {
+    if (i) await page.keyboard.press('Enter')
+    if (line.startsWith('KEY:')) await page.keyboard.press(line.slice(4))
+    else await page.keyboard.type(line, TYPING)
+  }
+}
+
+async function openWith(page: import('@playwright/test').Page, slug: string, seed: string, language = 'python') {
+  await offline(page)
+  // Don't autosave into the shared e2e database: other tests open these problems too.
+  await page.route('**/api/problems/*/code', (route) => route.fulfill({ json: { code_saved_at: null } }))
+  await seedDraft(page, slug, seed, language)
+  await page.goto(`/problems/${slug}`)
+  await page.locator('.monaco-editor').first().click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.press('Enter')
+}
+
+test('REQ-EDIT-02/04/05 continue/break/raise outdent, else snaps back, Shift+Tab dedents', async ({ page }) => {
+  await openWith(page, 'next-taller-building', 'class Solution:')
+  await typeLines(page, [
+    'def f(self, xs):',
+    'for x in xs:',
+    'if x < 0:',
+    'continue',          // -> back to the `if` level
+    'elif x == 0:',
+    'y = 1',
+    'else:',             // typed inside the elif body: snaps back under `elif`
+    'raise ValueError(x)',
+    'KEY:Shift+Tab',     // raise outdented to the `for` body; one more level to the def body
+  ])
+  await page.keyboard.type('return xs', TYPING)
+  expect(await editorText(page)).toBe(
+    'class Solution:\n' +
+    '    def f(self, xs):\n' +
+    '        for x in xs:\n' +
+    '            if x < 0:\n' +
+    '                continue\n' +
+    '            elif x == 0:\n' +
+    '                y = 1\n' +
+    '            else:\n' +
+    '                raise ValueError(x)\n' +
+    '        return xs',
+  )
+})
+
+// Monaco moves except/finally one level left of the block above (VS Code's built-in rules do
+// the same; neither searches for the matching `try`). Known edge case, also in VS Code: right
+// after a nested block you closed with Shift+Tab, it may pick the nested level; press Shift+Tab.
+test('REQ-EDIT-01/04 try / except / finally line up; with indents', async ({ page }) => {
+  await openWith(page, 'next-taller-building', 'class Solution:')
+  await typeLines(page, [
+    'def g(self, path):',
+    'try:',
+    'data = read(path)',
+    'except OSError:',   // typed in the try body: snaps under try
+    'data = None',
+    'finally:',          // snaps under try
+    'with lock:',
+    'print(data)',
+  ])
+  expect(await editorText(page)).toBe(
+    'class Solution:\n' +
+    '    def g(self, path):\n' +
+    '        try:\n' +
+    '            data = read(path)\n' +
+    '        except OSError:\n' +
+    '            data = None\n' +
+    '        finally:\n' +
+    '            with lock:\n' +
+    '                print(data)',
+  )
+})
+
+test('REQ-EDIT-03 Enter inside brackets opens an indented line; ordinary lines keep their level', async ({ page }) => {
+  await openWith(page, 'next-taller-building', 'class Solution:\n    def h(self):')
+  await typeLines(page, ['total = 0', 'nums = ['])
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('1, 2,', TYPING)
+  expect(await editorText(page)).toBe(
+    'class Solution:\n' +
+    '    def h(self):\n' +
+    '        total = 0\n' +
+    '        nums = [\n' +
+    '            1, 2,\n' +
+    '        ]',
+  )
+})
+
+test('REQ-EDIT-06 the SQL editor does not use the Python rules', async ({ page }) => {
+  await openWith(page, 'never-ordered', 'SELECT 1', 'sql')
+  await typeLines(page, ['-- note:', 'SELECT name', 'FROM Customers'])
+  expect(await editorText(page)).toBe('SELECT 1\n-- note:\nSELECT name\nFROM Customers')
+})
