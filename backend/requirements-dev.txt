@@ -1,3 +1,4 @@
 -r requirements.txt
 pytest>=8.3
 httpx>=0.28
+pytest-xdist>=3.6   # pytest -n 4: run tests in parallel (content validation dominates)

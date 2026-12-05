@@ -1,0 +1,140 @@
+# Interview Prep: the coding questions most often reported in tech-company interviews.
+#
+# Order matters: the list runs from the most commonly reported question down. For each
+# question, `companies` lists the companies it is most often reported at, most frequent first
+# (the first one is shown as "asked most at"). `classic` is the name the question is known by
+# in interviews, given when this app's own version uses a different title.
+#
+# Source: public interview reports and community company-tag lists, as of mid-2026. It is a
+# study guide, not official data: companies change their question banks, and a question
+# being common somewhere doesn't mean it will come up. Every slug must be an existing
+# problem and every company must be listed under `companies` (tests/content/test_interview_prep.py).
+
+companies:
+  google: Google
+  amazon: Amazon
+  meta: Meta
+  microsoft: Microsoft
+  apple: Apple
+  bloomberg: Bloomberg
+  uber: Uber
+  linkedin: LinkedIn
+  adobe: Adobe
+  airbnb: Airbnb
+
+problems:
+  # ---- the most reported questions overall
+  - {slug: two-sum, companies: [amazon, google, meta, microsoft, apple, bloomberg, adobe]}
+  - {slug: lru-cache, companies: [amazon, meta, microsoft, bloomberg, google, apple]}
+  - {slug: count-the-lakes, classic: Number of Islands, companies: [amazon, meta, google, microsoft, bloomberg, uber]}
+  - {slug: merge-reservations, classic: Merge Intervals, companies: [meta, google, amazon, microsoft, bloomberg, linkedin]}
+  - {slug: trapping-rain-water, companies: [amazon, google, meta, microsoft, apple, bloomberg]}
+  - {slug: longest-substring-without-repeating-characters, companies: [amazon, google, meta, microsoft, bloomberg, apple]}
+  - {slug: balanced-brackets, classic: Valid Parentheses, companies: [amazon, meta, google, microsoft, bloomberg, linkedin]}
+  - {slug: best-time-to-buy-and-sell-stock, companies: [amazon, meta, google, microsoft, bloomberg]}
+  - {slug: three-sum, companies: [meta, amazon, google, microsoft, bloomberg]}
+  - {slug: merge-k-sorted-feeds, classic: Merge k Sorted Lists, companies: [amazon, meta, google, microsoft]}
+  - {slug: product-of-array-except-self, companies: [meta, amazon, microsoft, apple]}
+  - {slug: anagram-buckets, classic: Group Anagrams, companies: [amazon, meta, google, bloomberg]}
+  - {slug: add-two-numbers, companies: [amazon, microsoft, meta, bloomberg]}
+  - {slug: median-of-two-sorted-arrays, companies: [google, amazon, microsoft, apple]}
+  - {slug: longest-palindromic-substring, companies: [amazon, microsoft, google]}
+  - {slug: container-with-most-water, companies: [amazon, google, meta, bloomberg]}
+  - {slug: maximum-subarray, companies: [amazon, microsoft, linkedin, apple]}
+  - {slug: top-k-frequent-elements, companies: [amazon, meta, google]}
+  - {slug: smallest-window-required-letters, classic: Minimum Window Substring, companies: [meta, amazon, linkedin, google]}
+  - {slug: rotated-shelf-search, classic: Search in Rotated Sorted Array, companies: [meta, amazon, microsoft, linkedin]}
+  - {slug: word-break, companies: [amazon, google, meta]}
+  - {slug: course-schedule, companies: [amazon, google, meta, microsoft]}
+  - {slug: course-unlock-order, classic: Course Schedule II, companies: [amazon, meta, google, uber]}
+  - {slug: meeting-rooms-ii, companies: [meta, google, amazon, bloomberg]}
+  - {slug: lowest-common-ancestor-of-a-binary-tree, companies: [meta, amazon, microsoft, linkedin]}
+  - {slug: reverse-a-playlist, classic: Reverse Linked List, companies: [amazon, microsoft, apple, google]}
+  - {slug: merge-two-sorted-lists, companies: [amazon, microsoft, apple, google]}
+  - {slug: k-loudest-readings, classic: Kth Largest Element in an Array, companies: [meta, amazon, google, microsoft]}
+  - {slug: subarray-sum-equals-k, companies: [meta, google, amazon]}
+  - {slug: minimum-remove-to-make-valid-parentheses, companies: [meta, amazon, bloomberg]}
+  - {slug: valid-palindrome-ii, companies: [meta, microsoft]}
+  - {slug: k-closest-points-to-origin, companies: [meta, amazon, google]}
+  - {slug: binary-tree-right-side-view, companies: [meta, amazon, bloomberg]}
+  - {slug: basic-calculator-ii, companies: [meta, amazon, microsoft]}
+  - {slug: word-ladder, companies: [amazon, google, meta]}
+  - {slug: rotting-oranges, companies: [amazon, microsoft, google]}
+  - {slug: word-search, companies: [amazon, microsoft, meta]}
+  - {slug: min-stack, companies: [amazon, bloomberg, microsoft]}
+  - {slug: binary-tree-maximum-path-sum, companies: [meta, amazon, google]}
+  - {slug: find-median-from-data-stream, companies: [amazon, google, microsoft]}
+  - {slug: alien-dictionary, companies: [meta, google, amazon, airbnb]}
+  - {slug: edit-steps-between-words, classic: Edit Distance, companies: [google, amazon, microsoft]}
+  - {slug: largest-skyline-rectangle, classic: Largest Rectangle in Histogram, companies: [google, amazon, microsoft]}
+  - {slug: fewest-coins-for-change, classic: Coin Change, companies: [amazon, google, microsoft]}
+  - {slug: time-based-key-value-store, companies: [google, amazon, uber]}
+  - {slug: next-taller-building, classic: Daily Temperatures, companies: [amazon, google, meta]}
+  - {slug: drop-kth-car-from-end, classic: Remove Nth Node From End of List, companies: [meta, amazon, microsoft]}
+
+  # ---- very common
+  - {slug: rotate-image, companies: [amazon, microsoft, apple]}
+  - {slug: spiral-matrix, companies: [microsoft, amazon, google, meta]}
+  - {slug: jump-game, companies: [amazon, microsoft, google]}
+  - {slug: climbing-stairs, companies: [amazon, google, adobe]}
+  - {slug: longest-increasing-subsequence, companies: [google, amazon, microsoft]}
+  - {slug: decode-ways, companies: [meta, google, amazon]}
+  - {slug: generate-parentheses, companies: [google, amazon, meta]}
+  - {slug: letter-combinations-of-a-phone-number, companies: [amazon, google, meta, uber]}
+  - {slug: permutations, companies: [microsoft, meta, linkedin]}
+  - {slug: subsets, companies: [meta, amazon, google]}
+  - {slug: target-sum-bundles, classic: Combination Sum, companies: [amazon, meta, airbnb]}
+  - {slug: house-robber, companies: [amazon, google, microsoft]}
+  - {slug: validate-binary-search-tree, companies: [amazon, microsoft, meta, bloomberg]}
+  - {slug: binary-tree-level-order-traversal, companies: [amazon, meta, microsoft, linkedin]}
+  - {slug: kth-smallest-element-in-a-bst, companies: [amazon, google, uber]}
+  - {slug: implement-trie, companies: [google, amazon, microsoft]}
+  - {slug: word-search-ii, companies: [amazon, google, microsoft, uber]}
+  - {slug: sliding-window-maximum, companies: [amazon, google, microsoft]}
+  - {slug: task-scheduler, companies: [meta, amazon, microsoft]}
+  - {slug: accounts-merge, companies: [meta, google, amazon]}
+  - {slug: longest-consecutive-sequence, companies: [google, amazon, meta]}
+  - {slug: first-missing-positive, companies: [amazon, microsoft, google]}
+  - {slug: next-permutation, companies: [meta, google, microsoft]}
+  - {slug: string-to-integer-atoi, companies: [meta, microsoft, amazon, bloomberg]}
+  - {slug: regular-expression-matching, companies: [google, meta, amazon]}
+  - {slug: pacific-atlantic-water-flow, companies: [google, amazon]}
+  - {slug: diameter-of-binary-tree, companies: [meta, google, amazon]}
+  - {slug: find-peak-element, companies: [meta, google, microsoft]}
+  - {slug: cheapest-route-k-transfers, classic: Cheapest Flights Within K Stops, companies: [amazon, google, airbnb]}
+  - {slug: queens-on-the-board, classic: N-Queens II, companies: [amazon, google, microsoft]}
+  - {slug: number-of-provinces, companies: [amazon, google]}
+  - {slug: insert-interval, companies: [google, meta, linkedin]}
+  - {slug: non-overlapping-intervals, companies: [meta, amazon]}
+  - {slug: partition-labels, companies: [amazon]}
+  - {slug: reorganize-string, companies: [amazon, google]}
+  - {slug: palindromic-substrings, companies: [meta, amazon]}
+  - {slug: longest-common-subsequence, companies: [google, amazon]}
+  - {slug: maximum-product-subarray, companies: [amazon, linkedin, google]}
+  - {slug: find-minimum-in-rotated-sorted-array, companies: [amazon, microsoft, meta]}
+  - {slug: koko-eating-bananas, companies: [google, meta, amazon]}
+  - {slug: integer-to-english-words, companies: [meta, amazon, microsoft]}
+  - {slug: reconstruct-itinerary, companies: [google, uber, amazon]}
+  - {slug: maximum-profit-in-job-scheduling, companies: [amazon, google, airbnb]}
+  - {slug: text-justification, companies: [google, airbnb, linkedin, uber]}
+  - {slug: shortest-path-in-binary-matrix, companies: [meta, amazon]}
+  - {slug: maximal-square, companies: [google, amazon, apple]}
+  - {slug: unique-paths, companies: [google, amazon, microsoft]}
+  - {slug: fewest-stone-hops, classic: Jump Game II, companies: [amazon, google]}
+  - {slug: critical-connections-in-a-network, companies: [amazon]}
+  - {slug: design-circular-queue, companies: [amazon, microsoft, apple]}
+
+  # ---- warm-ups that still come up often (phone screens, new-grad loops)
+  - {slug: mirror-phrase, classic: Valid Palindrome, companies: [meta, microsoft, amazon]}
+  - {slug: valid-anagram, companies: [amazon, bloomberg, microsoft]}
+  - {slug: contains-duplicate, companies: [amazon, apple, adobe]}
+  - {slug: merge-sorted-array, companies: [meta, microsoft, bloomberg, apple]}
+  - {slug: move-zeroes, companies: [meta, microsoft, bloomberg]}
+  - {slug: roman-to-integer, companies: [amazon, microsoft, adobe, apple]}
+  - {slug: longest-common-prefix, companies: [amazon, google, apple]}
+  - {slug: majority-element, companies: [amazon, google, adobe]}
+  - {slug: single-number, companies: [amazon, google, apple]}
+  - {slug: invert-binary-tree, companies: [google, amazon]}
+  - {slug: deepest-branch, classic: Maximum Depth of Binary Tree, companies: [amazon, linkedin, microsoft]}
+  - {slug: pair-to-target, classic: Two Sum II (sorted input), companies: [amazon, meta, google]}
+  - {slug: shelf-insert-position, classic: Search Insert Position, companies: [amazon, google, apple]}

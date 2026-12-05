@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortDate } from '@/utils/format'
 // Closing a session: the confidence prompt after an accepted submit, then what was
 // recorded (struggle score, next review, concept score changes). Same logic as the old
 // SessionBar, restyled for the Bento result card and the editor card.
@@ -24,7 +25,7 @@ const CONFIDENCE = [
   { v: 2, label: 'Not confident', hint: 'Mostly luck or lots of help' },
 ]
 function nextReview(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()
+  return shortDate(iso, true).toUpperCase()
 }
 function delta(prev: number | null, now: number | null) {
   if (now === null) return ''

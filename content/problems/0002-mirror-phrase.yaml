@@ -12,7 +12,7 @@ description: |
 examples:
   - input: {phrase: "Step on no pets!"}
     output: true
-    explanation: "Keeping only letters and lowercasing gives \"steponnopets\", which reads the same backwards."
+    explanation: "Keeping only letters and digits, lowercased, gives \"steponnopets\", which reads the same backwards."
   - input: {phrase: "Top spot, 42"}
     output: false
     explanation: "\"topspot42\" backwards is \"24topspot\"."

@@ -44,3 +44,23 @@ export function shortConcept(c: { slug: string; name: string }): string {
 export function problemNumber(n: number | null | undefined): string {
   return n === null || n === undefined ? '—' : String(n).padStart(4, '0')
 }
+
+/** "Dec 5", or "Sat, Dec 5" with the weekday. A bare "YYYY-MM-DD" from the API is a local
+ * calendar day: `new Date('2026-12-05')` would parse it as UTC midnight, which is the evening
+ * before in the Americas, so it gets a local midnight time first. */
+export function shortDate(iso: string, withWeekday = false): string {
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso)
+  return d.toLocaleDateString(undefined, { weekday: withWeekday ? 'short' : undefined, month: 'short', day: 'numeric' })
+}
+
+/** Difficulty colours of the Bento problem lists (Problems, Interview Prep). */
+export const DIFF_COLOR = { hard: '#C8784E', medium: '#F1E6CF', easy: 'rgba(241,230,207,0.7)' } as const
+
+/** A list row's status label and colour; a review that is due outranks the status. */
+export function listStatus(p: { due: boolean; status: string }): { text: string; color: string } {
+  if (p.due) return { text: 'DUE', color: '#C8784E' }
+  if (p.status === 'mastered') return { text: 'MASTERED', color: '#F1E6CF' }
+  if (p.status === 'solved') return { text: 'SOLVED', color: '#F1E6CF' }
+  if (p.status === 'attempted') return { text: 'TRIED', color: '#C8784E' }
+  return { text: '—', color: 'rgba(241,230,207,0.5)' }
+}

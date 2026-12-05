@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortDate } from '@/utils/format'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/api/client'
 import AppHeader from '@/components/bento/AppHeader.vue'
@@ -9,8 +10,7 @@ import GlassCard from '@/components/bento/GlassCard.vue'
 const { data, isLoading, error } = useQuery({ queryKey: ['lld-questions'], queryFn: api.lldQuestions })
 
 const pct = (v: number | null) => (v == null ? '·' : `${Math.round(v * 100)}%`)
-const day = (iso: string | null) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }).toUpperCase() : '·'
+const day = (iso: string | null) => (iso ? shortDate(iso).toUpperCase() : '·')
 </script>
 
 <template>

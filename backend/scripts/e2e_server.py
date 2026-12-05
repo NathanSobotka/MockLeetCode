@@ -7,7 +7,11 @@
 3. Starts uvicorn with SANDBOX_MODE=local and LLM_PROVIDER=fake: no Docker, no API key,
    no network calls, the same AI answers every run.
 
-Usage (from backend/):  .venv/Scripts/python scripts/e2e_server.py [--port 8100]
+--demo (README screenshots, frontend/playwright.shots.config.ts): instead of step 2's few
+problems, copy ALL content from data/app.db (read only, SQLite backup API) and then empty every
+table that holds your activity, so the pages show the full catalogue and none of your history.
+
+Usage (from backend/):  .venv/Scripts/python scripts/e2e_server.py [--port 8100] [--demo]
 Playwright starts it for you (frontend/playwright.e2e.config.ts).
 """
 from __future__ import annotations
@@ -15,6 +19,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -22,6 +27,28 @@ from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
 REAL_DB = (BACKEND.parent / "data" / "app.db").resolve()
+
+# Everything a user does (as opposed to content): emptied in a --demo copy.
+ACTIVITY_TABLES = (
+    "code_reviews", "concept_score_history", "concept_stats", "help_messages", "help_threads",
+    "lld_messages", "lld_sessions", "problem_progress", "review_items", "review_log", "settings",
+    "submissions", "work_sessions",
+)
+
+
+def copy_content_only(dst: Path) -> None:
+    """The practice DB's content without any of its activity (for --demo)."""
+    src = sqlite3.connect(f"file:{REAL_DB.as_posix()}?mode=ro", uri=True)
+    out = sqlite3.connect(dst)
+    src.backup(out)
+    src.close()
+    for table in ACTIVITY_TABLES:  # foreign keys are off on a plain sqlite3 connection
+        out.execute(f"DELETE FROM {table}")
+    out.commit()
+    out.execute("VACUUM")
+    left = {t: out.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ACTIVITY_TABLES}
+    out.close()
+    assert not any(left.values()), left
 
 # Small, fast set: an easy two-pointer, a stack problem, and the stack problem used by the
 # visual tests. Matched as substrings of the file names (content/problems/NNNN-slug.yaml).
@@ -31,6 +58,7 @@ PROBLEMS = ["0004-", "0006-", "0015-", "1001-", "4010-"]
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8100)
+    ap.add_argument("--demo", action="store_true", help="all content from data/app.db, no activity")
     args = ap.parse_args()
 
     # Playwright stops this process by killing it, so the cleanup at the bottom may not run:
@@ -57,6 +85,8 @@ def main() -> int:
     sys.path.insert(0, str(BACKEND))
 
     print(f"[e2e] throwaway database: {db}", flush=True)
+    if args.demo:
+        copy_content_only(db)
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True, env=os.environ)
 
     from app.config import get_settings
@@ -67,7 +97,7 @@ def main() -> int:
     settings = get_settings()
     assert Path(settings.database_url.removeprefix("sqlite:///")).resolve() == db
     with SessionLocal() as s:
-        for only in PROBLEMS:
+        for only in ([] if args.demo else PROBLEMS):
             summary = sync_all(s, settings.content_dir, mode="local", only=only)
             if summary.failed:
                 print(f"[e2e] content {only} failed to validate", file=sys.stderr)

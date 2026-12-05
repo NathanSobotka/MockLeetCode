@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortDate } from '@/utils/format'
 import { computed } from 'vue'
 import type { LldFinishResult, LldSessionState } from '@/api/types'
 import { RUBRIC_TITLES } from '@/lib/mermaidBlocks'
@@ -12,7 +13,7 @@ const emit = defineEmits<{ restart: []; walkthrough: [] }>()
 const grading = computed(() => props.session.result?.grading ?? null)
 const pct = computed(() => props.session.result?.rubric_pct)
 const nextReview = computed(() =>
-  props.finish ? new Date(props.finish.next_review_at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : null,
+  props.finish ? shortDate(props.finish.next_review_at, true) : null,
 )
 </script>
 

@@ -63,7 +63,7 @@ generator: |
       rng.shuffle(t)
       if rng.random() < 0.5 and t:
           t[rng.randrange(len(t))] = rng.choice(letters)  # maybe break it
-      if rng.random() < 0.1:
+      if rng.random() < 0.1 and len(t) < 50000:  # stay within len(t) <= 50000
           t.append(rng.choice(letters))
       return {"s": s, "t": "".join(t)}
 complexity: {time: "O(n)", space: "O(1) (26 counters)"}

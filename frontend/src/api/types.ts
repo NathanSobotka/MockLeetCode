@@ -38,6 +38,17 @@ export interface ProblemSummary {
   mode: PracticeMode
 }
 
+/** Interview Prep: a commonly reported interview question, with the companies it's reported at. */
+export interface InterviewPrepItem extends ProblemSummary {
+  rank: number // 1 = most commonly reported
+  companies: string[] // company keys, most frequent first
+  classic: string | null // the name it's known by in interviews, when the title here differs
+}
+export interface InterviewPrepData {
+  companies: { key: string; name: string; count: number }[] // most listed questions first
+  items: InterviewPrepItem[]
+}
+
 /** Phases 9-11: what kind of practice a problem is. */
 export type PracticeMode = 'solve' | 'debug' | 'refactor' | 'pattern' | 'sql'
 
@@ -99,6 +110,7 @@ export interface ProblemDetail {
     starred: boolean
     notes_md: string
     last_code: string | null
+    code_saved_at: string | null // when last_code was saved (autosave, Run or Submit)
     attempts_count: number
     solve_count: number
   }

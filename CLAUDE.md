@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-MockLeetCode: a single-user, local interview-practice app (LeetCode-style problems, concept roadmap, Claude-powered help/review planned). Backend: FastAPI + SQLAlchemy/SQLite + a code-execution sandbox + a content pipeline, with routers in `app/api/` (problems, learning). Frontend: Vue 3 + Vite + TypeScript + Monaco in `frontend/` (`npm run dev` on :5173 proxies `/api` to :8000; `npm test` runs vitest; `npm run build` runs vue-tsc and the production build). LLM features (Phase 3) are not built yet. Versions and setup steps are in `README.md`. Development happens on Windows.
+MockLeetCode: a single-user, local interview-practice app (LeetCode-style problems, concept roadmap, Interview Prep, an LLD interview track, and AI review / Need Help / walkthroughs). Backend: FastAPI + SQLAlchemy/SQLite + a code-execution sandbox + a content pipeline, with routers in `app/api/` (problems, learning, coach, lld, walkthrough). Frontend: Vue 3 + Vite + TypeScript + Monaco in `frontend/` (`npm run dev` on :5173 proxies `/api` to :8000; `npm test` runs vitest; `npm run build` runs vue-tsc and the production build). Versions and setup steps are in `README.md`. Development happens on Windows.
 
 ## Working style
 
@@ -19,11 +19,15 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload            # API on :8000
 alembic upgrade head                     # migrate data/app.db
 alembic revision --autogenerate -m "..." # after changing app/db/models.py
+python -m app.db.maintain                # checkpoint WAL, VACUUM, ANALYZE, integrity check
 
 python -m app.content validate [--only SLUG] [--mode local|docker]
 python -m app.content sync     [--only SLUG] [--mode local|docker] [--force]
+python -m app.content.audit    [--only PREFIX] [--kind constraint|explanation] [--unparsed]
 
 pytest                                   # all tests
+pytest -n 4                              # in parallel (pytest-xdist): ~6 min instead of ~21 min serial
+                                         #   (so tests must not depend on other tests' state)
 pytest tests/unit/test_checker.py::test_name
 pytest -m "not content"                  # skip per-problem validation (slow)
 pytest -m "not docker"                   # docker tests also auto-skip if daemon/image missing
@@ -51,10 +55,23 @@ Rebuild it whenever `harness.py` changes, or docker-mode tests will run stale co
 - `validator.py` actually **executes** each problem: the starter code must load, the reference must pass examples and the visible and hidden tests (≥8 hand-written hidden tests required), and the optional `generator` (`generate(rng, size)` with sizes `small`/`large`/`max`) produces extra hidden tests whose expected value is the reference output. The optional `brute_force` is cross-checked against the reference on small inputs, and a speed check runs at `max` size. RNG seeds are derived from the slug, so results are deterministic.
 - Trust boundary: generators and `checker` comparators are trusted author code and run **on the host** via `exec`. Reference, brute-force and starter code run in the sandbox.
 - `sync.py` writes only problems that validated. It skips files whose sha256 is unchanged (unless `--force`), replaces child rows (tests, hints, concepts, reference solutions) wholesale, and marks problems whose files were removed `is_active=False` instead of deleting them.
+- `audit.py` checks prose against data: every example/visible/hidden/generated input must satisfy the `constraints:` lines (bounds, `len(x)`, `x[i]`, relations like `days <= len(weights)`, SQL "at most N rows"), and flags explanation numbers it can't derive from the input/output. `tests/content/test_audit.py` requires zero constraint findings. Explanation flags are heuristic: read them, don't trust them. When writing an explanation, restate the rule exactly as the description does (e.g. "letters and digits", not "letters").
 
 ### Database (`app/db/`)
-- SQLAlchemy 2.0 models in `models.py`; the schema already covers future phases (progress, submissions, help threads, LLD sessions, spaced-repetition review items, concept stats). SQLite runs with `foreign_keys=ON` and WAL.
+- SQLAlchemy 2.0 models in `models.py`; the schema already covers future phases (progress, submissions, help threads, LLD sessions, spaced-repetition review items, concept stats). SQLite runs with the pragmas in `session.py` `SQLITE_PRAGMAS` (`foreign_keys=ON`, WAL, `synchronous=NORMAL`, busy timeout, cache/mmap sizes).
+- `test_cases.input`/`expected` are `CompressedJSON` (`base.py`): a tag byte then JSON, zlib-compressed above 64 bytes (~3x smaller; the column type is BLOB, so SQLite can't coerce `4.0` to `4`). `Problem.test_cases` is `lazy="raise"`: load tests with `app/services/testcases.py` `load_tests(db, problem_id, visibility)` / `hidden_count`, so opening a problem never reads its hidden tests.
+- `UTCDateTime` is a TypeDecorator: SQLite drops timezones, and it re-attaches UTC on every read, so the API always sends `+00:00`. (An earlier subclass-with-`result_processor` version never ran on SQLite and sent naive times.)
+- Service errors become HTTP errors in one place: `main.py` registers handlers for `CoachError`, `LLMError` and `ProblemNotFound`, so endpoints just call the service (no try/except). Help/tutor/walkthrough threads share `app/services/threads.py`.
 - Alembic uses `render_as_batch=True` (needed for SQLite ALTERs). Batch mode rebuilds a table (copy, DROP, rename), and with `foreign_keys=ON` that DROP cascades into every child table, which once wiped tests, hints and progress. So `alembic/env.py` turns foreign keys OFF around migrations and runs `PRAGMA foreign_key_check` afterwards; `tests/integration/test_migration_keeps_data.py` guards this. Always back up `data/app.db` with the SQLite backup API (it includes the WAL) before migrating it. `tests/integration` builds a temp DB through the real migrations and asserts autogenerate finds **no diff**, so every model change needs a matching migration.
+
+### Interview Prep
+- `content/interview_prep.yaml` lists the most commonly reported interview questions (rank = file order) with company tags, most frequent first, and the `classic` name for rewritten problems. It's read by `app/content/interview_prep.py` (pydantic, cached per mtime), not synced into the DB; `GET /api/interview-prep` joins it with progress using the same row helpers as the problem list (`_summary_select`, `_summaries` in `api/problems.py`). `tests/content/test_interview_prep.py` checks every slug is a solve-mode problem.
+
+### Frontend
+- Editor code is never lost: `composables/useCodeDraft.ts` saves to localStorage (300 ms) and to the DB (`PUT /api/problems/{slug}/code`, 1.5 s; sets `problem_progress.last_code`/`code_saved_at`), flushes on unmount/`pagehide`, never sends untouched starter code, and on load picks the newer copy. The Workspace only re-loads code when a different problem arrives.
+- Monaco (~4 MB) loads only on editor pages: the Workspace and LLD composer use `components/bento/codeEditor.ts` `CodeEditor`, an async component that imports `monacoSetup.ts` (worker, `registerPythonEditing`, `loader.config({ monaco })` so the library never falls back to a CDN). Don't import `monaco-editor` from `main.ts` or a page module, or it returns to the entry bundle.
+- Vue Query: one `queryClient` (`api/queryClient.ts`) with `staleTime: 30_000`. `request()` in `api/client.ts` marks every query stale after any successful non-GET call, so cached pages never hide a write; pages that must update at once still invalidate their own keys.
+- Shared formatting lives in `utils/format.ts` (`shortDate` handles bare `YYYY-MM-DD` as a local day).
 
 ### Tests
 - `tests/conftest.py` `sandbox_modes()` parametrizes tests over `local` and `docker`, and auto-skips docker when the daemon or image is missing. Use it for any behavior that must hold in both runners.

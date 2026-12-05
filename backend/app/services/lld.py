@@ -10,6 +10,8 @@ What the model is given (and when):
 """
 from __future__ import annotations
 
+from collections import defaultdict
+
 from dataclasses import asdict
 
 from sqlalchemy import func, select
@@ -21,6 +23,7 @@ from app.db.base import utcnow
 from app.learning import service as learning
 from app.learning.config import get_config
 from app.llm.provider import get_provider
+from app.services import threads
 from app.services.coach import CoachError
 
 MAX_TEXT = 8000
@@ -81,16 +84,19 @@ def public_question(q: m.LldQuestion) -> dict:
 def list_questions(db: Session) -> list[dict]:
     """All questions with your history (attempts, last score, review due)."""
     tz = learning.user_tz(db)
+    # Three queries in total (not three per question): load and group in Python.
+    finished_by_q: dict[int, list[m.LldSession]] = defaultdict(list)
+    open_by_q: dict[int, int] = {}
+    for s in db.scalars(select(m.LldSession).order_by(m.LldSession.ended_at.desc(), m.LldSession.id)):
+        if s.status in ("solved", "gave_up"):
+            finished_by_q[s.question_id].append(s)
+        elif s.status == "in_progress":
+            open_by_q.setdefault(s.question_id, s.id)
+    items = {i.item_id: i for i in db.scalars(select(m.ReviewItem).where(
+        m.ReviewItem.item_type == "lld", m.ReviewItem.reason == "scheduled"))}
     out = []
     for q in db.scalars(select(m.LldQuestion).order_by(m.LldQuestion.id)):
-        finished = list(db.scalars(
-            select(m.LldSession).where(m.LldSession.question_id == q.id, m.LldSession.status.in_(("solved", "gave_up")))
-            .order_by(m.LldSession.ended_at.desc())
-        ))
-        open_id = db.scalar(select(m.LldSession.id).where(
-            m.LldSession.question_id == q.id, m.LldSession.status == "in_progress").limit(1))
-        item = db.scalar(select(m.ReviewItem).where(
-            m.ReviewItem.item_type == "lld", m.ReviewItem.item_id == q.id, m.ReviewItem.reason == "scheduled"))
+        finished, open_id, item = finished_by_q[q.id], open_by_q.get(q.id), items.get(q.id)
         out.append({
             "slug": q.slug,
             "title": q.title,
@@ -248,20 +254,12 @@ def send_message(db: Session, session_id: int, text: str, code: str | None, diag
 
 
 def _help_thread(db: Session, ls: m.LldSession) -> m.HelpThread | None:
-    return db.scalar(select(m.HelpThread).where(m.HelpThread.lld_session_id == ls.id, m.HelpThread.kind == "help"))
+    return threads.find(db, "lld", ls.id)
 
 
 def help_dict(db: Session, ls: m.LldSession) -> dict:
     t = _help_thread(db, ls)
-    msgs = list(db.scalars(select(m.HelpMessage).where(m.HelpMessage.thread_id == t.id).order_by(m.HelpMessage.id))) if t else []
-    return {
-        "level": t.current_level if t else 0,
-        "max_level": 5,
-        "level_names": {k: v[0] for k, v in HELP_LEVELS.items()},
-        "solution_confirmed": bool(t and t.level5_confirmed_at),
-        "messages": [{"id": x.id, "role": x.role, "level": x.level, "content": x.content,
-                      "created_at": x.created_at.isoformat()} for x in msgs],
-    }
+    return threads.help_dict(t, threads.messages(db, t), HELP_LEVELS)
 
 
 def help_system_prompt(q: m.LldQuestion, level: int, stage: str) -> str:

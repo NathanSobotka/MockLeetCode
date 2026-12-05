@@ -17,7 +17,7 @@ examples:
   - input: {costs: [6, 2, 9, 9, 3, 1, 8], k: 3, candidates: 2}
     output: 6
     explanation: "Round 1 sees [6, 2] and [1, 8] → hire 1. Round 2 sees [6, 2] and [3, 8] → hire 2. Round 3 sees [6, 9] and [3, 8] → hire 3."
-  - input: {costs: [4, 4, 4], k: 2, candidates: 5}
+  - input: {costs: [4, 4, 4], k: 2, candidates: 3}
     output: 8
 constraints:
   - "1 <= len(costs) <= 10^5, 1 <= costs[i] <= 10^5"
@@ -103,7 +103,7 @@ tests:
   visible:
     - input: {costs: [6, 2, 9, 9, 3, 1, 8], k: 3, candidates: 2}
       expected: 6
-    - input: {costs: [4, 4, 4], k: 2, candidates: 5}
+    - input: {costs: [4, 4, 4], k: 2, candidates: 3}
       expected: 8
   hidden:
     - input: {costs: [7], k: 1, candidates: 1}

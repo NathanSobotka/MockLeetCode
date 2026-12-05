@@ -24,6 +24,33 @@ Practice tracks (switch on the Problems page and the Roadmap; each has lessons):
 
 Low level design (LLD) mock interviews are under **LLD** in the top navigation.
 
+**Interview Prep** (top navigation) lists the 110 coding questions most often reported in
+tech-company interviews, most common first. Each question is tagged with the companies it's
+reported at (Google, Amazon, Meta, Microsoft, Apple, Bloomberg, Uber, LinkedIn, Adobe,
+Airbnb); the highlighted tag is where it's asked most. Filter by company or difficulty and
+open any question to solve it. The list is `content/interview_prep.yaml`: a study guide built
+from public interview reports, not official company data.
+
+Your code is saved as you type, both in the browser and in the database, so it is still
+there when you come back to a problem: after visiting other pages, after closing the
+browser, or after stopping both servers and starting them again another day.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Interview Prep](docs/screenshots/interview-prep.png) |
+| **Dashboard**: today's focus, streak, acceptance, what's next and reviews due | **Interview Prep**: the most-asked questions with the companies that ask them |
+| ![Workspace](docs/screenshots/workspace.png) | ![Problems](docs/screenshots/problems.png) |
+| **Workspace**: the problem, the editor (autosaved), tests and the AI coach | **Problems**: every problem by track, difficulty, concept and status |
+| ![Roadmap](docs/screenshots/roadmap.png) | ![Progress](docs/screenshots/progress.png) |
+| **Roadmap**: concepts in order, with lessons and mastery | **Progress**: activity heatmap, weekly charts, lists and concepts |
+| ![LLD](docs/screenshots/lld.png) | |
+| **LLD**: low level design mock interviews | |
+
+Taken by `npm run screenshots` (in `frontend/`), against a throwaway copy of the content with
+none of your own activity.
+
 - **Backend** (`backend/`): Python FastAPI API, SQLite database (SQLAlchemy +
   Alembic), the code sandbox (Docker or local), and the problem-content pipeline.
 - **Frontend** (`frontend/`): Vue 3 single-page app with a Monaco code editor.
@@ -143,6 +170,7 @@ it runs that code directly on your machine).
 ```powershell
 cd backend
 .venv\Scripts\python -m pytest                  # everything (Docker tests skip if Docker is absent)
+.venv\Scripts\python -m pytest -n 4             # the same in parallel: ~6 min instead of ~21
 .venv\Scripts\python -m pytest -m "not content" # skip validating every problem
 .venv\Scripts\python -m pytest -m docker        # only the Docker security tests
 ```
@@ -161,6 +189,7 @@ npm test               # Vitest behaviour tests
 npm run build          # type check + production build
 npm run test:visual    # pixel-compares pages with the mockups (needs the dev servers running)
 npm run test:e2e       # end-to-end: real backend on a throwaway database + offline fake AI
+npm run screenshots    # retake the README screenshots (docs/screenshots/)
 ```
 
 `test:e2e` starts its own backend (port 8100) and frontend (port 5180), so your normal dev

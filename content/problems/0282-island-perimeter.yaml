@@ -13,7 +13,7 @@ description: |
 examples:
   - input: {grid: [[0, 1, 1], [1, 1, 0], [0, 1, 0]]}
     output: 12
-    explanation: "5 cells give 20 edges; 4 shared edges are each counted twice inside."
+    explanation: "5 land cells have 5 × 4 = 20 sides. 4 edges are shared between two land cells, and each hides 2 sides (one per cell): 20 − 8 = 12."
   - input: {grid: [[0, 0], [0, 1]]}
     output: 4
 constraints:

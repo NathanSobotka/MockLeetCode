@@ -53,7 +53,8 @@ generator: |
       strs = []
       for _ in range(n):
           k = rng.randint(0, L)
-          strs.append(base[:k] + "".join(rng.choice("ab") for _ in range(rng.randint(0, 3))))
+          s = base[:k] + "".join(rng.choice("ab") for _ in range(rng.randint(0, 3)))
+          strs.append(s[:200])  # stay within len(strs[i]) <= 200
       return {"strs": strs}
 complexity: {time: "O(total characters)", space: "O(1) besides the output"}
 hints:

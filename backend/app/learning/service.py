@@ -91,38 +91,42 @@ class FinishResult:
     variant_problem_slug: str | None = None
 
 
-def _primary_concept_id(db: Session, problem_id: int) -> int | None:
-    return db.scalar(
-        select(m.ProblemConcept.concept_id).where(
-            m.ProblemConcept.problem_id == problem_id, m.ProblemConcept.is_primary.is_(True)
-        )
-    )
+def queued_problem_ids(db: Session) -> set[int]:
+    """Problems with an active review item (due or not). Reviews bring these back, so
+    recommendations and variant picks skip them."""
+    return set(db.scalars(select(m.ReviewItem.item_id).where(
+        m.ReviewItem.item_type == "problem", m.ReviewItem.status == "active")))
 
 
-def _scheduled_item(db: Session, problem_id: int) -> m.ReviewItem | None:
-    return db.scalar(
-        select(m.ReviewItem).where(
-            m.ReviewItem.item_type == "problem",
-            m.ReviewItem.item_id == problem_id,
-            m.ReviewItem.reason == "scheduled",
-        )
-    )
+def _concept_state(db: Session) -> tuple[dict[int, m.ConceptStat], dict[int, list[int]]]:
+    """Every concept's stats row and its prerequisite ids (shared by overview and recommend)."""
+    stats = {s.concept_id: s for s in db.scalars(select(m.ConceptStat))}
+    prereqs: dict[int, list[int]] = {}
+    for cid, pid in db.execute(select(m.ConceptPrereq.concept_id, m.ConceptPrereq.prereq_concept_id)):
+        prereqs.setdefault(cid, []).append(pid)
+    return stats, prereqs
 
 
-def _recent_concept_struggles(db: Session, concept_id: int, limit: int) -> tuple[list[int], int]:
-    """Struggle scores of finished sessions on problems tagged with the concept, newest first."""
-    base = (
-        select(m.WorkSession.struggle_score)
+def _recent_struggles(db: Session, concept_ids: list[int], limit: int) -> dict[int, tuple[list[int], int]]:
+    """Per concept: the newest `limit` struggle scores of finished sessions on its problems, and how
+    many such sessions exist. One query for all concepts: window functions rank the sessions
+    within each concept (ROW_NUMBER) and count them (COUNT OVER) in the same pass."""
+    part = m.ProblemConcept.concept_id
+    ranked = (
+        select(part.label("cid"), m.WorkSession.struggle_score.label("score"),
+               func.row_number().over(partition_by=part,
+                                      order_by=(m.WorkSession.ended_at.desc(), m.WorkSession.id.desc())).label("rn"),
+               func.count().over(partition_by=part).label("total"))
         .join(m.ProblemConcept, m.ProblemConcept.problem_id == m.WorkSession.problem_id)
-        .where(
-            m.ProblemConcept.concept_id == concept_id,
-            m.WorkSession.status.in_(FINISHED),
-            m.WorkSession.struggle_score.is_not(None),
-        )
+        .where(part.in_(concept_ids), m.WorkSession.status.in_(FINISHED), m.WorkSession.struggle_score.is_not(None))
+        .subquery()
     )
-    scores = list(db.scalars(base.order_by(m.WorkSession.ended_at.desc(), m.WorkSession.id.desc()).limit(limit)))
-    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
-    return scores, total
+    out: dict[int, tuple[list[int], int]] = {cid: ([], 0) for cid in concept_ids}
+    for cid, score, total in db.execute(
+        select(ranked.c.cid, ranked.c.score, ranked.c.total).where(ranked.c.rn <= limit).order_by(ranked.c.cid, ranked.c.rn)
+    ):
+        out[cid] = (out[cid][0] + [score], total)
+    return out
 
 
 def _apply_schedule(
@@ -203,9 +207,18 @@ def finish_session(
     ws.struggle_score = bd.total
     clean = is_clean(bd.total, cfg, gave_up)
 
+    # The problem's concepts (primary first): used for scheduling and step 4.
+    links = db.execute(
+        select(m.Concept, m.ProblemConcept.is_primary)
+        .join(m.ProblemConcept, m.ProblemConcept.concept_id == m.Concept.id)
+        .where(m.ProblemConcept.problem_id == problem.id)
+        .order_by(m.ProblemConcept.is_primary.desc())
+    ).all()
+    primary_id = next((c.id for c, is_primary in links if is_primary), None)
+
     # 2. schedule the problem's review ---------------------------------------
     item, sched = _apply_schedule(db, "problem", problem.id, bd.total, gave_up, now, tz, cfg,
-                                  f"work:{ws.id}", concept_id=_primary_concept_id(db, problem.id))
+                                  f"work:{ws.id}", concept_id=primary_id)
 
     # Any open variant for this problem has now been practiced: retire it.
     for v in db.scalars(select(m.ReviewItem).where(
@@ -232,19 +245,17 @@ def finish_session(
 
     # 4. concept scores and mastery -------------------------------------------
     changes: list[ConceptChange] = []
-    links = db.execute(
-        select(m.Concept, m.ProblemConcept.is_primary)
-        .join(m.ProblemConcept, m.ProblemConcept.concept_id == m.Concept.id)
-        .where(m.ProblemConcept.problem_id == problem.id)
-    ).all()
+    ids = [c.id for c, _ in links]
+    stats = {s.concept_id: s for s in db.scalars(select(m.ConceptStat).where(m.ConceptStat.concept_id.in_(ids)))}
+    recent = _recent_struggles(db, ids, cfg.concepts.recent_attempts)
     weak_primary: m.Concept | None = None
     for concept, is_primary in links:
-        stat = db.get(m.ConceptStat, concept.id)
+        stat = stats.get(concept.id)
         if stat is None:
             stat = m.ConceptStat(concept_id=concept.id, attempts=0, clean_day_streak=0)
             db.add(stat)
         previous = stat.score
-        scores, total = _recent_concept_struggles(db, concept.id, cfg.concepts.recent_attempts)
+        scores, total = recent[concept.id]
         stat.score = concept_score(scores, cfg)
         stat.attempts = total
         upd = update_mastery(
@@ -270,7 +281,7 @@ def finish_session(
     # 5. weak concept -> also schedule a different problem with that concept ----
     variant_slug = None
     if weak_primary is not None:
-        variant_slug = _maybe_schedule_variant(db, problem, weak_primary, sched.due_day, tz, cfg, now)
+        variant_slug = _maybe_schedule_variant(db, problem, weak_primary, item, sched.due_day, tz, cfg, now)
 
     db.commit()
     return FinishResult(
@@ -288,8 +299,8 @@ def finish_session(
     )
 
 
-def _maybe_schedule_variant(db: Session, problem: m.Problem, concept: m.Concept, origin_due_day,
-                            tz: ZoneInfo, cfg: LearningConfig, now: datetime) -> str | None:
+def _maybe_schedule_variant(db: Session, problem: m.Problem, concept: m.Concept, origin: m.ReviewItem,
+                            origin_due_day, tz: ZoneInfo, cfg: LearningConfig, now: datetime) -> str | None:
     open_count = db.scalar(
         select(func.count()).select_from(m.ReviewItem).where(
             m.ReviewItem.reason == "variant", m.ReviewItem.status == "active",
@@ -299,9 +310,6 @@ def _maybe_schedule_variant(db: Session, problem: m.Problem, concept: m.Concept,
     if open_count >= cfg.variants.max_open_per_concept:
         return None
 
-    # Don't pick problems already in the review queue.
-    queued = set(db.scalars(select(m.ReviewItem.item_id).where(
-        m.ReviewItem.item_type == "problem", m.ReviewItem.status == "active")))
     rows = db.execute(
         select(m.Problem.id, m.Problem.difficulty, m.ProblemProgress.first_solved_at)
         .join(m.ProblemConcept, m.ProblemConcept.problem_id == m.Problem.id)
@@ -310,22 +318,23 @@ def _maybe_schedule_variant(db: Session, problem: m.Problem, concept: m.Concept,
                m.Problem.is_active.is_(True))
     ).all()
     last_seen = dict(db.execute(
-        select(m.WorkSession.problem_id, func.max(m.WorkSession.started_at)).group_by(m.WorkSession.problem_id)
+        select(m.WorkSession.problem_id, func.max(m.WorkSession.started_at))
+        .where(m.WorkSession.problem_id.in_([r[0] for r in rows])).group_by(m.WorkSession.problem_id)
     ).all())
     candidates = [
         Candidate(pid, diff, concept.id, solved=solved_at is not None, last_seen_at=last_seen.get(pid))
         for pid, diff, solved_at in rows
     ]
-    pick = choose_variant(problem.id, problem.difficulty, concept.id, candidates, exclude=queued)
+    # Don't pick problems already in the review queue.
+    pick = choose_variant(problem.id, problem.difficulty, concept.id, candidates, exclude=queued_problem_ids(db))
     if pick is None:
         return None
-    origin = _scheduled_item(db, problem.id)
     due_day = origin_due_day + timedelta(days=cfg.variants.offset_days)
     db.add(m.ReviewItem(
         item_type="problem", item_id=pick, reason="variant", status="active",
         due_at=start_of_local_day(due_day, tz),
         interval_days=(due_day - local_day(now, tz)).days,
-        clean_streak=0, origin_item_id=origin.id if origin else None, concept_id=concept.id,
+        clean_streak=0, origin_item_id=origin.id, concept_id=concept.id,
     ))
     db.flush()
     return db.scalar(select(m.Problem.slug).where(m.Problem.id == pick))
@@ -446,10 +455,7 @@ def due_reviews(db: Session, now: datetime | None = None) -> list[dict]:
 
 def concept_overview(db: Session, cfg: LearningConfig | None = None) -> list[dict]:
     cfg = cfg or get_config()
-    stats = {s.concept_id: s for s in db.scalars(select(m.ConceptStat))}
-    prereqs: dict[int, list[int]] = {}
-    for cid, pid in db.execute(select(m.ConceptPrereq.concept_id, m.ConceptPrereq.prereq_concept_id)):
-        prereqs.setdefault(cid, []).append(pid)
+    stats, prereqs = _concept_state(db)
     counts = dict(db.execute(
         select(m.ProblemConcept.concept_id, func.count())
         .join(m.Problem, m.Problem.id == m.ProblemConcept.problem_id)
@@ -491,10 +497,7 @@ def concept_overview(db: Session, cfg: LearningConfig | None = None) -> list[dic
 
 def recommend(db: Session, now: datetime | None = None, cfg: LearningConfig | None = None) -> dict | None:
     cfg = cfg or get_config()
-    stats = {s.concept_id: s for s in db.scalars(select(m.ConceptStat))}
-    prereqs: dict[int, list[int]] = {}
-    for cid, pid in db.execute(select(m.ConceptPrereq.concept_id, m.ConceptPrereq.prereq_concept_id)):
-        prereqs.setdefault(cid, []).append(pid)
+    stats, prereqs = _concept_state(db)
     concepts = [
         ConceptView(
             c.id, c.roadmap_order, tuple(prereqs.get(c.id, [])),
@@ -518,13 +521,15 @@ def recommend(db: Session, now: datetime | None = None, cfg: LearningConfig | No
         .where(m.Problem.is_active.is_(True))
     ).all()
     problems = [ProblemView(pid, d, cid, st, clean_counts.get(pid, 0)) for pid, d, cid, st in rows]
-    # Problems already in the review queue (due or not) are handled by reviews.
-    excluded = set(db.scalars(select(m.ReviewItem.item_id).where(
-        m.ReviewItem.item_type == "problem", m.ReviewItem.status == "active")))
-    rec = recommend_next(concepts, problems, cfg, excluded=excluded)
+    rec = recommend_next(concepts, problems, cfg, excluded=queued_problem_ids(db))
     if rec is None:
         return None
-    p = db.get(m.Problem, rec.problem_id)
-    c = db.get(m.Concept, rec.concept_id)
-    return {"slug": p.slug, "title": p.title, "difficulty": p.difficulty,
-            "concept": {"slug": c.slug, "name": c.name}, "reason": rec.reason}
+    slug, title, difficulty, c_slug, c_name = db.execute(
+        # One row of each table, pinned by id. Joined explicitly (not two FROMs) because SQLAlchemy
+        # warns about a cartesian product otherwise, even though 1 x 1 is exactly the one row.
+        select(m.Problem.slug, m.Problem.title, m.Problem.difficulty, m.Concept.slug, m.Concept.name)
+        .join(m.Concept, m.Concept.id == rec.concept_id)
+        .where(m.Problem.id == rec.problem_id)
+    ).one()
+    return {"slug": slug, "title": title, "difficulty": difficulty,
+            "concept": {"slug": c_slug, "name": c_name}, "reason": rec.reason}

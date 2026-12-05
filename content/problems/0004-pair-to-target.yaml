@@ -86,7 +86,8 @@ generator: |
       else:
           target = rng.randint(-2 * span, 2 * span)
       if size == "max":
-          target = 2 * span + 1  # no pair: forces a full scan
+          amounts = [min(a, span - 1) for a in amounts]
+          target = 2 * span  # no pair can reach it (every amount < span): forces a full scan
       return {"amounts": amounts, "target": target}
 complexity: {time: "O(n)", space: "O(1)"}
 hints:

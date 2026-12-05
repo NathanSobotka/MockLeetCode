@@ -100,7 +100,7 @@ tests:
       expected: 3
     - input: {nums: [3, 3, 3, 1, 5], k: 6}
       expected: 2
-    - input: {nums: [1000000000, 1, 999999999, 2], k: 1000000001}
+    - input: {nums: [999999999, 1, 999999998, 2], k: 1000000000}
       expected: 2
     - input: {nums: [4, 4, 1, 7, 2, 6, 3, 5], k: 8}
       expected: 4

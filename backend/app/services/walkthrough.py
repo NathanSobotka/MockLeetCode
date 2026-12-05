@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.db import models as m
 from app.llm.provider import get_provider
-from app.services import coach
+from app.services import coach, threads
 from app.services.coach import CoachError
 
 MAX_MESSAGE = 4000
@@ -106,18 +106,13 @@ def _owner(db: Session, kind: str, session_id: int) -> tuple[_Owner, object]:
 
 
 def _thread(db: Session, o: _Owner) -> m.HelpThread | None:
-    col = m.HelpThread.session_id if o.kind == "problem" else m.HelpThread.lld_session_id
-    return db.scalar(select(m.HelpThread).where(col == o.session_id, m.HelpThread.kind == "walk"))
-
-
-def _msgs(db: Session, t: m.HelpThread) -> list[m.HelpMessage]:
-    return list(db.scalars(select(m.HelpMessage).where(m.HelpMessage.thread_id == t.id).order_by(m.HelpMessage.id)))
+    return threads.find(db, o.kind, o.session_id, "walk")
 
 
 def state(db: Session, kind: str, session_id: int) -> dict:
     o, _ = _owner(db, kind, session_id)
     t = _thread(db, o)
-    msgs = _msgs(db, t) if t else []
+    msgs = threads.messages(db, t)
     step = t.current_level if t else 0
     last = next((x for x in reversed(msgs) if x.role == "assistant"), None)
     return {
@@ -129,8 +124,7 @@ def state(db: Session, kind: str, session_id: int) -> dict:
         # The coach marks a step as covered; the UI then highlights "Next step".
         "step_done": bool(last and last.level == step and DONE_MARKER in last.content),
         "steps": [{"key": k, "title": title} for k, title, _ in o.steps],
-        "messages": [{"id": x.id, "role": x.role, "step": x.level, "content": x.content,
-                      "created_at": x.created_at.isoformat()} for x in msgs],
+        "messages": [threads.message_dict(x, "step") for x in msgs],
     }
 
 
@@ -176,7 +170,7 @@ def system_prompt(db: Session, o: _Owner, owner_obj, step: int) -> str:
 
 def _turn(db: Session, o: _Owner, owner_obj, t: m.HelpThread, user_text: str, code: str | None) -> None:
     """Store the student turn and the coach reply together; nothing is stored if the AI call fails."""
-    history = [{"role": x.role, "content": x.content} for x in _msgs(db, t)][-40:]
+    history = [{"role": x.role, "content": x.content} for x in threads.messages(db, t)][-40:]
     content = user_text
     code = (code or "").strip()
     if code:

@@ -51,7 +51,7 @@ generator: |
       pool = rng.choice(["ab", "abcdef", "abcdefghijklmnopqrstuvwxyz"])
       s = [rng.choice(pool) for _ in range(n)]
       if size == "max":
-          s = list("ab" * (n // 2 - 1)) + ["z"] + ["a", "b"]
+          s = list("ab" * (n // 2 - 2)) + ["z"] + ["a", "b"]  # n - 1 characters, within 10^5
       return {"s": "".join(s)}
 complexity: {time: "O(n)", space: "O(alphabet)"}
 hints:

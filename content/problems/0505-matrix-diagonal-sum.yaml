@@ -11,7 +11,7 @@ description: |
   bottom-left). An entry on both diagonals (the centre of an odd-sized
   matrix) counts once.
 examples:
-  - input: {mat: [[2, 0, 1], [0, 3, 0], [4, 0, 5]]}
+  - input: {mat: [[2, 6, 1], [7, 3, 8], [4, 9, 5]]}
     output: 15
     explanation: "2 + 3 + 5 on the main diagonal, plus 1 + 4 on the other; the centre 3 counts once."
   - input: {mat: [[7]]}
@@ -65,7 +65,7 @@ hints:
     ```
 tests:
   visible:
-    - input: {mat: [[2, 0, 1], [0, 3, 0], [4, 0, 5]]}
+    - input: {mat: [[2, 6, 1], [7, 3, 8], [4, 9, 5]]}
       expected: 15
     - input: {mat: [[7]]}
       expected: 7

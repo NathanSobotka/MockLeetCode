@@ -8,7 +8,7 @@ import GlassCard from '@/components/bento/GlassCard.vue'
 import LineChart from '@/components/charts/LineChart.vue'
 import LldAttempt from '@/components/history/LldAttempt.vue'
 import ProblemAttempt from '@/components/history/ProblemAttempt.vue'
-import { VERDICT_LABEL } from '@/utils/format'
+import { VERDICT_LABEL, shortDate } from '@/utils/format'
 
 /** Every attempt (problems and LLD interviews), newest first, with trend charts.
  * Click a row to expand its details; details load only when expanded.
@@ -44,7 +44,6 @@ const STATUS: Record<HistoryItem['status'], string> = {
   in_progress: 'In progress',
   abandoned: 'Abandoned',
 }
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const mins = (s: number) => (s < 60 ? '<1 min' : `${Math.round(s / 60)} min`)

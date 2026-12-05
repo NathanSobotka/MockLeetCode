@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.db import models as m
 from app.db.base import utcnow
 from app.llm.provider import get_provider
+from app.services import threads
 
 MAX_LEVEL = 5
 MAX_QUESTION_CHARS = 2000
@@ -284,18 +285,10 @@ def _session(db: Session, session_id: int) -> m.WorkSession:
     return ws
 
 
-def _thread(db: Session, session_id: int, kind: str = "help") -> m.HelpThread | None:
-    return db.scalar(select(m.HelpThread).where(m.HelpThread.session_id == session_id, m.HelpThread.kind == kind))
-
-
-def _messages(db: Session, thread_id: int) -> list[m.HelpMessage]:
-    return list(db.scalars(select(m.HelpMessage).where(m.HelpMessage.thread_id == thread_id).order_by(m.HelpMessage.id)))
-
-
 def get_help(db: Session, session_id: int) -> HelpState:
     _session(db, session_id)
-    t = _thread(db, session_id)
-    return HelpState(t, _messages(db, t.id) if t else [])
+    t = threads.find(db, "problem", session_id)
+    return HelpState(t, threads.messages(db, t))
 
 
 def help_system_prompt(db: Session, problem: m.Problem, level: int) -> str:
@@ -362,7 +355,7 @@ def _reply(db: Session, ws: m.WorkSession, thread: m.HelpThread, user_text: str,
     level = thread.current_level
     if system is None:
         system = help_system_prompt(db, problem, level)
-    history = [{"role": h.role, "content": h.content} for h in _messages(db, thread.id)]
+    history = [{"role": h.role, "content": h.content} for h in threads.messages(db, thread)]
     history.append({"role": "user", "content": user_text + _context_block(db, ws, code)})
     try:
         provider = get_provider()
@@ -382,7 +375,7 @@ def advance_help(db: Session, session_id: int, code: str, confirm_solution: bool
     ws = _session(db, session_id)
     if ws.status != "in_progress":
         raise CoachError("This attempt is finished. Start a new one to get help.")
-    thread = _thread(db, session_id)
+    thread = threads.find(db, "problem", session_id)
     if thread is None:
         thread = m.HelpThread(session_id=ws.id, current_level=0, kind="help")
         db.add(thread)
@@ -406,7 +399,7 @@ def ask_help(db: Session, session_id: int, question: str, code: str) -> HelpStat
     ws = _session(db, session_id)
     if ws.status != "in_progress":
         raise CoachError("This attempt is finished. Start a new one to get help.")
-    thread = _thread(db, session_id)
+    thread = threads.find(db, "problem", session_id)
     if thread is None or thread.current_level == 0:
         raise CoachError("Press Need Help first.")
     q = question.strip()
@@ -454,8 +447,8 @@ def tutor_system_prompt(db: Session, problem: m.Problem, ws: m.WorkSession) -> s
 
 def get_chat(db: Session, session_id: int) -> HelpState:
     ws = _session(db, session_id)
-    t = _thread(db, ws.id, "tutor")
-    return HelpState(t, _messages(db, t.id) if t else [])
+    t = threads.find(db, "problem", ws.id, "tutor")
+    return HelpState(t, threads.messages(db, t))
 
 
 def chat(db: Session, session_id: int, message: str, code: str) -> HelpState:
@@ -466,7 +459,7 @@ def chat(db: Session, session_id: int, message: str, code: str) -> HelpState:
         raise CoachError("Type a message first.", 422)
     problem = db.get(m.Problem, ws.problem_id)
     assert problem is not None
-    thread = _thread(db, ws.id, "tutor")
+    thread = threads.find(db, "problem", ws.id, "tutor")
     if thread is None:
         thread = m.HelpThread(session_id=ws.id, current_level=0, kind="tutor")
         db.add(thread)

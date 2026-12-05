@@ -24,7 +24,9 @@ import type {
   RoadmapData,
   ConceptLesson,
   Track,
+  InterviewPrepData,
 } from './types'
+import { queryClient } from './queryClient'
 
 export class ApiError extends Error {
   /** Machine-readable reason from the backend, e.g. "confirm_required". */
@@ -36,7 +38,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** `quiet`: a write that changes nothing other pages show (the editor autosave), so cached
+ * queries stay fresh. */
+async function request<T>(path: string, init?: RequestInit, { quiet = false } = {}): Promise<T> {
   const res = await fetch(path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
@@ -58,6 +62,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     err.code = code
     throw err
   }
+  // A write may change any page's numbers (a solve moves the dashboard, the roadmap and the
+  // review queue). Mark every cached query stale, but refetch none now: each page refetches
+  // when it is next shown. One rule here instead of an invalidation list after every call.
+  if (!quiet && (init?.method ?? 'GET') !== 'GET') void queryClient.invalidateQueries({ refetchType: 'none' })
   return res.json() as Promise<T>
 }
 
@@ -90,6 +98,7 @@ export const api = {
   concepts: () => request<Concept[]>('/api/concepts'),
   problems: (f: ProblemFilters) => request<ProblemPage>(`/api/problems${toQuery(f)}`),
   problem: (slug: string) => request<ProblemDetail>(`/api/problems/${slug}`),
+  interviewPrep: () => request<InterviewPrepData>('/api/interview-prep'),
   run: (slug: string, code: string, language: string, customInputs: Record<string, unknown>[]) =>
     request<RunResult>(`/api/problems/${slug}/run`, {
       method: 'POST',
@@ -101,6 +110,8 @@ export const api = {
       body: JSON.stringify({ code, language }),
     }),
   submissions: (slug: string) => request<SubmissionRow[]>(`/api/problems/${slug}/submissions`),
+  saveCode: (slug: string, code: string, keepalive = false) =>
+    request<{ code_saved_at: string }>(`/api/problems/${slug}/code`, { method: 'PUT', body: JSON.stringify({ code }), keepalive }, { quiet: true }),
   patchProgress: (slug: string, body: { starred?: boolean; notes_md?: string }) =>
     request<{ starred: boolean; notes_md: string; status: string }>(`/api/problems/${slug}/progress`, {
       method: 'PATCH',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortDate } from '@/utils/format'
 // Progress: port of docs/design/bento/AppProgress.dc.html. Row 1 and 2 follow the mockup
 // (solved, acceptance ring, 12-week activity, by difficulty, by concept, recent attempts).
 // Row 3 keeps what the old page showed that the mockup has no room for: weekly charts
@@ -68,9 +69,9 @@ function tag(h: HistoryItem) {
 const good = (h: HistoryItem) => tag(h) === 'AC' || (h.kind === 'lld' && (h.rubric_pct ?? 0) >= 0.7)
 
 // ---- weekly charts (row 3)
-const weekLabel = (s: string) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-const solvedPoints = computed(() => (data.value?.weekly ?? []).map((x) => ({ label: weekLabel(x.week_start), value: x.solved, detail: `week of ${weekLabel(x.week_start)}` })))
-const minutePoints = computed(() => (data.value?.weekly ?? []).map((x) => ({ label: weekLabel(x.week_start), value: x.minutes, detail: `week of ${weekLabel(x.week_start)}` })))
+
+const solvedPoints = computed(() => (data.value?.weekly ?? []).map((x) => ({ label: shortDate(x.week_start), value: x.solved, detail: `week of ${shortDate(x.week_start)}` })))
+const minutePoints = computed(() => (data.value?.weekly ?? []).map((x) => ({ label: shortDate(x.week_start), value: x.minutes, detail: `week of ${shortDate(x.week_start)}` })))
 </script>
 
 <template>
@@ -155,7 +156,7 @@ const minutePoints = computed(() => (data.value?.weekly ?? []).map((x) => ({ lab
           <table v-else class="wtable">
             <thead><tr><th class="m mu">WEEK OF</th><th class="m mu">SOLVED</th><th class="m mu">MINUTES</th><th class="m mu">RUNS + SUBMITS</th></tr></thead>
             <tbody>
-              <tr v-for="x in data.weekly" :key="x.week_start"><td>{{ weekLabel(x.week_start) }}</td><td>{{ x.solved }}</td><td>{{ x.minutes }}</td><td>{{ x.submissions }}</td></tr>
+              <tr v-for="x in data.weekly" :key="x.week_start"><td>{{ shortDate(x.week_start) }}</td><td>{{ x.solved }}</td><td>{{ x.minutes }}</td><td>{{ x.submissions }}</td></tr>
             </tbody>
           </table>
         </GlassCard>

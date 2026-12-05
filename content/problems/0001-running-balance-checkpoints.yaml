@@ -11,14 +11,18 @@ description: |
   strictly higher than the balance at the end of every earlier day, and also
   strictly higher than the starting balance of `0`.
 
+  The balance is the running total: the starting `0` plus every change so far.
+  So a day can be a checkpoint even when that day's change is small, and a
+  positive change is not a checkpoint if the balance is still at or below `0`.
+
   Return the 0-based indexes of all checkpoint days, in order.
 examples:
   - input: {changes: [5, -2, 4, 1, -10, 20]}
     output: [0, 2, 3, 5]
-    explanation: "Balances are 5, 3, 7, 8, -2, 18. New highs above 0 happen on days 0 (5), 2 (7), 3 (8) and 5 (18)."
+    explanation: "Running balances: 0+5=5, 5-2=3, 3+4=7, 7+1=8, 8-10=-2, -2+20=18. New highs above 0 happen on days 0 (5), 2 (7), 3 (8) and 5 (18)."
   - input: {changes: [-3, -1, 2]}
     output: []
-    explanation: "Balances are -3, -4, -2. None of them is above 0."
+    explanation: "Running balances: 0-3=-3, -3-1=-4, -4+2=-2. Day 2's change is positive, but the balance (-2) is still not above 0, so there are no checkpoints."
 constraints:
   - "0 <= len(changes) <= 100000"
   - "-10000 <= changes[i] <= 10000"

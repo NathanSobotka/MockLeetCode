@@ -60,10 +60,13 @@ def run_migrations_online() -> None:
 def _render_item(type_, obj, autogen_context):
     # Migrations store UTCDateTime as a plain portable DateTime(timezone=True);
     # the UTC re-attach is a read-time concern of the ORM type only.
-    from app.db.base import UTCDateTime
+    # Likewise CompressedJSON is plain bytes on disk; encoding is the ORM type's concern.
+    from app.db.base import CompressedJSON, UTCDateTime
 
     if type_ == "type" and isinstance(obj, UTCDateTime):
         return "sa.DateTime(timezone=True)"
+    if type_ == "type" and isinstance(obj, CompressedJSON):
+        return "sa.LargeBinary()"
     return False
 
 

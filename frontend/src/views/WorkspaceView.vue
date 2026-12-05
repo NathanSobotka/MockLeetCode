@@ -2,7 +2,7 @@
 // Workspace: port of docs/design/bento/AppWorkspace.dc.html, plus the submission-result
 // state (AppResult.dc.html, components/workspace/SubmissionResult.vue) shown after Submit.
 // All existing behaviour is kept; see the notes beside each part.
-import { VueMonacoEditor } from '@guolao/vue-monaco-editor'
+import { CodeEditor as VueMonacoEditor } from '@/components/bento/codeEditor'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { ApiError, api } from '@/api/client'
@@ -15,6 +15,7 @@ import ModeBanner from '@/components/workspace/ModeBanner.vue'
 import SessionStrip from '@/components/workspace/SessionStrip.vue'
 import SubmissionResult from '@/components/workspace/SubmissionResult.vue'
 import TestsCard from '@/components/workspace/TestsCard.vue'
+import { useCodeDraft } from '@/composables/useCodeDraft'
 import { useWorkSession } from '@/composables/useWorkSession'
 import { formatCustomInput, parseCustomInput } from '@/utils/customInput'
 import { VERDICT_LABEL, problemNumber, show } from '@/utils/format'
@@ -70,16 +71,22 @@ const runError = ref<string | null>(null)
 // After Submit the result view replaces the workspace until FIX CODE / BACK TO CODE.
 const showResult = ref(false)
 
-// ---- code drafts: localStorage first, then the last saved attempt, then starter
-const draftKey = computed(() => `mocklc:draft:${props.slug}:${language.value}`)
+// ---- your code: kept in the browser and the database (see composables/useCodeDraft.ts)
 const starter = computed(() => problem.value?.starter_code[language.value] ?? '')
+const draft = useCodeDraft(code)
+let loadedSlug: string | null = null
 
 watch(
   problem,
   (p) => {
     if (!p) return
     starred.value = p.progress.starred
-    code.value = localStorage.getItem(draftKey.value) ?? p.progress.last_code ?? starter.value
+    // Only when a different problem arrives: a refetch of this one (after Finish, say) must not
+    // replace what you are typing.
+    if (p.slug !== loadedSlug) {
+      loadedSlug = p.slug
+      draft.load(p.slug, language.value, starter.value, p.progress)
+    }
     customText.value = formatCustomInput(p.visible_tests.slice(0, 1).map((t) => pick(t.input, paramNames.value)))
     result.value = null
     runError.value = null
@@ -92,15 +99,6 @@ function pick(obj: Record<string, unknown>, keys: string[]) {
   return Object.fromEntries(keys.filter((k) => k in obj).map((k) => [k, obj[k]]))
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | undefined
-watch(code, (v) => {
-  clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    if (problem.value) localStorage.setItem(draftKey.value, v)
-  }, 400)
-})
-onBeforeUnmount(() => clearTimeout(saveTimer))
-
 // Reset and Give Up both ask for a second click within 3 s.
 const confirmReset = ref(false)
 function resetCode() {
@@ -110,8 +108,7 @@ function resetCode() {
     return
   }
   confirmReset.value = false
-  code.value = starter.value
-  localStorage.removeItem(draftKey.value)
+  draft.reset()
 }
 const confirmGiveUp = ref(false)
 const canGiveUp = computed(() => ws.session.value?.status === 'in_progress' && !ws.finishing.value)
@@ -338,7 +335,7 @@ const failingInput = computed(() => {
                   title="Records the maximum struggle score and schedules a review tomorrow" @click="giveUp">
             {{ confirmGiveUp ? 'CLICK AGAIN TO GIVE UP' : 'GIVE UP' }}
           </button>
-          <span class="m mu" style="margin-left: auto">PYTHON 3.12 · AUTOSAVED</span>
+          <span class="m mu" style="margin-left: auto">{{ language === 'sql' ? 'SQL · SQLITE' : 'PYTHON 3.12' }} · AUTOSAVED</span>
         </div>
         <div v-if="ws.finished.value || ws.session.value?.has_passing_submit || ws.error.value" class="strip-wrap">
           <SessionStrip :session="ws.session.value" :finished="ws.finished.value" :finishing="ws.finishing.value"

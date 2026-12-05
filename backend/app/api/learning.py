@@ -15,7 +15,7 @@ from app.db.session import get_db
 from app.learning import service as learning
 from app.learning.config import get_config
 from app.services import history, stats
-from app.services.submissions import ProblemNotFound, get_active_problem, get_or_create_session
+from app.services.submissions import get_active_problem, get_or_create_session
 
 router = APIRouter(prefix="/api")
 
@@ -55,10 +55,7 @@ class OpenSession(BaseModel):
 @router.post("/problems/{slug}/session")
 def open_session(slug: str, body: OpenSession | None = None, db: Session = Depends(get_db)) -> dict:
     """The current in-progress session for this problem (created if needed)."""
-    try:
-        problem = get_active_problem(db, slug)
-    except ProblemNotFound:
-        raise HTTPException(404, f"Problem '{slug}' not found") from None
+    problem = get_active_problem(db, slug)  # 404 via the ProblemNotFound handler (main.py)
     ws = get_or_create_session(db, problem, timed=bool(body and body.timed))
     db.commit()
     return _session_dict(ws, db)

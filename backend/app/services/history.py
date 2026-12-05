@@ -14,6 +14,7 @@ from app.db import models as m
 from app.learning import service as learning
 
 TIERS = ("foundation", "core", "advanced")
+SOLVED = ("solved", "mastered")
 
 
 # ------------------------------------------------------------------ roadmap
@@ -31,11 +32,17 @@ def roadmap(db: Session, track: str = "algorithms") -> dict:
     overview = learning.concept_overview(db)
     owned = _primary_counts(db)
     groups: dict[str, list[dict]] = {t: [] for t in TIERS}
-    per_track: dict[str, dict] = {t: {"track": t, "solved": 0, "total": 0, "concepts": 0} for t in TRACKS}
+    per_track: dict[str, dict] = {}
+
+    def track_summary(t: str) -> dict:
+        return per_track.setdefault(t, {"track": t, "solved": 0, "total": 0, "concepts": 0})
+
+    for t in TRACKS:
+        track_summary(t)
     for c in overview:
         row = rows.get(c["slug"])
         t = row.track if row else "algorithms"
-        per_track.setdefault(t, {"track": t, "solved": 0, "total": 0, "concepts": 0})["concepts"] += 1
+        track_summary(t)["concepts"] += 1
         if t == track:
             # Roadmap counts are a strict breakdown: each problem is counted ONCE, under its main
             # (primary) concept, and only in its own track. So concepts add up to their tier and
@@ -46,17 +53,14 @@ def roadmap(db: Session, track: str = "algorithms") -> dict:
                      "tagged_count": c["problem_count"], "problem_count": total, "solved_count": solved})
     # Track totals count each problem ONCE (by its practice mode). Summing per-concept counts
     # would count a problem tagged with two concepts twice.
-    solved_states = ("solved", "mastered")
     counts = db.execute(
-        select(m.Problem.mode, func.count(m.Problem.id),
-               func.count(m.ProblemProgress.problem_id).filter(m.ProblemProgress.status.in_(solved_states)))
+        select(m.Problem.mode, func.count(m.Problem.id), _solved_count())
         .outerjoin(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
         .where(m.Problem.is_active.is_(True))
         .group_by(m.Problem.mode)
     ).all()
     for mode, total, solved in counts:
-        s = per_track.setdefault(MODE_TRACK.get(mode, "algorithms"), {"track": MODE_TRACK.get(mode, "algorithms"),
-                                                                      "solved": 0, "total": 0, "concepts": 0})
+        s = track_summary(MODE_TRACK.get(mode, "algorithms"))
         s["total"] += total
         s["solved"] += solved
     tiers = []
@@ -72,13 +76,16 @@ def roadmap(db: Session, track: str = "algorithms") -> dict:
     return {"track": track, "tiers": tiers, "tracks": [v for v in per_track.values() if v["concepts"]]}
 
 
+def _solved_count():
+    """COUNT of solved problems in a query that outer-joins ProblemProgress."""
+    return func.count(m.ProblemProgress.problem_id).filter(m.ProblemProgress.status.in_(SOLVED))
+
+
 def _primary_counts(db: Session) -> dict[tuple[str, str], tuple[int, int]]:
     """(concept slug, track) -> (active problems whose PRIMARY concept it is, how many are solved),
     counting only problems that belong to that track (a debug problem never counts for Arrays)."""
-    solved_states = ("solved", "mastered")
     rows = db.execute(
-        select(m.Concept.slug, m.Problem.mode, func.count(m.Problem.id),
-               func.count(m.ProblemProgress.problem_id).filter(m.ProblemProgress.status.in_(solved_states)))
+        select(m.Concept.slug, m.Problem.mode, func.count(m.Problem.id), _solved_count())
         .join(m.ProblemConcept, (m.ProblemConcept.concept_id == m.Concept.id) & m.ProblemConcept.is_primary.is_(True))
         .join(m.Problem, m.Problem.id == m.ProblemConcept.problem_id)
         .outerjoin(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
@@ -94,6 +101,19 @@ def _primary_counts(db: Session) -> dict[tuple[str, str], tuple[int, int]]:
 
 
 # ------------------------------------------------------------------ history list
+
+
+def _row(kind: str, s, slug: str, title: str, difficulty: str, submits: int,
+         last_verdict: str | None, rubric_pct: float | None) -> dict:
+    """One History entry; problem and LLD sessions share every field but the last three."""
+    return {
+        "kind": kind, "id": s.id, "slug": slug, "title": title, "difficulty": difficulty,
+        "status": s.status, "started_at": s.started_at, "ended_at": s.ended_at,
+        "active_seconds": s.active_seconds, "struggle": s.struggle_score,
+        "max_help_level": s.max_help_level, "submits": submits,
+        "last_verdict": last_verdict, "rubric_pct": rubric_pct,
+        "is_review": s.review_item_id is not None,
+    }
 
 
 def _problem_rows(db: Session) -> list[dict]:
@@ -114,14 +134,7 @@ def _problem_rows(db: Session) -> list[dict]:
         # Opening a problem creates a session; skip ones with no real activity.
         if ws.status == "in_progress" and n == 0 and ws.active_seconds < 60:
             continue
-        rows.append({
-            "kind": "problem", "id": ws.id, "slug": slug, "title": title, "difficulty": diff,
-            "status": ws.status, "started_at": ws.started_at, "ended_at": ws.ended_at,
-            "active_seconds": ws.active_seconds, "struggle": ws.struggle_score,
-            "max_help_level": ws.max_help_level, "submits": n,
-            "last_verdict": verdicts.get(last) if last else None, "rubric_pct": None,
-            "is_review": ws.review_item_id is not None,
-        })
+        rows.append(_row("problem", ws, slug, title, diff, n, verdicts.get(last) if last else None, None))
     return rows
 
 
@@ -137,14 +150,7 @@ def _lld_rows(db: Session) -> list[dict]:
         answers = msgs.get(ls.id, 0)
         if ls.status == "in_progress" and answers == 0:
             continue
-        rows.append({
-            "kind": "lld", "id": ls.id, "slug": slug, "title": title, "difficulty": diff,
-            "status": ls.status, "started_at": ls.started_at, "ended_at": ls.ended_at,
-            "active_seconds": ls.active_seconds, "struggle": ls.struggle_score,
-            "max_help_level": ls.max_help_level, "submits": answers,
-            "last_verdict": None, "rubric_pct": ls.rubric_pct,
-            "is_review": ls.review_item_id is not None,
-        })
+        rows.append(_row("lld", ls, slug, title, diff, answers, None, ls.rubric_pct))
     return rows
 
 
@@ -227,12 +233,10 @@ def trends(db: Session, concept_limit: int = 8) -> dict:
         .order_by(func.count().desc()).limit(concept_limit)
     ).all()
     ids = [cid for cid, _ in counts]
-    names = {c.id: (c.slug, c.name) for c in db.scalars(select(m.Concept).where(m.Concept.id.in_(ids)))} if ids else {}
-    series = []
-    for cid in ids:
-        pts = db.scalars(select(m.ConceptScoreHistory).where(m.ConceptScoreHistory.concept_id == cid)
-                         .order_by(m.ConceptScoreHistory.at, m.ConceptScoreHistory.id))
-        slug, name = names[cid]
-        series.append({"slug": slug, "name": name,
-                       "points": [{"at": h.at.isoformat(), "score": round(h.score, 1)} for h in pts]})
-    return {"struggle": points, "concepts": series}
+    names = {cid: (slug, name) for cid, slug, name in db.execute(
+        select(m.Concept.id, m.Concept.slug, m.Concept.name).where(m.Concept.id.in_(ids)))}
+    series = {cid: {"slug": names[cid][0], "name": names[cid][1], "points": []} for cid in ids}
+    for h in db.scalars(select(m.ConceptScoreHistory).where(m.ConceptScoreHistory.concept_id.in_(ids))
+                        .order_by(m.ConceptScoreHistory.at, m.ConceptScoreHistory.id)) if ids else ():
+        series[h.concept_id]["points"].append({"at": h.at.isoformat(), "score": round(h.score, 1)})
+    return {"struggle": points, "concepts": list(series.values())}

@@ -106,7 +106,7 @@ tests:
       expected: [1, 2]
     - input: {arr: [1, 13, 17, 19, 23], k: 7}
       expected: [17, 23]
-    - input: {arr: [1, 29989, 29993], k: 3}
-      expected: [29989, 29993]
+    - input: {arr: [1, 29983, 29989], k: 3}
+      expected: [29983, 29989]
     - input: {arr: [1, 2, 5, 11, 17, 29], k: 9}
       expected: [5, 17]

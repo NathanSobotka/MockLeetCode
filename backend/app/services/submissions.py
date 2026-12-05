@@ -1,6 +1,7 @@
 """Run and Submit: execute code, judge it, save the attempt, update progress."""
 from __future__ import annotations
 
+import asyncio
 from dataclasses import asdict
 from typing import Any
 
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.db import models as m
 from app.services import practice
+from app.services.testcases import load_tests
 from app.db.base import utcnow
 from app.sandbox.checker import NO_EXPECTED, CaseResult, Judgement, judge
 from app.sandbox.service import execute
@@ -94,24 +96,24 @@ async def run_or_submit(
     mode: str,
     custom_inputs: list[dict] | None = None,
 ) -> dict:
-    cases = list(problem.test_cases)
-    if mode == "run":
-        selected = [t for t in cases if t.visibility == "visible"]
-    else:
-        selected = cases
+    selected = load_tests(db, problem.id, "visible" if mode == "run" else None)
     inputs = [t.input for t in selected]
     expected: list[Any] = [t.expected for t in selected]
     hidden_flags = [t.visibility == "hidden" for t in selected]
     custom_flags = [False] * len(selected)
+    custom = custom_inputs if mode == "run" and custom_inputs else []
+    inputs += custom
+    hidden_flags += [False] * len(custom)
+    custom_flags += [True] * len(custom)
 
-    if mode == "run" and custom_inputs:
-        answers = await _reference_answers(db, problem, custom_inputs)
-        inputs += custom_inputs
+    # The user's code doesn't need the reference answers to run, only to be judged, so both
+    # sandboxes start together: a custom Run takes max(user, reference) instead of the sum.
+    user_run = execute(_request(problem, language, code, inputs))
+    if custom:
+        outcome, answers = await asyncio.gather(user_run, _reference_answers(db, problem, custom))
         expected += answers
-        hidden_flags += [False] * len(custom_inputs)
-        custom_flags += [True] * len(custom_inputs)
-
-    outcome = await execute(_request(problem, language, code, inputs))
+    else:
+        outcome = await user_run
     j: Judgement = judge(outcome, inputs, expected, problem.comparator, problem.time_limit_ms)
 
     # ---- persist ------------------------------------------------------------
@@ -119,7 +121,7 @@ async def run_or_submit(
     prog = touch_progress(db, problem)
     now = utcnow()
     prog.last_attempt_at = now
-    prog.last_code = code
+    prog.last_code, prog.code_saved_at = code, now
     prog.attempts_count += 1
 
     failing = None

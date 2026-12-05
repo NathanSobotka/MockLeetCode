@@ -12,6 +12,7 @@ export const router = createRouter({
       component: () => import('@/views/WorkspaceView.vue'),
       props: true,
     },
+    { path: '/interview-prep', name: 'interview-prep', component: () => import('@/views/InterviewPrepView.vue') },
     { path: '/roadmap', name: 'roadmap', component: () => import('@/views/RoadmapView.vue') },
     { path: '/history', name: 'history', component: () => import('@/views/HistoryView.vue') },
     { path: '/learn/:slug', name: 'learn', component: () => import('@/views/LearnView.vue') },

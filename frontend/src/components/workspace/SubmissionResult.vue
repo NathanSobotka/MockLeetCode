@@ -11,7 +11,7 @@ import type { FinishResult, ProblemDetail, RunResult, WorkSessionInfo, Quality }
 import GlassCard from '@/components/bento/GlassCard.vue'
 import ReviewPanel from '@/components/ReviewPanel.vue'
 import QualityCard from './QualityCard.vue'
-import { VERDICT_LABEL, problemNumber, show } from '@/utils/format'
+import { VERDICT_LABEL, problemNumber, show, shortDate } from '@/utils/format'
 import SessionStrip from './SessionStrip.vue'
 
 const props = defineProps<{
@@ -100,7 +100,7 @@ function ago(iso: string) {
   if (mins < 60) return `${mins} MIN AGO`
   if (mins < 24 * 60) return `${Math.floor(mins / 60)} H AGO`
   if (mins < 48 * 60) return 'YESTERDAY'
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }).toUpperCase()
+  return shortDate(iso).toUpperCase()
 }
 const history = computed(() => [...submits.value].reverse().slice(0, 4).map((s) => ({
   n: s.n,

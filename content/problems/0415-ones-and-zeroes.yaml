@@ -16,7 +16,7 @@ examples:
   - input: {strs: ["1", "0"], m: 0, n: 1}
     output: 1
 constraints:
-  - "1 <= len(strs) <= 600; 1 <= len(strs[i]) <= 100; 1 <= m, n <= 100 (m or n may be 0 in tests)"
+  - "1 <= len(strs) <= 600; 1 <= len(strs[i]) <= 100; 0 <= m, n <= 100"
 signature:
   function: find_max_form
   params:

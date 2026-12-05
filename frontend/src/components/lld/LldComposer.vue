@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VueMonacoEditor } from '@guolao/vue-monaco-editor'
+import { CodeEditor as VueMonacoEditor } from '@/components/bento/codeEditor'
 import { computed, ref, watch } from 'vue'
 import { DIAGRAM_TEMPLATE } from '@/lib/mermaidBlocks'
 import { BENTO_EDITOR_OPTIONS, BENTO_THEME, defineBentoTheme } from '@/components/bento/monacoTheme'

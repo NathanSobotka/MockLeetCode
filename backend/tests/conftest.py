@@ -1,5 +1,7 @@
 import functools
 
+from sqlalchemy import event
+
 import pytest
 
 from app.config import get_settings
@@ -38,3 +40,20 @@ def docker_required():
     ok, reason = _docker_ready()
     if not ok:
         pytest.skip(reason)
+
+
+class QueryCounter:
+    """Counts SQL statements sent to the database while active (a regression guard for N+1 loops)."""
+
+    def __init__(self, db):
+        self.engine, self.n = db.get_bind(), 0
+
+    def _count(self, *_):
+        self.n += 1
+
+    def __enter__(self):
+        event.listen(self.engine, "before_cursor_execute", self._count)
+        return self
+
+    def __exit__(self, *_):
+        event.remove(self.engine, "before_cursor_execute", self._count)

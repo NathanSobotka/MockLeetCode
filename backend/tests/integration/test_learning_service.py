@@ -12,6 +12,8 @@ from app.config import BACKEND_DIR
 from app.db import models as m
 from app.db.session import make_engine
 from app.learning import service as svc
+from app.services import stats
+from tests.conftest import QueryCounter
 
 UTC = timezone.utc
 T0 = datetime(2026, 3, 2, 15, 0, tzinfo=UTC)  # Monday 10:00 in New York
@@ -298,3 +300,34 @@ def test_lld_ids_never_collide_with_problem_ids(db):
     assert svc.recommend(db, now=T0)["slug"] == "arr-easy-1"
     assert item(db, "arr-easy-1") is None
     assert [d["item_type"] for d in svc.due_reviews(db, now=T0 + timedelta(days=1))] == ["lld"]
+
+
+# ------------------------------------------------------------------ query budget
+
+
+
+def test_finish_session_query_budget(db):
+    # A give-up on a two-concept problem after an earlier session: scores both concepts,
+    # finds the primary weak and schedules a variant (every branch of finish_session).
+    svc.finish_session(db, session(db, "arr-easy-1"), "gave_up", now=T0)
+    ws = session(db, "win-medium", started=T0 + timedelta(days=1))
+    with QueryCounter(db) as q:
+        result = svc.finish_session(db, ws, "gave_up", now=T0 + timedelta(days=1))
+    assert result.variant_problem_slug is not None and len(result.concepts) == 2
+    # 11 writes + 12 single-purpose reads. Was 30 before concept stats / recent struggles were
+    # batched (window functions) and repeated review-item lookups were removed.
+    assert q.n <= 23, f"finish_session ran {q.n} queries"
+
+
+def test_dashboard_query_budget(db):
+    # Some history to summarise: two finished sessions (one scheduled a variant) and one open.
+    svc.finish_session(db, session(db, "arr-easy-1"), "gave_up", now=T0)
+    svc.finish_session(db, session(db, "win-medium", started=T0 + timedelta(days=1)), "solved",
+                       now=T0 + timedelta(days=1))
+    session(db, "arr-easy-1", started=T0 + timedelta(days=2))
+    with QueryCounter(db) as q:
+        d = stats.dashboard(db, now=T0 + timedelta(days=2))
+    assert d["sessions_total"] == 3 and d["up_next"]
+    # 26 today, and fixed however many problems or sessions exist: no per-card or per-concept
+    # lookups (the cards, solved counts and recent struggles are each one query).
+    assert q.n <= 26, f"dashboard ran {q.n} queries"

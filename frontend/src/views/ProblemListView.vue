@@ -9,11 +9,10 @@ import { useTimedPref } from '@/composables/useTimedPref'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
-import type { ProblemSummary } from '@/api/types'
 import AppHeader from '@/components/bento/AppHeader.vue'
 import GlassCard from '@/components/bento/GlassCard.vue'
 import { useProblemFilters } from '@/composables/useProblemFilters'
-import { problemNumber, shortConcept } from '@/utils/format'
+import { DIFF_COLOR, listStatus, problemNumber, shortConcept } from '@/utils/format'
 
 const PAGE_SIZE = 50
 const { filters, update, toggle, clear } = useProblemFilters()
@@ -80,14 +79,6 @@ function clearAll() {
 }
 
 // ---- rows (the mockup's renderVals colour rules)
-const DIFF_COLOR = { hard: '#C8784E', medium: '#F1E6CF', easy: 'rgba(241,230,207,0.7)' } as const
-function statusOf(p: ProblemSummary) {
-  if (p.due) return { text: 'DUE', color: '#C8784E' }
-  if (p.status === 'mastered') return { text: 'MASTERED', color: '#F1E6CF' }
-  if (p.status === 'solved') return { text: 'SOLVED', color: '#F1E6CF' }
-  if (p.status === 'attempted') return { text: 'TRIED', color: '#C8784E' }
-  return { text: '—', color: 'rgba(241,230,207,0.5)' }
-}
 const rows = computed(() => (data.value?.items ?? []).map((p) => {
   const primary = p.concepts.find((c) => c.primary) ?? p.concepts[0]
   return {
@@ -96,7 +87,7 @@ const rows = computed(() => (data.value?.items ?? []).map((p) => {
     concept: primary ? shortConcept(primary).toUpperCase() : '',
     conceptFull: primary?.name ?? '',
     dc: DIFF_COLOR[p.difficulty],
-    st: statusOf(p),
+    st: listStatus(p),
   }
 }))
 const pages = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0) / PAGE_SIZE)))
@@ -139,8 +130,8 @@ const TRACKS = [
           <p class="m mu" style="margin: 0 0 10px">{{ headline }}&nbsp;</p>
           <h1 class="d" style="margin: 0; font-size: 96px">PROBLEMS.</h1>
         </div>
-        <div role="group" aria-label="Filter by difficulty" class="seg">
-          <button v-for="f in DIFFS" :key="f" type="button" class="seg-btn" :class="{ on: diffOn(f) }"
+        <div role="group" aria-label="Filter by difficulty" class="pill-seg">
+          <button v-for="f in DIFFS" :key="f" type="button" class="pill-seg-btn" :class="{ on: diffOn(f) }"
                   :aria-pressed="diffOn(f)" @click="pickDiff(f)">{{ f }}</button>
         </div>
       </GlassCard>
@@ -180,18 +171,18 @@ const TRACKS = [
 
         <div v-if="panelOpen" id="more-filters" class="more">
           <input v-model="search" type="search" class="search" placeholder="Search titles…" aria-label="Search titles" />
-          <div role="group" aria-label="Filter by status" class="seg">
-            <button v-for="s in STATUSES" :key="s.key" type="button" class="seg-btn"
+          <div role="group" aria-label="Filter by status" class="pill-seg">
+            <button v-for="s in STATUSES" :key="s.key" type="button" class="pill-seg-btn"
                     :class="{ on: filters.status?.includes(s.key) }" :aria-pressed="!!filters.status?.includes(s.key)"
                     @click="toggle('status', s.key)">{{ s.label }}</button>
           </div>
-          <div role="group" aria-label="Filter by source" class="seg">
-            <button v-for="s in SOURCES" :key="s.label" type="button" class="seg-btn"
+          <div role="group" aria-label="Filter by source" class="pill-seg">
+            <button v-for="s in SOURCES" :key="s.label" type="button" class="pill-seg-btn"
                     :class="{ on: filters.source === s.key }" :aria-pressed="filters.source === s.key"
                     @click="update({ source: s.key })">{{ s.label }}</button>
           </div>
-          <div class="seg">
-            <button type="button" class="seg-btn" :class="{ on: !!filters.starred }" :aria-pressed="!!filters.starred"
+          <div class="pill-seg">
+            <button type="button" class="pill-seg-btn" :class="{ on: !!filters.starred }" :aria-pressed="!!filters.starred"
                     @click="update({ starred: !filters.starred || undefined })">★ STARRED</button>
           </div>
           <button v-if="anyActive" type="button" class="btn-secondary btn-sm" @click="clearAll">Clear filters</button>
@@ -253,30 +244,6 @@ const TRACKS = [
   justify-content: space-between;
   gap: 20px;
 }
-.seg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.25);
-}
-.seg-btn {
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  cursor: pointer;
-  font: 600 12px Inter, sans-serif;
-  letter-spacing: 0.1em;
-  background: transparent;
-  color: rgba(241, 230, 207, 0.75);
-}
-.seg-btn.on {
-  background: #f1e6cf;
-  color: #0a0a0b;
-}
-.seg-btn:focus-visible,
 .crow:focus-visible,
 .link-btn:focus-visible {
   outline: 2px solid #c8784e;
@@ -469,13 +436,13 @@ const TRACKS = [
   .title-card h1 {
     font-size: clamp(64px, 18vw, 96px) !important;
   }
-  .seg {
+  .pill-seg {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
     width: 100%;
     border-radius: 26px;
   }
-  .seg-btn {
+  .pill-seg-btn {
     padding: 0 6px;
     font-size: 11px;
     letter-spacing: 0.06em;

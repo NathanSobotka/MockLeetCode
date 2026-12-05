@@ -61,5 +61,8 @@ export const BENTO_EDITOR_OPTIONS = {
   overviewRulerLanes: 0,
   overviewRulerBorder: false,
   hideCursorInOverviewRuler: true,
+  // 'full' applies the language's indent rules (indent after 'for ...:', outdent after 'return'),
+  // like VS Code. This build otherwise used 'brackets', which ignores those rules entirely.
+  autoIndent: 'full' as const,
   scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
 }

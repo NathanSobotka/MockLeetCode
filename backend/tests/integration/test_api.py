@@ -11,7 +11,6 @@ from app.content.sync import sync_all
 from app.db.session import get_db, make_engine
 from app.main import create_app
 
-pytestmark = pytest.mark.sandbox
 
 GOOD = """
 class Solution:
@@ -45,6 +44,9 @@ class Solution:
                 r -= 1
         return [-1, -1]
 """
+
+
+pytestmark = pytest.mark.sandbox
 
 
 @pytest.fixture(scope="module")
@@ -155,11 +157,43 @@ def test_runtime_error_and_tle(client):
 
 
 def test_every_attempt_saved_and_star(client):
-    subs = client.get("/api/problems/pair-to-target/submissions").json()
-    # 1 run + 2 submits (the rejected custom-input request never ran).
-    assert [s["mode"] for s in subs] == ["submit", "submit", "run"]
-    assert subs[0]["code"].strip().startswith("class Solution")
+    # Counts only its own attempts, so it passes whichever other tests ran first (or on
+    # another worker with pytest -n). A rejected request (422) is never stored.
+    url = "/api/problems/pair-to-target"
+    before = len(client.get(f"{url}/submissions").json())
+    client.post(f"{url}/run", json={"code": GOOD})
+    assert client.post(f"{url}/run", json={"code": GOOD, "custom_inputs": [{"x": 1}]}).status_code == 422
+    client.post(f"{url}/submit", json={"code": GOOD})
+    subs = client.get(f"{url}/submissions").json()  # newest first
+    assert len(subs) == before + 2 and [s["mode"] for s in subs[:2]] == ["submit", "run"]
+    assert subs[0]["code"] == GOOD
     r = client.patch("/api/problems/reverse-a-playlist/progress", json={"starred": True}).json()
     assert r["starred"] is True
     lst = client.get("/api/problems", params={"starred": "true"}).json()
     assert [i["slug"] for i in lst["items"]] == ["reverse-a-playlist"]
+
+
+def test_code_autosave_round_trips_with_a_utc_timestamp(client):
+    # The client fixture is shared by the module, so don't assume this problem is untouched.
+    slug = "reverse-a-playlist"
+    r = client.put(f"/api/problems/{slug}/code", json={"code": "class Solution:\n    pass\n"})
+    assert r.status_code == 200
+    p = client.get(f"/api/problems/{slug}").json()["progress"]
+    assert p["last_code"] == "class Solution:\n    pass\n" and p["code_saved_at"] == r.json()["code_saved_at"]
+    assert client.put(f"/api/problems/{slug}/code", json={"code": "x" * (64 * 1024 + 1)}).status_code == 422
+    assert client.put("/api/problems/nope/code", json={"code": ""}).status_code == 404
+
+
+def test_interview_prep_lists_known_problems_in_rank_order_with_companies(client):
+    r = client.get("/api/interview-prep").json()
+    # This module's DB has two problems, both on the list: the more commonly asked one first.
+    items = r["items"]
+    assert [i["slug"] for i in items] == ["reverse-a-playlist", "pair-to-target"]
+    assert items[0]["rank"] < items[1]["rank"]
+    assert items[0]["classic"] == "Reverse Linked List" and items[0]["companies"][0] == "amazon"
+    assert {"number", "title", "difficulty", "status", "concepts", "due"} <= items[0].keys()
+    companies = {c["key"]: c for c in r["companies"]}
+    assert companies["amazon"]["name"] == "Amazon" and companies["amazon"]["count"] == 2
+    counts = [c["count"] for c in r["companies"]]
+    assert counts == sorted(counts, reverse=True)  # most questions first (ties keep the file order)
+    assert companies["adobe"]["count"] == 0

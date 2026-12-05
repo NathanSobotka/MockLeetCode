@@ -10,13 +10,14 @@ from sqlalchemy import (
     Date,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, UTCDateTime, utcnow
+from app.db.base import Base, CompressedJSON, UTCDateTime, utcnow
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -116,13 +117,18 @@ class Problem(Base):
     concepts: Mapped[list[ProblemConcept]] = relationship(
         back_populates="problem", cascade="all, delete-orphan"
     )
+    # lazy="raise": a problem's generated hidden tests can be ~1 MB, so code must query
+    # exactly the rows it needs (see app/services/testcases.py) instead of loading them all.
+    # passive_deletes: the database's ON DELETE CASCADE removes them; the ORM needn't load them.
     test_cases: Mapped[list[TestCase]] = relationship(
-        back_populates="problem", cascade="all, delete-orphan", order_by="TestCase.ordinal"
+        back_populates="problem", cascade="all, delete-orphan", order_by="TestCase.ordinal",
+        lazy="raise", passive_deletes=True,
     )
 
 
 class ProblemConcept(Base):
     __tablename__ = "problem_concepts"
+    __table_args__ = (Index("ix_problem_concepts_concept", "concept_id", "is_primary"),)
 
     problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"), primary_key=True)
     concept_id: Mapped[int] = mapped_column(ForeignKey("concepts.id", ondelete="CASCADE"), primary_key=True)
@@ -134,14 +140,18 @@ class ProblemConcept(Base):
 
 class TestCase(Base):
     __tablename__ = "test_cases"
-    __table_args__ = (CheckConstraint(_in("visibility", VISIBILITIES), name="visibility"),)
+    __table_args__ = (
+        CheckConstraint(_in("visibility", VISIBILITIES), name="visibility"),
+        # Serves "visible tests of problem P, in order" and "count hidden tests of P".
+        Index("ix_test_cases_problem_vis", "problem_id", "visibility", "ordinal"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"), index=True)
+    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
     visibility: Mapped[str] = mapped_column(String(8))
     ordinal: Mapped[int] = mapped_column(Integer)
-    input: Mapped[dict] = mapped_column(JSON)
-    expected: Mapped[object] = mapped_column(JSON)
+    input: Mapped[dict] = mapped_column(CompressedJSON)
+    expected: Mapped[object] = mapped_column(CompressedJSON)
 
     problem: Mapped[Problem] = relationship(back_populates="test_cases")
 
@@ -211,7 +221,10 @@ class ProblemProgress(Base):
     attempts_count: Mapped[int] = mapped_column(Integer, default=0)
     solve_count: Mapped[int] = mapped_column(Integer, default=0)
     best_runtime_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # The latest code in the editor: autosaved while typing (PUT /problems/{slug}/code) and on
+    # every Run/Submit. code_saved_at lets the editor tell it apart from an older browser draft.
     last_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    code_saved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     starred: Mapped[bool] = mapped_column(Boolean, default=False)
     notes_md: Mapped[str] = mapped_column(Text, default="")
 
@@ -222,12 +235,14 @@ class WorkSession(Base):
         CheckConstraint(_in("status", SESSION_STATUSES), name="status"),
         CheckConstraint("max_help_level BETWEEN 0 AND 5", name="help_level"),
         CheckConstraint("confidence IS NULL OR confidence BETWEEN 0 AND 2", name="confidence"),
+        # "the open session for problem P" and "latest sessions of P" (replaces the problem_id index).
+        Index("ix_work_sessions_problem_status", "problem_id", "status", "started_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"), index=True)
-    started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
-    ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+    ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True, index=True)
     last_heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     active_seconds: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(16), default="in_progress", index=True)
@@ -249,13 +264,17 @@ class Submission(Base):
     __table_args__ = (
         CheckConstraint(_in("mode", SUBMIT_MODES), name="mode"),
         CheckConstraint(_in("verdict", VERDICTS), name="verdict"),
+        # Composite indexes replace the single-column ones on their first column.
+        Index("ix_submissions_problem_created", "problem_id", "created_at"),  # attempts list
+        Index("ix_submissions_session_mode", "session_id", "mode", "verdict"),  # failed submits per session
+        Index("ix_submissions_mode_verdict", "mode", "verdict"),  # acceptance rate
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int | None] = mapped_column(
-        ForeignKey("work_sessions.id", ondelete="SET NULL"), nullable=True, index=True
+        ForeignKey("work_sessions.id", ondelete="SET NULL"), nullable=True
     )
-    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"), index=True)
+    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
     language: Mapped[str] = mapped_column(String(16))
     code: Mapped[str] = mapped_column(Text)
     mode: Mapped[str] = mapped_column(String(8))
@@ -331,7 +350,7 @@ class LldSession(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     question_id: Mapped[int] = mapped_column(ForeignKey("lld_questions.id", ondelete="CASCADE"), index=True)
     current_stage: Mapped[str] = mapped_column(String(32), default="clarify")
-    status: Mapped[str] = mapped_column(String(16), default="in_progress")
+    status: Mapped[str] = mapped_column(String(16), default="in_progress", index=True)
     started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     active_seconds: Mapped[int] = mapped_column(Integer, default=0)
@@ -370,6 +389,7 @@ class ReviewItem(Base):
         CheckConstraint(_in("item_type", ITEM_TYPES), name="item_type"),
         CheckConstraint(_in("reason", REVIEW_REASONS), name="reason"),
         CheckConstraint(_in("status", REVIEW_STATUSES), name="status"),
+        Index("ix_review_items_item", "item_type", "item_id", "reason"),  # "the review item of problem P"
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -397,7 +417,7 @@ class ReviewLog(Base):
     review_item_id: Mapped[int] = mapped_column(
         ForeignKey("review_items.id", ondelete="CASCADE"), index=True
     )
-    session_ref: Mapped[str] = mapped_column(String(32))  # "work:<id>" or "lld:<id>"
+    session_ref: Mapped[str] = mapped_column(String(32), index=True)  # "work:<id>" or "lld:<id>"
     struggle_score: Mapped[int] = mapped_column(Integer)
     new_interval_days: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)

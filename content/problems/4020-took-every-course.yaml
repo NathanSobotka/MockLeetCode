@@ -82,7 +82,7 @@ examples:
   - - Sami
   - - Zed
 constraints:
-- Each table has at most 40 rows in the tests.
+- Each table has at most 50 rows in the tests.
 signature:
   tables:
     Students:

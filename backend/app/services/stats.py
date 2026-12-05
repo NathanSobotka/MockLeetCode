@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.db import models as m
@@ -17,36 +17,28 @@ from app.learning import service as learning
 from app.learning.schedule import local_day, start_of_local_day
 
 DIFFS = ("easy", "medium", "hard")
+SOLVED = ("solved", "mastered")
 TRACKED_LISTS = {"blind75": "Blind 75", "neetcode150": "NeetCode 150"}
 
 
 def _solved_counts(db: Session) -> dict:
-    totals = dict(db.execute(
-        select(m.Problem.difficulty, func.count()).where(m.Problem.is_active.is_(True)).group_by(m.Problem.difficulty)
-    ).all())
-    solved = dict(db.execute(
-        select(m.Problem.difficulty, func.count())
-        .join(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
-        .where(m.Problem.is_active.is_(True), m.ProblemProgress.status.in_(("solved", "mastered")))
-        .group_by(m.Problem.difficulty)
-    ).all())
-    attempted = db.scalar(
-        select(func.count()).select_from(m.ProblemProgress)
-        .join(m.Problem, m.Problem.id == m.ProblemProgress.problem_id)
-        .where(m.Problem.is_active.is_(True), m.ProblemProgress.status == "attempted")
-    ) or 0
-    mastered = db.scalar(
-        select(func.count()).select_from(m.ProblemProgress)
-        .join(m.Problem, m.Problem.id == m.ProblemProgress.problem_id)
-        .where(m.Problem.is_active.is_(True), m.ProblemProgress.status == "mastered")
-    ) or 0
-    by_diff = {d: {"solved": solved.get(d, 0), "total": totals.get(d, 0)} for d in DIFFS}
+    """One GROUP BY (difficulty, status) instead of a query per number."""
+    n: Counter = Counter()
+    for diff, status, count in db.execute(
+        select(m.Problem.difficulty, func.coalesce(m.ProblemProgress.status, "new"), func.count())
+        .outerjoin(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
+        .where(m.Problem.is_active.is_(True)).group_by(m.Problem.difficulty, m.ProblemProgress.status)
+    ):
+        n[diff] += count
+        n[status] += count
+        if status in SOLVED:
+            n[(diff, "solved")] += count
     return {
-        "solved": sum(solved.values()),
-        "total": sum(totals.values()),
-        "attempted": attempted,
-        "mastered": mastered,
-        "by_difficulty": by_diff,
+        "solved": n["solved"] + n["mastered"],
+        "total": sum(n[d] for d in DIFFS),
+        "attempted": n["attempted"],
+        "mastered": n["mastered"],
+        "by_difficulty": {d: {"solved": n[(d, "solved")], "total": n[d]} for d in DIFFS},
     }
 
 
@@ -91,9 +83,6 @@ def _streaks(active_days: set[date], today: date) -> tuple[int, int]:
     return current, longest
 
 
-DIFF_RANK = {"easy": 0, "medium": 1, "hard": 2}
-
-
 def _acceptance(db: Session) -> dict:
     """Share of Submits that passed. Runs are free practice and internal errors aren't
     the user's fault, so neither counts."""
@@ -108,24 +97,27 @@ def _acceptance(db: Session) -> dict:
             "pct": round(100 * accepted / submits) if submits else None}
 
 
-def _problem_card(db: Session, p: m.Problem) -> dict:
-    concept = db.scalar(
-        select(m.Concept).join(m.ProblemConcept, m.ProblemConcept.concept_id == m.Concept.id)
-        .where(m.ProblemConcept.problem_id == p.id, m.ProblemConcept.is_primary.is_(True))
-    )
-    return {"id": p.id, "number": p.number, "slug": p.slug, "title": p.title, "difficulty": p.difficulty,
-            "concept": {"slug": concept.slug, "name": concept.name} if concept else None}
+def _cards(db: Session, *where, order_by=(), limit: int | None = None) -> list[dict]:
+    """Problem cards (with the primary concept) in one query: a row per active problem
+    matching `where`. Joins progress so callers can filter or sort on it."""
+    rows = db.execute(
+        select(m.Problem.id, m.Problem.number, m.Problem.slug, m.Problem.title, m.Problem.difficulty,
+               m.Concept.slug, m.Concept.name)
+        .outerjoin(m.ProblemConcept, (m.ProblemConcept.problem_id == m.Problem.id) & m.ProblemConcept.is_primary.is_(True))
+        .outerjoin(m.Concept, m.Concept.id == m.ProblemConcept.concept_id)
+        .outerjoin(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
+        .where(m.Problem.is_active.is_(True), *where).order_by(*order_by).limit(limit)
+    ).all()
+    return [{"id": pid, "number": num, "slug": slug, "title": title, "difficulty": diff,
+             "concept": {"slug": cslug, "name": cname} if cslug else None}
+            for pid, num, slug, title, diff, cslug, cname in rows]
 
 
 def _resume(db: Session) -> dict | None:
     """The unsolved problem the user touched most recently (what "Continue" opens)."""
-    p = db.scalar(
-        select(m.Problem).join(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
-        .where(m.Problem.is_active.is_(True), m.ProblemProgress.status == "attempted")
-        .order_by(func.coalesce(m.ProblemProgress.last_attempt_at, m.ProblemProgress.first_opened_at).desc())
-        .limit(1)
-    )
-    return _problem_card(db, p) if p else None
+    cards = _cards(db, m.ProblemProgress.status == "attempted", limit=1, order_by=(
+        func.coalesce(m.ProblemProgress.last_attempt_at, m.ProblemProgress.first_opened_at).desc(),))
+    return cards[0] if cards else None
 
 
 def _up_next(db: Session, resume: dict | None, recommended: dict | None, limit: int = 3) -> list[dict]:
@@ -141,22 +133,16 @@ def _up_next(db: Session, resume: dict | None, recommended: dict | None, limit: 
 
     add(resume)
     if recommended:
-        add(_problem_card(db, db.scalar(select(m.Problem).where(m.Problem.slug == recommended["slug"]))))
+        add(next(iter(_cards(db, m.Problem.slug == recommended["slug"])), None))
     focus = (recommended or {}).get("concept") or (resume or {}).get("concept")
     if focus and len(out) < limit:
-        queued = set(db.scalars(select(m.ReviewItem.item_id).where(
-            m.ReviewItem.item_type == "problem", m.ReviewItem.status == "active")))
-        rows = db.scalars(
-            select(m.Problem)
-            .join(m.ProblemConcept, (m.ProblemConcept.problem_id == m.Problem.id) & m.ProblemConcept.is_primary.is_(True))
-            .join(m.Concept, m.Concept.id == m.ProblemConcept.concept_id)
-            .outerjoin(m.ProblemProgress, m.ProblemProgress.problem_id == m.Problem.id)
-            .where(m.Problem.is_active.is_(True), m.Concept.slug == focus["slug"],
-                   func.coalesce(m.ProblemProgress.status, "new").in_(("new", "attempted")))
-        ).all()
-        for p in sorted(rows, key=lambda p: (DIFF_RANK.get(p.difficulty, 3), p.id)):
-            if p.id not in queued:
-                add(_problem_card(db, p))
+        # Easiest first; fetch just enough to fill the list even if resume/recommended reappear.
+        easiest = case({"easy": 0, "medium": 1, "hard": 2}, value=m.Problem.difficulty, else_=3)
+        for card in _cards(db, m.Concept.slug == focus["slug"],
+                           func.coalesce(m.ProblemProgress.status, "new").in_(("new", "attempted")),
+                           m.Problem.id.not_in(learning.queued_problem_ids(db)),
+                           order_by=(easiest, m.Problem.id), limit=limit + len(out)):
+            add(card)
     return out
 
 
@@ -230,7 +216,7 @@ def progress(db: Session, now: datetime | None = None, weeks: int = 12) -> dict:
     for key, label in TRACKED_LISTS.items():
         in_list = [st for lst, st in rows if key in (lst or [])]
         lists.append({"key": key, "name": label, "total": len(in_list),
-                      "solved": sum(1 for st in in_list if st in ("solved", "mastered"))})
+                      "solved": sum(1 for st in in_list if st in SOLVED)})
 
     return {
         "today": today.isoformat(),

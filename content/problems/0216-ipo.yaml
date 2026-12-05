@@ -15,7 +15,7 @@ description: |
 examples:
   - input: {k: 2, w: 0, profits: [2, 5, 3], capital: [0, 2, 1]}
     output: 7
-    explanation: "Do project 0 (capital 2), then project 1 (capital 7)."
+    explanation: "Project 0 needs capital 0: do it, and your capital becomes 0 + 2 = 2. Project 1 needs 2: do it, and your capital becomes 2 + 5 = 7."
   - input: {k: 1, w: 0, profits: [9], capital: [1]}
     output: 0
     explanation: Nothing is affordable.

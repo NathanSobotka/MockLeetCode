@@ -128,17 +128,19 @@ def sync_all(db: Session, content_dir: Path, mode: str | None = None, force: boo
     summary = SyncSummary()
     concept_ids = sync_concepts(db, content_dir)
     concept_slugs = set(concept_ids)
-    hashes = {p.slug: p.content_hash for p in db.scalars(select(m.Problem))}
+    # hash -> (slug, number): a dict lookup per file, and only three columns read.
+    known = {h: (slug, num) for slug, h, num in db.execute(
+        select(m.Problem.slug, m.Problem.content_hash, m.Problem.number))}
     seen_slugs: set[str] = set()
 
     for path in problem_files(content_dir):
         if only and only not in path.stem:
             continue
-        h = file_hash(path)
-        known_slug = next((s for s, hh in hashes.items() if hh == h), None)
+        known_slug, known_number = known.get(file_hash(path), (None, None))
         if known_slug and not force:
-            # Content unchanged, but the number column may be new (or the file renamed).
-            db.execute(update(m.Problem).where(m.Problem.slug == known_slug).values(number=file_number(path)))
+            # Content unchanged, but the file may have been renamed to a new number.
+            if known_number != file_number(path):
+                db.execute(update(m.Problem).where(m.Problem.slug == known_slug).values(number=file_number(path)))
             seen_slugs.add(known_slug)
             summary.unchanged.append(known_slug)
             continue
@@ -155,9 +157,10 @@ def sync_all(db: Session, content_dir: Path, mode: str | None = None, force: boo
         db.commit()
 
     if not only:
-        for p in db.scalars(select(m.Problem).where(m.Problem.is_active.is_(True))):
-            if p.slug not in seen_slugs:
-                p.is_active = False
-                summary.deactivated.append(p.slug)
+        gone = list(db.scalars(select(m.Problem.slug).where(
+            m.Problem.is_active.is_(True), m.Problem.slug.not_in(seen_slugs))))
+        if gone:
+            db.execute(update(m.Problem).where(m.Problem.slug.in_(gone)).values(is_active=False))
+        summary.deactivated += gone
     db.commit()
     return summary
