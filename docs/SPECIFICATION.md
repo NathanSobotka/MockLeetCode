@@ -1,14 +1,14 @@
 # MockLeetCode: Requirements Specification
 
-Version 1.0 (2026-12-05). This document is the single statement of **what the app must do**,
+Version 1.1 (2026-12-05; 1.1 adds REQ-EDIT-08 and REQ-NF-07). This document is the single statement of **what the app must do**,
 gathered from the README, CLAUDE.md and every request made while building it. Each requirement
 has an ID, a testable "shall" statement, and the way it is verified:
 
-- **BB-UI**: black-box test through the browser (Playwright, `frontend/e2e/requirements/`).
+- **BB-UI**: black-box test through the browser (Playwright, `frontend/requirements/*.req.ts` and `frontend/e2e/`).
 - **BB-API**: black-box test through HTTP only (`backend/tests/blackbox/`, a real server process).
 - **WB**: white-box test (unit/integration tests that import the code).
 - **CT**: content validation (`python -m app.content validate`, `python -m app.content.audit`).
-- **ENV**: the environment check (`python -m scripts.doctor`).
+- **ENV**: the environment check (`python scripts/doctor.py`, from `backend/`).
 - **INS**: inspection (read the code or docs; not automatable).
 
 The pass/fail result of every requirement is in `docs/BLACKBOX-REPORT.md` (the traceability
@@ -101,7 +101,7 @@ Values come from `backend/app/learning/config.yaml`.
 | REQ-PREP-01 | An "Interview Prep" item in the top navigation shall open `/interview-prep`. | BB-UI |
 | REQ-PREP-02 | The page shall list the 110 most commonly reported interview questions, ranked (#1 = most common). | BB-UI, BB-API |
 | REQ-PREP-03 | Each question shall show the companies it is reported at; the first, highlighted tag is the company that asks it most. A question may list several companies. | BB-UI, BB-API |
-| REQ-PREP-04 | When the app's title differs from the interview name, the row shall show "ASKED AS: <classic name>". | BB-UI |
+| REQ-PREP-04 | When the app's title differs from the interview name, the row shall show "ASKED AS: <classic name>". The classic name shall describe the same task (reviewed by hand; a variant says so, e.g. "Kth Largest Element in an Array (variant: return all k largest)"). The difficulty shown is the problem's own, so the two cannot disagree. | BB-UI, INS |
 | REQ-PREP-05 | You shall be able to filter by company and by difficulty; filters live in the URL (survive reload). | BB-UI |
 | REQ-PREP-06 | Each company shall show how many of its questions you have solved. | BB-UI, BB-API |
 | REQ-PREP-07 | Clicking a question shall open the normal workspace; progress is shared with the Problems page. | BB-UI |
@@ -131,6 +131,7 @@ Values come from `backend/app/learning/config.yaml`.
 | REQ-EDIT-05 | Indentation shall be 4 spaces; Tab/Shift+Tab indent and dedent. | BB-UI |
 | REQ-EDIT-06 | The SQL editor (Databases track) shall not apply the Python indent rules. | BB-UI |
 | REQ-EDIT-07 | The code editor (Monaco) shall load only on editor pages; other pages shall not download it. | BB-UI |
+| REQ-EDIT-08 | Pasting several lines of Python shall place the block at the cursor's level and keep its own nesting (e.g. an unindented `for` loop pasted into a method body lands inside it, its body one level deeper). | BB-UI, WB |
 
 ### 3.8 AI features (REQ-AI)
 
@@ -181,6 +182,7 @@ Values come from `backend/app/learning/config.yaml`.
 | REQ-NF-04 | The initial JavaScript bundle shall stay small (Monaco excluded, ~150 KB). | ENV |
 | REQ-NF-05 | Pages shall load and API calls on the problem list respond in under 1 s on the full catalogue. | BB-API |
 | REQ-NF-06 | Setup shall be checkable with one command that reports PASS/FAIL per component without printing secrets. | ENV |
+| REQ-NF-07 | When the backend is unreachable, pages and buttons shall say so in one plain message ("Could not reach the server. Is the backend running?"), never a raw browser or proxy error such as "Failed to fetch" or "Bad Gateway". | BB-UI, WB |
 
 ## 5. Known limitations (accepted)
 
@@ -193,6 +195,9 @@ Values come from `backend/app/learning/config.yaml`.
   they rely on their 8+ hand-written hidden tests.
 - **Editor dedent (REQ-EDIT-04)** works one level at a time relative to the line above, like
   VS Code's built-in rules.
+- **Pasted code (REQ-EDIT-08)** is placed by the first pasted line and the indent rules; the
+  editor cannot know where a block copied from an unusual depth "should" go beyond that, so a
+  rare paste may still need one Tab or Shift+Tab.
 
 ## 6. Out of scope
 Accounts and logins, multi-user, contests, community solutions, mobile, languages beyond Python/SQL,

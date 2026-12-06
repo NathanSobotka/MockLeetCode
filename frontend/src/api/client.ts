@@ -40,11 +40,27 @@ export class ApiError extends Error {
 
 /** `quiet`: a write that changes nothing other pages show (the editor autosave), so cached
  * queries stay fresh. */
+/** Shown wherever a call fails because the backend isn't there (one message, every page). */
+export const SERVER_DOWN = 'Could not reach the server. Is the backend running? (uvicorn on :8000)'
+
 async function request<T>(path: string, init?: RequestInit, { quiet = false } = {}): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  })
+  let res: Response
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    })
+  } catch {
+    // The request never got an answer (the dev server itself is down): fetch says only
+    // "Failed to fetch", which tells a student nothing.
+    throw new ApiError(0, SERVER_DOWN)
+  }
+  // Vite's proxy answers 502 (text/plain) when the backend behind it is stopped; a gateway may
+  // say 503/504. Our backend's own errors are always JSON (a 503 "no AI key" included), so a
+  // non-JSON gateway status means the backend isn't reachable.
+  if ([502, 503, 504].includes(res.status) && !(res.headers.get('Content-Type') ?? '').includes('json')) {
+    throw new ApiError(res.status, SERVER_DOWN)
+  }
   if (!res.ok) {
     let detail = res.statusText
     let code: string | null = null

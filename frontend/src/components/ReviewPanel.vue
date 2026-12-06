@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ApiError, api } from '@/api/client'
+import { ApiError, SERVER_DOWN, api } from '@/api/client'
 import type { CodeReview, Quality } from '@/api/types'
 import MarkdownView from './MarkdownView.vue'
 import RubricView from './RubricView.vue'
@@ -22,7 +22,7 @@ async function load(force = false) {
     review.value = await api.review(props.submissionId, force)
     if (review.value.kind === 'rubric' && review.value.quality) emit('quality', review.value.quality)
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : 'Could not reach the server.'
+    error.value = e instanceof ApiError ? e.message : SERVER_DOWN
   } finally {
     loading.value = false
   }

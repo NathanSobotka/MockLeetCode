@@ -51,7 +51,7 @@ problems:
   - {slug: lowest-common-ancestor-of-a-binary-tree, companies: [meta, amazon, microsoft, linkedin]}
   - {slug: reverse-a-playlist, classic: Reverse Linked List, companies: [amazon, microsoft, apple, google]}
   - {slug: merge-two-sorted-lists, companies: [amazon, microsoft, apple, google]}
-  - {slug: k-loudest-readings, classic: Kth Largest Element in an Array, companies: [meta, amazon, google, microsoft]}
+  - {slug: k-loudest-readings, classic: "Kth Largest Element in an Array (variant: return all k largest)", companies: [meta, amazon, google, microsoft]}
   - {slug: subarray-sum-equals-k, companies: [meta, google, amazon]}
   - {slug: minimum-remove-to-make-valid-parentheses, companies: [meta, amazon, bloomberg]}
   - {slug: valid-palindrome-ii, companies: [meta, microsoft]}

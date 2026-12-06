@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import { ApiError, api } from '@/api/client'
+import { ApiError, SERVER_DOWN, api } from '@/api/client'
 import type { ChatState } from '@/api/types'
 import MarkdownView from './MarkdownView.vue'
 
@@ -49,7 +49,7 @@ async function send() {
     state.value = await api.sendChat(props.sessionId, text, props.code)
   } catch (e) {
     draft.value = text // give the message back so it isn't lost
-    error.value = e instanceof ApiError ? e.message : 'Could not reach the server.'
+    error.value = e instanceof ApiError ? e.message : SERVER_DOWN
   } finally {
     pending.value = null
     busy.value = false

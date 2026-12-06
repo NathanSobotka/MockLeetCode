@@ -51,13 +51,44 @@ def _fn_spec(**over):
     ({"description": "Return the the sum of `nums`."}, "text"),
     ({"description": "Return the sum."}, "text"),                                # `nums` never named
     ({"constraints": ["1 <= len(values) <= 5"]}, "text"),                        # not a parameter
+    ({"description": "Return the sum of `nums` and recieve a prize."}, "text"),  # misspelling
+    ({"description": "Return the sum of `nums` (see Example 2."}, "text"),       # bracket + Example 2 of 1
+    ({"description": "Sum `nums`, counting letters and digits.",
+      "examples": [{"input": {"nums": [1, 2]}, "output": 3, "explanation": "Only letters count."}]}, "text"),
 ])
 def test_consistency_catches(over, check):
     assert check in {c for c, _, _ in consistency.check(_fn_spec(**over))}
 
 
 def test_consistency_accepts_a_clean_problem():
-    assert consistency.check(_fn_spec(constraints=["2 <= len(nums) <= 5"])) == []
+    # Wording that must NOT be flagged: a half-open interval, a quoted bracket, a rule restated
+    # with a line break in the middle ("letters and\ndigits").
+    clean = _fn_spec(constraints=["2 <= len(nums) <= 5"],
+                     description="Sum `nums` over [0, n), keeping letters and\ndigits; a \"]\" is text.",
+                     examples=[{"input": {"nums": [1, 2]}, "output": 3, "explanation": "Keep letters and digits."}])
+    assert consistency.check(clean) == []
+
+
+def _sql_spec(query, comparator="exact", description="List the names, in name order."):
+    rows = [[1, "b"], [2, "a"], [3, "a"]]
+    return {
+        "slug": "fake-sql", "kind": "sql", "comparator": comparator, "description": description,
+        "constraints": [], "signature": {"tables": {"People": ["id INTEGER PRIMARY KEY", "name TEXT"]}},
+        "reference_solution": {"sql": query},
+        "examples": [{"input": {"People": rows}, "output": None}], "tests": {"visible": [], "hidden": []},
+    }
+
+
+@pytest.mark.parametrize("spec, problem", [
+    (_sql_spec("SELECT id, name FROM People ORDER BY name, id"), None),        # fully ordered
+    (_sql_spec("SELECT id, name FROM People ORDER BY name"), "insertion"),     # tie between the two "a"s
+    (_sql_spec("SELECT name FROM People", "unordered", "Return the names in any order."), None),
+    (_sql_spec("SELECT name FROM People", "unordered", "Return the names."), "doesn't say"),
+])
+def test_sql_row_order_checks(spec, problem):
+    spec["examples"][0]["output"] = [[0, ""], [0, ""]]  # two rows: order matters for `exact`
+    found = [d for c, _, d in consistency.check(spec) if c == "sql"]
+    assert (problem is None and not found) or any(problem in d for d in found), found
 
 
 @pytest.mark.parametrize("level, ok", [

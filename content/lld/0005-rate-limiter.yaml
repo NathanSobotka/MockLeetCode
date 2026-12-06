@@ -10,7 +10,8 @@ prompt: |
   message telling the client when to retry. Different plans (free, pro) have different
   limits, and some endpoints are more expensive than others.
 
-  Design it as a library that the API server calls before handling each request.
+  Design it as a library that the API server calls before handling each request: the classes
+  and their interactions, not a database or a UI.
   Start by asking clarifying questions.
 
 stages:

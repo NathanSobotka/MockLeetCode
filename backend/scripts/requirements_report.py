@@ -65,7 +65,8 @@ MAP: list[tuple[str, list[str]]] = [
     ("test_sql_api.py", ["REQ-PROB-12"]),
     # frontend unit (vitest)
     ("useCodeDraft.test.ts", ["REQ-SAVE-04", "REQ-SAVE-05"]),
-    ("pythonEditing.test.ts", ["REQ-EDIT-01", "REQ-EDIT-02", "REQ-EDIT-04"]),
+    ("pythonEditing.test.ts", ["REQ-EDIT-01", "REQ-EDIT-02", "REQ-EDIT-04", "REQ-EDIT-08"]),
+    ("client.test.ts", ["REQ-NF-07", "REQ-AI-05"]),
     ("SettingsView.test.ts", ["REQ-SET-01", "REQ-AI-04"]),
     ("DashboardView.test.ts", ["REQ-DASH-01"]),
     ("ProgressView.test.ts", ["REQ-PROG-01"]),
@@ -196,8 +197,14 @@ def main() -> None:
             by_req[rid].append((suite, name, status))
 
     doctor = (V / "doctor.txt").read_text(encoding="utf-8", errors="replace") if (V / "doctor.txt").exists() else ""
-    audit_line, validate_line = tail(V / "audit.txt"), tail(V / "validate.txt", 2).splitlines()[0]
-    ct_ok = "0 constraint findings" in audit_line and "0 consistency findings" in audit_line and "622/622" in validate_line
+    # Find the summary lines by their wording, not their position (the validator may print a
+    # blank line or a timing line after the summary), and accept any "N/N problems valid".
+    audit_line = tail(V / "audit.txt")
+    validate_text = (V / "validate.txt").read_text(encoding="utf-8", errors="replace") if (V / "validate.txt").exists() else ""
+    m = re.search(r"^\s*(\d+)/(\d+) problems valid.*$", validate_text, re.MULTILINE)
+    validate_line = m.group(0) if m else "(no validation summary found)"
+    ct_ok = "0 constraint findings" in audit_line and "0 consistency findings" in audit_line \
+        and bool(m) and m.group(1) == m.group(2)
 
     rows, counts = [], defaultdict(int)
     for rid, (text, method) in reqs.items():

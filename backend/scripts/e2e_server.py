@@ -11,6 +11,12 @@
 problems, copy ALL content from data/app.db (read only, SQLite backup API) and then empty every
 table that holds your activity, so the pages show the full catalogue and none of your history.
 
+--no-ai (black-box test of REQ-AI-05, "everything works without AI"): instead of the offline fake,
+select a real provider with no key, so every AI call takes the genuine "not set up" path. Gemini
+is used because, with a blank key, it fails inside build_provider before any network call.
+(Claude would not: its SDK treats an empty key as a key and sends the request, with your code,
+to get a 401 back. Nothing may leave the machine in a test.)
+
 Usage (from backend/):  .venv/Scripts/python scripts/e2e_server.py [--port 8100] [--demo]
 Playwright starts it for you (frontend/playwright.e2e.config.ts).
 """
@@ -59,6 +65,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8100)
     ap.add_argument("--demo", action="store_true", help="all content from data/app.db, no activity")
+    ap.add_argument("--no-ai", action="store_true", help="a real AI provider with no key (fails offline)")
     args = ap.parse_args()
 
     # Playwright stops this process by killing it, so the cleanup at the bottom may not run:
@@ -80,7 +87,8 @@ def main() -> int:
     os.environ.update(
         DATABASE_URL=f"sqlite:///{db.as_posix()}",
         SANDBOX_MODE="local",
-        LLM_PROVIDER="fake",
+        LLM_PROVIDER="gemini" if args.no_ai else "fake",
+        LLM_MODEL="",
         ANTHROPIC_API_KEY="",
         OPENAI_API_KEY="",
         GEMINI_API_KEY="",

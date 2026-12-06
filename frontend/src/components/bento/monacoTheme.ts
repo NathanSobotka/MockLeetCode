@@ -64,5 +64,10 @@ export const BENTO_EDITOR_OPTIONS = {
   // 'full' applies the language's indent rules (indent after 'for ...:', outdent after 'return'),
   // like VS Code. This build otherwise used 'brackets', which ignores those rules entirely.
   autoIndent: 'full' as const,
+  // Re-indent pasted code with the same rules: a block copied with no indentation lands at the
+  // cursor's level and keeps its own nesting (REQ-EDIT-08). Off by default in Monaco (and in VS
+  // Code), and 'full' alone doesn't turn it on: only the first pasted line was placed, the rest
+  // stayed at column 0. Languages without indent rules (SQL) are left as pasted.
+  autoIndentOnPaste: true,
   scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
 }

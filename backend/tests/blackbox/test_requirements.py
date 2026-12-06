@@ -367,3 +367,29 @@ def test_REQ_NF_05_pages_answer_within_a_second(api, path):
     t0 = time.perf_counter()
     assert api.get(path).status_code == 200
     assert time.perf_counter() - t0 < 1.0
+
+
+# ------------------------------------------------------------------ 3.8 without any AI
+
+
+def test_REQ_AI_05_everything_but_ai_works_without_a_key_and_ai_says_how_to_set_one_up(api_no_ai):
+    """Error guessing: the app on a machine with no AI key at all (server started with --no-ai)."""
+    api = api_no_ai
+    assert api.get("/llm/status").json()["key_configured"] is False
+    # Practice works: open, run, submit.
+    sid = session(api, "climbing-stairs")
+    assert api.get("/problems/climbing-stairs").status_code == 200
+    assert run(api, "climbing-stairs", reference("climbing-stairs"))["verdict"] == "passed"
+    ok = submit(api, "climbing-stairs", reference("climbing-stairs"))
+    assert ok["verdict"] == "passed"
+    # Each AI feature answers with a clear "not set up" error (never a crash, never a hang),
+    # naming the .env variable to set. 503 = the service isn't available, code "llm".
+    for r in (api.post(f"/sessions/{sid}/help/next", json={}),
+              api.post(f"/sessions/{sid}/chat", json={"message": "hint?", "code": ""}),
+              api.post(f"/submissions/{ok['submission_id']}/review", json={})):
+        assert r.status_code == 503, (r.status_code, r.text)
+        detail = r.json()["detail"]
+        assert detail["code"] == "llm" and "GEMINI_API_KEY" in detail["message"] and ".env" in detail["message"]
+    # ...and the attempt still finishes normally, with a score and a review date.
+    assert finish(api, sid, confidence=2)["interval_days"] > 0
+    assert api.get("/dashboard").status_code == 200

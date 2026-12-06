@@ -8,6 +8,7 @@ contains a Mermaid class diagram.
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -50,6 +51,19 @@ class LldSpec(_Strict):
     hints: dict[int, str]
     new_requirement: str = Field(min_length=20)
     reference_design: str = Field(min_length=100)
+
+    @field_validator("prompt")
+    @classmethod
+    def _software_scope(cls, v: str) -> str:
+        # Low-level design in interviews is software class design. Each prompt says so, so the
+        # student doesn't spend the session on tables or screens, and the AI interviewer (which
+        # reads the prompt) keeps them on classes too.
+        text = " ".join(v.lower().split())
+        if not re.search(r"\bclass(es)?\b", text) or not re.search(r"\bnot (a |the )?database\b", text) \
+                or not re.search(r"\b(a|the) ui\b", text):
+            raise ValueError("prompt must set the software scope: name the classes, and say "
+                             "'not a database or a UI'")
+        return v
 
     @field_validator("stages")
     @classmethod

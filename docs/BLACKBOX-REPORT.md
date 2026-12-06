@@ -5,16 +5,16 @@ results; do not edit by hand. Requirements: `docs/SPECIFICATION.md`.
 
 ## Summary
 
-**75 PASS, 0 FAIL, 3 INSPECTED, 0 NOT COVERED** of 78 requirements.
+**77 PASS, 0 FAIL, 3 INSPECTED, 0 NOT COVERED** of 80 requirements.
 
 | Suite | Passed | Failed | Skipped |
 |---|---|---|---|
-| pytest | 982 | 0 | 26 |
-| vitest | 143 | 0 | 0 |
-| e2e | 17 | 0 | 0 |
-| browser-req | 9 | 0 | 0 |
+| pytest | 991 | 0 | 26 |
+| vitest | 151 | 0 | 0 |
+| e2e | 19 | 0 | 0 |
+| browser-req | 11 | 0 | 0 |
 
-- Content validation: `622/622 problems valid  (1095.7s)`
+- Content validation: `622/622 problems valid  (1073.1s)`
 - Content audit: `1096 constraint checks, 0 unparsed; 478 explanations; 0 constraint findings, 55 explanation flags, 0 consistency findings`
 - Environment check: `19 passed, 1 warnings, 0 failed`
 
@@ -43,8 +43,8 @@ Your practice database is never written by any test.
 |---|---|---|---|
 | REQ-PROB-01 | PASS | BB-API, CT | 1/1 tests (pytest); content validation + audit |
 | REQ-PROB-02 | PASS | BB-UI | 7/7 tests (browser-req, pytest, vitest) |
-| REQ-PROB-03 | PASS | BB-UI, CT | 25/25 tests (pytest); content validation + audit |
-| REQ-PROB-04 | PASS | CT | 647/647 tests (pytest); content validation + audit |
+| REQ-PROB-03 | PASS | BB-UI, CT | 32/32 tests (pytest); content validation + audit |
+| REQ-PROB-04 | PASS | CT | 654/654 tests (pytest); content validation + audit |
 | REQ-PROB-05 | PASS | CT, BB-API | 624/624 tests (pytest); content validation + audit |
 | REQ-PROB-06 | PASS | BB-UI, BB-API | 2/2 tests (e2e, pytest) |
 | REQ-PROB-07 | PASS | BB-API | 17/17 tests (e2e, pytest) |
@@ -74,7 +74,7 @@ Your practice database is never written by any test.
 | REQ-PREP-01 | PASS | BB-UI | 1/1 tests (browser-req) |
 | REQ-PREP-02 | PASS | BB-UI, BB-API | 3/3 tests (browser-req, pytest) |
 | REQ-PREP-03 | PASS | BB-UI, BB-API | 4/4 tests (browser-req, e2e, pytest) |
-| REQ-PREP-04 | PASS | BB-UI | 1/1 tests (browser-req) |
+| REQ-PREP-04 | PASS | BB-UI, INS | 1/1 tests (browser-req) |
 | REQ-PREP-05 | PASS | BB-UI | 2/2 tests (browser-req, e2e) |
 | REQ-PREP-06 | PASS | BB-UI, BB-API | 2/2 tests (browser-req, pytest) |
 | REQ-PREP-07 | PASS | BB-UI | 3/3 tests (browser-req, e2e, pytest) |
@@ -87,21 +87,22 @@ Your practice database is never written by any test.
 | REQ-SAVE-05 | PASS | BB-API | 10/10 tests (pytest, vitest) |
 | REQ-SAVE-06 | PASS | BB-UI | 1/1 tests (browser-req) |
 | REQ-SAVE-07 | PASS | BB-API, WB | 2/2 tests (pytest) |
-| REQ-EDIT-01 | PASS | BB-UI, WB | 41/41 tests (e2e, vitest) |
-| REQ-EDIT-02 | PASS | BB-UI, WB | 41/41 tests (e2e, vitest) |
+| REQ-EDIT-01 | PASS | BB-UI, WB | 46/46 tests (e2e, vitest) |
+| REQ-EDIT-02 | PASS | BB-UI, WB | 46/46 tests (e2e, vitest) |
 | REQ-EDIT-03 | PASS | BB-UI | 2/2 tests (e2e) |
-| REQ-EDIT-04 | PASS | BB-UI, WB | 41/41 tests (e2e, vitest) |
-| REQ-EDIT-05 | PASS | BB-UI | 1/1 tests (e2e) |
+| REQ-EDIT-04 | PASS | BB-UI, WB | 46/46 tests (e2e, vitest) |
+| REQ-EDIT-05 | PASS | BB-UI | 2/2 tests (e2e) |
 | REQ-EDIT-06 | PASS | BB-UI | 1/1 tests (e2e) |
 | REQ-EDIT-07 | PASS | BB-UI | 1/1 tests (browser-req) |
+| REQ-EDIT-08 | PASS | BB-UI, WB | 45/45 tests (e2e, vitest) |
 | REQ-AI-01 | PASS | BB-API (fake provider) | 18/18 tests (e2e, pytest) |
 | REQ-AI-02 | PASS | BB-API, WB | 18/18 tests (e2e, pytest) |
 | REQ-AI-03 | PASS | BB-API, BB-UI | 8/8 tests (e2e, pytest) |
 | REQ-AI-04 | PASS | BB-UI, WB | 29/29 tests (e2e, pytest, vitest) |
-| REQ-AI-05 | PASS | BB-UI, BB-API | 5/5 tests (e2e, pytest) |
+| REQ-AI-05 | PASS | BB-UI, BB-API | 10/10 tests (browser-req, e2e, pytest, vitest) |
 | REQ-AI-06 | PASS | BB-API, ENV | 5/5 tests (e2e, pytest); doctor PASS |
-| REQ-LLD-01 | PASS | BB-API, CT | 19/19 tests (pytest); content validation + audit |
-| REQ-LLD-02 | PASS | CT, BB-UI | 19/19 tests (e2e, pytest); content validation + audit |
+| REQ-LLD-01 | PASS | BB-API, CT | 20/20 tests (pytest); content validation + audit |
+| REQ-LLD-02 | PASS | CT, BB-UI | 20/20 tests (e2e, pytest); content validation + audit |
 | REQ-LLD-03 | PASS | WB | 13/13 tests (e2e, pytest) |
 | REQ-DASH-01 | PASS | BB-UI, BB-API | 6/6 tests (browser-req, pytest, vitest) |
 | REQ-DASH-02 | PASS | BB-UI | 2/2 tests (e2e) |
@@ -119,6 +120,7 @@ Your practice database is never written by any test.
 | REQ-NF-04 | PASS | ENV | 1/1 tests (browser-req) |
 | REQ-NF-05 | PASS | BB-API | 5/5 tests (pytest) |
 | REQ-NF-06 | PASS | ENV | doctor PASS |
+| REQ-NF-07 | PASS | BB-UI, WB | 4/4 tests (browser-req, vitest) |
 
 ## Failures
 

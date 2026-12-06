@@ -9,7 +9,7 @@ prompt: |
   detect check, checkmate and stalemate, and record the move history so a game can be replayed.
   Special moves (castling, en passant, pawn promotion) must be supported.
 
-  Focus on the game model and move validation, not the network or the UI.
+  Focus on the game model's classes and move validation, not a database, the network or the UI.
   Start by asking clarifying questions.
 
 stages:

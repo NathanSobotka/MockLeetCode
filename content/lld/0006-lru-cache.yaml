@@ -9,7 +9,7 @@ prompt: |
   When the cache is full and a new key is added, the least recently used entry is evicted.
   Entries may also expire after a time-to-live. The service is multi-threaded.
 
-  Design the classes and their interactions; you may sketch key methods.
+  Design the classes and their interactions, not a database or a UI; you may sketch key methods.
   Start by asking clarifying questions.
 
 stages:

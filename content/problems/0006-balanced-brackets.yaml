@@ -16,7 +16,7 @@ examples:
     output: true
   - input: {snippet: "([)]"}
     output: false
-    explanation: "The ] arrives while ( is still the most recent open bracket."
+    explanation: "The \"]\" arrives while \"(\" is still the most recent open bracket."
   - input: {snippet: "(("}
     output: false
 constraints:

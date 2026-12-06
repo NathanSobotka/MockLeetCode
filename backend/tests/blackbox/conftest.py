@@ -10,7 +10,8 @@ none of your activity, and runs with SANDBOX_MODE=local and the offline fake AI 
 network, nothing billed). Your practice data is never written.
 
 Each pytest-xdist worker gets its own server on its own port (8140 + worker number), so tests in
-different workers never share state. Inside one worker tests do share a server, so every test
+different workers never share state. `api_no_ai` is a second server without any AI configured
+(8160 + worker), for the "works without AI" requirement. Inside one worker tests do share a server, so every test
 uses its own problems and only asserts on what it did itself.
 """
 from __future__ import annotations
@@ -19,6 +20,7 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 import httpx
@@ -28,18 +30,14 @@ BACKEND = Path(__file__).resolve().parents[2]
 REAL_DB = BACKEND.parent / "data" / "app.db"
 
 
-@pytest.fixture(scope="session")
-def api() -> httpx.Client:
+def _server(port: int, *flags: str):
+    """Start scripts/e2e_server.py --demo on `port`, yield an httpx client for it, stop it after."""
     if not REAL_DB.exists():
         pytest.skip("black-box tests copy content from data/app.db, which doesn't exist yet")
-    worker = os.environ.get("PYTEST_XDIST_WORKER", "gw0")
-    port = 8140 + int(worker.removeprefix("gw") or 0)
-    log = open(BACKEND.parent / ".validation" / f"blackbox-server-{port}.log", "w") if (BACKEND.parent / ".validation").is_dir() \
-        else subprocess.DEVNULL
-    proc = subprocess.Popen([sys.executable, "scripts/e2e_server.py", "--port", str(port), "--demo"],
+    log = open(BACKEND.parent / ".validation" / f"blackbox-server-{port}.log", "w") if (BACKEND.parent / ".validation").is_dir()         else subprocess.DEVNULL
+    proc = subprocess.Popen([sys.executable, "scripts/e2e_server.py", "--port", str(port), "--demo", *flags],
                             cwd=BACKEND, stdout=log, stderr=subprocess.STDOUT)
-    base = f"http://127.0.0.1:{port}/api"
-    client = httpx.Client(base_url=base, timeout=60)
+    client = httpx.Client(base_url=f"http://127.0.0.1:{port}/api", timeout=60)
     try:
         deadline = time.time() + 240
         while True:
@@ -61,3 +59,19 @@ def api() -> httpx.Client:
             proc.wait(timeout=20)
         except subprocess.TimeoutExpired:
             proc.kill()
+
+
+def _worker() -> int:
+    return int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw") or 0)
+
+
+@pytest.fixture(scope="session")
+def api() -> Iterator[httpx.Client]:
+    """The app with the offline fake AI: port 8140 + worker."""
+    yield from _server(8140 + _worker())
+
+
+@pytest.fixture(scope="session")
+def api_no_ai() -> Iterator[httpx.Client]:
+    """The app with NO AI set up (--no-ai): port 8160 + worker. Started only by tests that ask for it."""
+    yield from _server(8160 + _worker(), "--no-ai")

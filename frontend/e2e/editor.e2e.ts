@@ -171,3 +171,37 @@ test('REQ-EDIT-06 the SQL editor does not use the Python rules', async ({ page }
   await typeLines(page, ['-- note:', 'SELECT name', 'FROM Customers'])
   expect(await editorText(page)).toBe('SELECT 1\n-- note:\nSELECT name\nFROM Customers')
 })
+
+test('REQ-EDIT-05 Tab indents by 4 spaces; Tab and Shift+Tab move a selected block', async ({ page }) => {
+  await openWith(page, 'next-taller-building', 'class Solution:\n    def t(self):')
+  await page.keyboard.type('a = 1', TYPING)               // auto-indented into the def body
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('b = 2', TYPING)
+  await page.keyboard.press('Home')                        // Home goes to the first non-space character
+  await page.keyboard.press('Tab')                         // one level deeper: 4 spaces, not a tab
+  expect(await editorText(page)).toBe('class Solution:\n    def t(self):\n        a = 1\n            b = 2')
+
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Shift+ArrowUp')               // select both body lines
+  await page.keyboard.press('Tab')                         // the whole block moves right...
+  expect(await editorText(page)).toBe('class Solution:\n    def t(self):\n            a = 1\n            b = 2')
+  await page.keyboard.press('Shift+Tab')                   // ...and back
+  expect(await editorText(page)).toBe('class Solution:\n    def t(self):\n        a = 1\n        b = 2')
+})
+
+test('REQ-EDIT-08 pasted code keeps its own nesting, placed at the cursor\'s level', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await openWith(page, 'next-taller-building', 'class Solution:\n    def s(self, xs):')
+  // Copied from somewhere with no indentation at all: the block must land in the def body with
+  // its inner line still one level deeper than the `for`.
+  await page.evaluate(() => navigator.clipboard.writeText('total = 0\nfor x in xs:\n    total += x\nreturn total'))
+  await page.keyboard.press('Control+V')
+  expect(await editorText(page)).toBe(
+    'class Solution:\n' +
+    '    def s(self, xs):\n' +
+    '        total = 0\n' +
+    '        for x in xs:\n' +
+    '            total += x\n' +
+    '        return total',
+  )
+})

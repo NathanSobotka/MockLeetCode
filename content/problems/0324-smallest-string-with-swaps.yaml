@@ -12,7 +12,7 @@ description: |
 examples:
   - input: {s: "tmca", pairs: [[0, 2], [2, 3]]}
     output: "amct"
-    explanation: "Indexes 0, 2 and 3 can be rearranged freely: their letters t, c, a become a, c, t."
+    explanation: "Indexes 0, 2 and 3 can be rearranged freely: their characters t, c, a become a, c, t."
   - input: {s: "zyx", pairs: []}
     output: "zyx"
 constraints:

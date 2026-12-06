@@ -10,7 +10,8 @@ prompt: |
   calls. Each car has a door, a current floor, and a direction. The controller decides which
   car answers each hall call and in what order a car visits its stops.
 
-  Focus on the classes, their state, and the scheduling decisions. Start by asking clarifying questions.
+  Focus on the classes, their state, and the scheduling decisions, not a database or a UI.
+  Start by asking clarifying questions.
 
 stages:
   clarify:

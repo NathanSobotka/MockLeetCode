@@ -139,3 +139,35 @@ test('REQ-PROB-13 starring a problem shows the star in the lists', async ({ page
   await page.goto('/interview-prep')
   await expect(page.getByRole('link', { name: /Contains Duplicate/ }).getByLabel('starred')).toBeVisible()
 })
+
+// Error guessing. These two simulate a failure at the network layer (page.route), because the
+// shared requirements server can't be stopped or have its AI removed mid-run. Each simulated
+// answer is exactly what the real failure sends: Vite's 502 text/plain when the backend is
+// stopped (checked by hand against a stopped backend), and the 503 body that a server with no AI
+// key returns (proved for real in backend/tests/blackbox: test_REQ_AI_05_..., server --no-ai).
+
+test('REQ-NF-07 with the backend stopped, pages and buttons say so plainly', async ({ page }) => {
+  await offline(page)
+  await page.goto('/problems/valid-anagram')
+  await expect(page.locator('.monaco-editor').first()).toBeVisible()
+  await page.route('**/api/**', (route) => route.fulfill({ status: 502, contentType: 'text/plain', body: '' }))
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.getByText(/Could not reach the server\. Is the backend running\?/)).toBeVisible()
+  await page.goto('/problems')
+  await expect(page.getByText(/Could not load problems: Could not reach the server/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Bad Gateway')).toHaveCount(0)
+})
+
+test('REQ-AI-05 with no AI key, the tutor explains how to set one up and links to AI settings', async ({ page }) => {
+  await offline(page)
+  const noKey = { detail: { message: 'No Gemini API key. Set GEMINI_API_KEY in the repo-root .env and restart the backend.', code: 'llm' } }
+  await page.route('**/api/sessions/*/chat', (route) => route.fulfill({ status: 503, json: noKey }))
+  await page.goto('/problems/climbing-stairs')
+  const box = page.getByRole('textbox', { name: /Message the tutor/ })
+  await expect(box).toBeEnabled()
+  await box.fill('Where do I start?')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText(noKey.detail.message)).toBeVisible()
+  await page.getByRole('link', { name: 'AI settings →' }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+})

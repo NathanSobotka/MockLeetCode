@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { ApiError, api } from '@/api/client'
+import { ApiError, SERVER_DOWN, api } from '@/api/client'
 import type { LldFinishResult, LldSessionState } from '@/api/types'
 import GlassCard from '@/components/bento/GlassCard.vue'
 import HelpPanel from '@/components/HelpPanel.vue'
@@ -76,7 +76,7 @@ async function open() {
 watch(() => props.slug, open, { immediate: true })
 
 function fail(e: unknown) {
-  error.value = e instanceof ApiError ? e.message : 'Could not reach the server.'
+  error.value = e instanceof ApiError ? e.message : SERVER_DOWN
 }
 
 async function send(body: { text: string; code?: string; diagram?: string }) {

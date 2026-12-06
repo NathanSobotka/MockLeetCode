@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { ApiError, api } from '@/api/client'
+import { ApiError, SERVER_DOWN, api } from '@/api/client'
 import type { HelpState } from '@/api/types'
 import MarkdownView from './MarkdownView.vue'
 
@@ -67,7 +67,7 @@ async function act(fn: () => Promise<HelpState>) {
     if (e instanceof ApiError && e.code === 'confirm_required') {
       confirming.value = true
     } else {
-      error.value = e instanceof ApiError ? e.message : 'Could not reach the server.'
+      error.value = e instanceof ApiError ? e.message : SERVER_DOWN
     }
     return false
   } finally {

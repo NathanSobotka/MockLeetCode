@@ -6,7 +6,7 @@
 // reports which providers *have* a key (`configured`); keys are added to the repo-root .env
 // by hand. This page stores just the provider name and model name (settings row).
 import { computed, onMounted, ref } from 'vue'
-import { ApiError, api } from '@/api/client'
+import { ApiError, SERVER_DOWN, api } from '@/api/client'
 import type { LlmProviderInfo, LlmStatus } from '@/api/types'
 import AppHeader from '@/components/bento/AppHeader.vue'
 import GlassCard from '@/components/bento/GlassCard.vue'
@@ -29,7 +29,7 @@ const inUse = computed(() => {
 })
 
 function errText(e: unknown) {
-  return e instanceof ApiError ? e.message : 'Could not reach the server.'
+  return e instanceof ApiError ? e.message : SERVER_DOWN
 }
 
 function apply(s: LlmStatus) {

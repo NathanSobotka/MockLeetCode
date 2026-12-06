@@ -13,7 +13,7 @@ description: |
 examples:
   - input: {s: "((*)"}
     output: true
-    explanation: "Read the * as ) to get (()). "
+    explanation: "Read the \"*\" as \")\" to get \"(())\"."
   - input: {s: ")*("}
     output: false
 constraints:

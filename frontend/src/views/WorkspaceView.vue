@@ -5,7 +5,7 @@
 import { CodeEditor as VueMonacoEditor } from '@/components/bento/codeEditor'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, toRef, watch } from 'vue'
-import { ApiError, api } from '@/api/client'
+import { ApiError, SERVER_DOWN, api } from '@/api/client'
 import type { RunResult } from '@/api/types'
 import AiPanel from '@/components/AiPanel.vue'
 import GlassCard from '@/components/bento/GlassCard.vue'
@@ -175,7 +175,7 @@ async function go(mode: 'run' | 'submit') {
     }
   } catch (e) {
     result.value = null
-    runError.value = e instanceof ApiError ? e.message : 'Could not reach the server. Is the backend running?'
+    runError.value = e instanceof ApiError ? e.message : SERVER_DOWN
   } finally {
     running.value = null
   }

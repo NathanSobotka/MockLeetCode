@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { ApiError, api } from '@/api/client'
+import { ApiError, SERVER_DOWN, api } from '@/api/client'
 import type { WalkthroughState } from '@/api/types'
 import MarkdownView from './MarkdownView.vue'
 
@@ -55,7 +55,7 @@ async function act(action: 'start' | 'reply' | 'stuck' | 'next') {
     state.value = await api.walkAction(props.sessionId, action, { message, code: props.code || undefined }, props.lld)
   } catch (e) {
     if (message) draft.value = message // give it back so nothing is lost
-    error.value = e instanceof ApiError ? e.message : 'Could not reach the server.'
+    error.value = e instanceof ApiError ? e.message : SERVER_DOWN
   } finally {
     pending.value = null
     busy.value = null

@@ -10,7 +10,8 @@ prompt: |
   Loans have due dates; late returns create fines. Librarians add titles and copies and can
   block a member who owes too much.
 
-  Focus on the domain classes and their behaviour. Start by asking clarifying questions.
+  Focus on the domain classes and their behaviour, not a database schema or a UI.
+  Start by asking clarifying questions.
 
 stages:
   clarify:

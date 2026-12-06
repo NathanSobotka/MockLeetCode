@@ -15,8 +15,13 @@ would trip over just as badly:
             that has only one right answer (exact/float). The student can't pass both.
 5. edges    when a constraint allows an empty list/string (`0 <= len(x)`) or a single element
             (`1 <= len(x)`), some test should use that smallest size: off-by-one bugs live there.
-6. text     repeated words ("the the"), unbalanced backticks, constraints naming something that
-            isn't a parameter, and parameters the description never mentions.
+6. text     repeated words ("the the"), known misspellings, unbalanced backticks and brackets,
+            "Example N" past the last example, explanations naming a character class the
+            description doesn't ("letters" vs "letters and digits"), constraints naming
+            something that isn't a parameter, and parameters the description never mentions.
+7. sql      row order is graded (comparator exact) only when the description states it, and
+            then the reference's order must not depend on insertion order (no unbroken ties);
+            "any order" is said whenever it isn't graded.
 
 Every finding is reported with kind="consistency" through audit.py
 (`python -m app.content.audit --kind consistency`). tests/content/test_audit.py requires zero.
@@ -109,6 +114,140 @@ def _text_of(spec: dict) -> str:
     return "\n".join(parts)
 
 
+# Misspellings that a quick read misses. A short fixed list, not a dictionary: a full spell
+# checker would flag every identifier and made-up name in the stories.
+TYPOS = set("""teh recieve recieved seperate occured lenght retrun wich untill accross begining
+neccessary occurence existant paramter arguement sucessful succesful adress enviroment definately
+independant refered transfered thier acheive beleive calender goverment grammer reciept tommorow
+truely wierd alot arrray amoung esle""".split())
+
+# Character classes an explanation might restate. If an explanation uses one, the description
+# (or a constraint) must use the same words: "keep only letters" in an explanation of a rule that
+# says "letters and digits" teaches the wrong rule (CLAUDE.md, the Wording_bug case).
+CHAR_CLASSES = ("letters and digits", "alphanumeric", "lowercase letters", "uppercase letters",
+                "lowercase english letters", "digits", "vowels", "consonants", "letters",
+                "whitespace", "spaces", "punctuation")
+
+
+def _unbalanced_brackets(text: str) -> list[str]:
+    """Brackets left over after removing code spans, quoted text and matched pairs.
+
+    Any opener matches any closer, so half-open intervals like [4, 6) count as balanced.
+    Text that talks *about* a bracket character should quote it ("the ] arrives") so a reader
+    can tell the character from punctuation; this finds the places that don't.
+    """
+    t = re.sub(r"`[^`]*`", "", text)
+    t = re.sub(r'"[^"\n]*"', "", t)
+    prev = None
+    while prev != t:
+        prev, t = t, re.sub(r"[\[(][^\[\]()]*[\])]", "", t)
+    return re.findall(r"[\[\]()]", t)
+
+
+def _text_checks(spec: dict) -> list[tuple[str, str, str]]:
+    out: list[tuple[str, str, str]] = []
+    n = len(spec["examples"])
+    explanations = [(f"example {i + 1}", str(e.get("explanation") or "")) for i, e in enumerate(spec["examples"])]
+    pieces = [("title", spec.get("title", "")), ("description", spec.get("description", ""))] + explanations \
+        + [("constraints", str(c)) for c in spec.get("constraints", [])]
+    for where, text in pieces:
+        for word in re.findall(r"[A-Za-z]+", text):
+            if word.lower() in TYPOS:
+                out.append(("text", where, f"misspelling: '{word}'"))
+        for m in re.finditer(r"\bExample\s+(\d+)", text):
+            if not 1 <= int(m.group(1)) <= n:
+                out.append(("text", where, f"'{m.group(0)}' but the problem has {n} examples"))
+    for where, text in [("description", spec.get("description", ""))] + explanations:
+        left = _unbalanced_brackets(text)
+        if left:
+            out.append(("text", where, f"unbalanced bracket(s) {''.join(left)}: quote a bracket character you write about"))
+    rule = _classes(spec.get("description", "") + " " + " ".join(map(str, spec.get("constraints", []))))
+    for where, text in explanations:
+        for cls in sorted(_classes(text) - rule):
+            out.append(("text", where, f"explanation says '{cls}', which the description never does: restate the rule exactly"))
+    return out
+
+
+def _classes(text: str) -> set[str]:
+    """The character classes a text names, longest phrase first: "letters and digits" counts as
+    that one class, so its "letters" doesn't also count as plain "letters". Line breaks are
+    ignored (a description may wrap in the middle of "letters and\\ndigits")."""
+    t, found = " ".join(text.lower().split()), set()
+    for cls in sorted(CHAR_CLASSES, key=len, reverse=True):
+        t, n = re.subn(rf"\b{cls}\b", " ", t)
+        if n:
+            found.add(cls)
+    return found
+
+
+# ------------------------------------------------------------------ SQL ordering
+
+_ORDER_BOILERPLATE = "Return the rows in exactly the order described"
+_STATES_ORDER = re.compile(r"\b(sort|sorted|ascending|descending|order by|in [\w` ]+ order|[\w`]+ order\b|"
+                           r"highest|lowest|A to Z|first)\b", re.IGNORECASE)
+
+
+def _run_sql(tables: dict, inp: dict, query: str, reverse: bool) -> list[list]:
+    """The reference query on an in-memory DB, rows inserted as written or reversed.
+
+    reverse=True stores each table back to front: rows inserted in reverse order and PRIMARY KEY
+    dropped (an INTEGER PRIMARY KEY is the rowid, and SQLite scans by rowid, so without dropping
+    it reversing the inserts changes nothing). Whatever a query leaves unordered, such as ties in
+    its ORDER BY, then comes out the other way round. (PRAGMA reverse_unordered_selects doesn't
+    reach ties inside an ORDER BY sort, so it can't be used for this.)
+
+    Runs on the host: the reference is trusted author content, the database is in memory and
+    holds only the test's rows, and the authorizer allows reads only (like harness.run_sql).
+    """
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    try:
+        for name, cols in tables.items():
+            if reverse:
+                cols = [re.sub(r"\s+PRIMARY\s+KEY\b", "", c, flags=re.IGNORECASE) for c in cols]
+            conn.execute('CREATE TABLE "%s" (%s)' % (name, ", ".join(cols)))
+            rows = list(inp.get(name) or [])
+            if reverse:
+                rows.reverse()
+            if rows:
+                conn.executemany('INSERT INTO "%s" VALUES (%s)' % (name, ", ".join("?" * len(cols))), rows)
+        reads = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, 33}  # 33 = RECURSIVE
+        conn.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in reads else sqlite3.SQLITE_DENY)
+        return [list(r) for r in conn.execute(query.strip().rstrip(";")).fetchall()]
+    finally:
+        conn.close()
+
+
+def _sql_checks(spec: dict, cases: list) -> list[tuple[str, str, str]]:
+    """Row order is graded only when the description says what it is, and then it is fully fixed.
+
+    comparator exact     = row order is graded. The description must state the order, and the
+                           reference's output must not depend on the order rows were inserted:
+                           if it does, ties are left to SQLite's whim and a correct student query
+                           that breaks them differently would fail. Checked by inserting every
+                           table's rows backwards and comparing.
+    comparator unordered = row order is not graded, and the description must say "any order".
+    """
+    out: list[tuple[str, str, str]] = []
+    desc = spec.get("description", "")
+    comp = _comparator(spec)
+    if comp == "unordered":
+        if not re.search(r"\bany order\b", desc, re.IGNORECASE):
+            out.append(("sql", "description", "rows are compared in any order, but the description doesn't say so"))
+        return out
+    if comp != "exact":
+        return out
+    most = max((len(exp) for _, _, exp in cases if isinstance(exp, list)), default=0)
+    if most > 1 and not _STATES_ORDER.search(desc.replace(_ORDER_BOILERPLATE, "")):
+        out.append(("sql", "description", "row order is graded, but the description never states it"))
+    query = next(iter(spec["reference_solution"].values()))
+    tables = spec["signature"].get("tables", {})
+    for where, inp, _ in cases:
+        if isinstance(inp, dict) and _run_sql(tables, inp, query, False) != _run_sql(tables, inp, query, True):
+            out.append(("sql", where, "the reference's row order depends on insertion order: add a tie-breaker to ORDER BY"))
+    return out
+
+
 # ------------------------------------------------------------------ the checks
 
 def check(spec: dict) -> list[tuple[str, str, str]]:
@@ -125,7 +264,10 @@ def check(spec: dict) -> list[tuple[str, str, str]]:
             out.append(("text", "description", f"repeated word: '{m.group(0)}'"))
     if spec.get("description", "").count("`") % 2:
         out.append(("text", "description", "odd number of backticks (unclosed code span)"))
+    out += _text_checks(spec)
 
+    if kind == "sql":
+        out += _sql_checks(spec, cases)
     if kind != "function":
         return out  # class problems take operation lists; sql takes tables (own checks)
 

@@ -43,6 +43,7 @@ def good():
         (lambda d: d.update(slug="Bad Slug"), "slug"),
         (lambda d: d.update(surprise=True), "surprise"),
         (lambda d: d["stages"]["clarify"].update(interviewer_focus=["only one"]), "interviewer_focus"),
+        (lambda d: d.update(prompt="Design the database tables for a parking garage. Ask questions first."), "software scope"),
     ],
 )
 def test_validator_rejects(good, mutate, needle):
